@@ -1,0 +1,26 @@
+{
+  "name": "second-chance",
+  "version": "1.0.0",
+  "description": "Një platformë e unifikuar për menaxhimin e strehimoreve, kujdesit veterinar dhe adoptimimit të qenve endacakë në Kosovë",
+  "main": "index.js",
+  "scripts": {
+    "backend": ".\\mvnw.cmd spring-boot:run",
+    "frontend": "npm --prefix frontend run dev",
+    "dev": "concurrently -n BACKEND,FRONTEND -c blue,green \"npm run backend\" \"npm run frontend\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ElsaRizani/Second-Chance.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ElsaRizani/Second-Chance/issues"
+  },
+  "homepage": "https://github.com/ElsaRizani/Second-Chance#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
