@@ -1,10 +1,16 @@
 package com.example.demo.application;
 
 import com.example.demo.domain.CaptureRecord;
+import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.CaptureRecordEntity;
 import com.example.demo.infrastructure.CaptureRecordRepository;
+import com.example.demo.infrastructure.ShelterRepository;
+import com.example.demo.infrastructure.StaffEntity;
+import com.example.demo.infrastructure.StaffRepository;
 import com.example.demo.infrastructure.StrayReportEntity;
 import com.example.demo.infrastructure.StrayReportRepository;
+import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,23 +18,67 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Service
-public class CaptureRecordService{
+public class CaptureRecordService {
 
     private final CaptureRecordRepository captureRecordRepository;
     private final StrayReportRepository strayReportRepository;
+    private final UserRepository userRepository;
+    private final StaffRepository staffRepository;
+    private final ShelterRepository shelterRepository;
 
     public CaptureRecordService(
             CaptureRecordRepository captureRecordRepository,
-            StrayReportRepository strayReportRepository) {
+            StrayReportRepository strayReportRepository,
+            UserRepository userRepository,
+            StaffRepository staffRepository,
+            ShelterRepository shelterRepository) {
         this.captureRecordRepository = captureRecordRepository;
         this.strayReportRepository = strayReportRepository;
+        this.userRepository = userRepository;
+        this.staffRepository = staffRepository;
+        this.shelterRepository = shelterRepository;
     }
 
-    // workflow 1: Admini shton nje capture record nese ekziston strayReportId
-    @Transactional
-    public void createCaptureRecord(Long strayReportId, LocalDate captureDate) {
+    private UserEntity verifyAndGetAuthorizedUser(Long currentUserId) {
+        if (currentUserId == null) {
+            throw new IllegalArgumentException("Header-i X-User-Id mungon ose është i pavlefshëm.");
+        }
 
-        
+        UserEntity user = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Përdoruesi me id " + currentUserId + " nuk u gjet."));
+
+        RoleEnum role = user.getRole();
+        if (role != RoleEnum.ADMIN && role != RoleEnum.STAFF) {
+            throw new SecurityException(
+                    "Vetëm ADMIN ose STAFF mund të kryejnë këtë veprim.");
+        }
+
+        if (role == RoleEnum.STAFF) {
+            StaffEntity staff = staffRepository.findByUser_Id(currentUserId)
+                    .orElseThrow(() -> new SecurityException(
+                            "Përdoruesi STAFF nuk ka profil staf/menaxheri."));
+            if (!shelterRepository.existsByManager_Id(staff.getId())) {
+                throw new SecurityException(
+                        "Ky STAFF nuk është i caktuar si menaxher i asnjë shelter-i.");
+            }
+        }
+
+        return user;
+    }
+
+    private void validateCaptureDate(LocalDate captureDate) {
+        if (captureDate != null && captureDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "Data e kapjes (captureDate) nuk mund të jetë në të ardhmen.");
+        }
+    }
+
+    @Transactional
+    public void createCaptureRecord(Long currentUserId, Long strayReportId, LocalDate captureDate) {
+        UserEntity currentUser = verifyAndGetAuthorizedUser(currentUserId);
+        validateCaptureDate(captureDate);
+
         StrayReportEntity strayReport = strayReportRepository.findById(strayReportId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Raportimi me id " + strayReportId + " nuk u gjet."));
@@ -43,17 +93,26 @@ public class CaptureRecordService{
         CaptureRecordEntity entity = new CaptureRecordEntity();
         entity.setStrayReport(strayReport);
         entity.setCaptureDate(domainRecord.getCaptureDate());
+        entity.setRecordedBy(currentUser);
 
         captureRecordRepository.save(entity);
     }
 
-    // workflow 2: Perditesimi i nje capture record (p.sh. daten e kapjes ose raportimin e lidhur)
     @Transactional
-    public void updateCaptureRecord(Long id, Long strayReportId, LocalDate captureDate) {
+    public void updateCaptureRecord(Long currentUserId, Long id, Long strayReportId, LocalDate captureDate) {
+        UserEntity currentUser = verifyAndGetAuthorizedUser(currentUserId);
+        validateCaptureDate(captureDate);
 
         CaptureRecordEntity entity = captureRecordRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Capture record me id " + id + " nuk u gjet."));
+
+        if (currentUser.getRole() == RoleEnum.STAFF) {
+            if (entity.getRecordedBy() == null || !entity.getRecordedBy().getId().equals(currentUser.getId())) {
+                throw new SecurityException(
+                        "Menaxheri mund të përditësojë vetëm capture records që i ka shtuar vetë.");
+            }
+        }
 
         StrayReportEntity strayReport = strayReportRepository.findById(strayReportId)
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -79,23 +138,46 @@ public class CaptureRecordService{
     }
 
     @Transactional
-    public void deleteCaptureRecord(Long id) {
+    public void deleteCaptureRecord(Long currentUserId, Long id) {
+        UserEntity currentUser = verifyAndGetAuthorizedUser(currentUserId);
+
         CaptureRecordEntity entity = captureRecordRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Capture record me id " + id + " nuk u gjet."));
+
+        if (currentUser.getRole() == RoleEnum.STAFF) {
+            if (entity.getRecordedBy() == null || !entity.getRecordedBy().getId().equals(currentUser.getId())) {
+                throw new SecurityException(
+                        "Menaxheri mund të fshijë vetëm capture records që i ka shtuar vetë.");
+            }
+        }
 
         captureRecordRepository.delete(entity);
     }
 
     @Transactional(readOnly = true)
-    public List<CaptureRecordEntity> getAllCaptureRecords() {
-        return captureRecordRepository.findAll();
+    public List<CaptureRecordEntity> getAllCaptureRecords(Long currentUserId) {
+        UserEntity currentUser = verifyAndGetAuthorizedUser(currentUserId);
+        if (currentUser.getRole() == RoleEnum.ADMIN) {
+            return captureRecordRepository.findAll();
+        }
+        return captureRecordRepository.findAllByRecordedBy_Id(currentUser.getId());
     }
 
     @Transactional(readOnly = true)
-    public CaptureRecordEntity getCaptureRecordById(Long id) {
-        return captureRecordRepository.findById(id)
+    public CaptureRecordEntity getCaptureRecordById(Long currentUserId, Long id) {
+        UserEntity currentUser = verifyAndGetAuthorizedUser(currentUserId);
+        CaptureRecordEntity entity = captureRecordRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Capture record me id " + id + " nuk u gjet."));
+
+        if (currentUser.getRole() == RoleEnum.STAFF) {
+            if (entity.getRecordedBy() == null || !entity.getRecordedBy().getId().equals(currentUser.getId())) {
+                throw new SecurityException(
+                        "Menaxheri mund të shohë vetëm capture records që i ka shtuar vetë.");
+            }
+        }
+
+        return entity;
     }
 }

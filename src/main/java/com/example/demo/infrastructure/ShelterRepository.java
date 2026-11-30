@@ -5,4 +5,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ShelterRepository extends JpaRepository<ShelterEntity, Long> {
+    boolean existsByManager_Id(Long managerId);
 }

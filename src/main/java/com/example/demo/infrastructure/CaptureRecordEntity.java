@@ -17,6 +17,10 @@ public class CaptureRecordEntity {
     @JoinColumn(name = "stray_report_id", unique = true)
     private StrayReportEntity strayReport;
 
+    @ManyToOne
+    @JoinColumn(name = "recorded_by_user_id")
+    private UserEntity recordedBy;
+
     // Getters and Setters
     public Long getId() {
         return id;
@@ -42,4 +46,11 @@ public class CaptureRecordEntity {
         this.strayReport = strayReport;
     }
 
+    public UserEntity getRecordedBy() {
+        return recordedBy;
+    }
+
+    public void setRecordedBy(UserEntity recordedBy) {
+        this.recordedBy = recordedBy;
+    }
 }
