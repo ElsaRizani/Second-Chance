@@ -7,5 +7,7 @@ import java.util.Optional;
 
 @Repository
 public interface CitizenProfileRepository extends JpaRepository<CitizenProfileEntity, Long> {
-    Optional<CitizenProfileEntity> findByUser_Id(Long userId);
+    Optional<CitizenProfileEntity> findByUserid_Id(Long userId);
+    boolean existsByPhone(String phone);
+    boolean existsByPersonalId(String personalId);
 }

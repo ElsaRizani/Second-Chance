@@ -1,13 +1,16 @@
 package com.example.demo.infrastructure;
 
-import jakarta.persistence.*;
-import java.util.List;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "citizenProfile", uniqueConstraints = {
-    @UniqueConstraint(name = "citizen_user", columnNames = { "user_id" }),
-    @UniqueConstraint(name = "citizen_phone", columnNames = { "phone" })
-})
+@Table(name = "citizen_profiles")
 public class CitizenProfileEntity {
 
     @Id
@@ -15,25 +18,32 @@ public class CitizenProfileEntity {
     private Long id;
 
     @OneToOne
-    @JoinColumn(name = "user_id")
-    private UserEntity user;
+    @JoinColumn(name = "user_id", unique = true)
+    private UserEntity userid;
 
+    @Column(nullable = false)
     private String address;
+
+    @Column(unique = true, nullable = false)
     private String phone;
 
-    @OneToMany(mappedBy = "reporter", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<StrayReportEntity> strayReports;
+    @Column(unique = true, nullable = false)
+    private String personalId;
 
-    @OneToMany(mappedBy = "citizen", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<SurrenderRecordEntity> surrenderRecords;
-
-    // Getters and Setters
     public Long getId() {
         return id;
     }
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public UserEntity getUserid() {
+        return userid;
+    }
+
+    public void setUserid(UserEntity userid) {
+        this.userid = userid;
     }
 
     public String getAddress() {
@@ -52,27 +62,11 @@ public class CitizenProfileEntity {
         this.phone = phone;
     }
 
-    public UserEntity getUserid() {
-        return user;
+    public String getPersonalId() {
+        return personalId;
     }
 
-    public void setUserid(UserEntity userid) {
-        this.user = userid;
-    }
-
-    public List<StrayReportEntity> getStrayReports() {
-        return strayReports;
-    }
-
-    public void setStrayReports(List<StrayReportEntity> strayReports) {
-        this.strayReports = strayReports;
-    }
-
-    public List<SurrenderRecordEntity> getSurrenderRecords() {
-        return surrenderRecords;
-    }
-
-    public void setSurrenderRecords(List<SurrenderRecordEntity> surrenderRecords) {
-        this.surrenderRecords = surrenderRecords;
+    public void setPersonalId(String personalId) {
+        this.personalId = personalId;
     }
 }
