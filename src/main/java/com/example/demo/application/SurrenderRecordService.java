@@ -1,10 +1,13 @@
 package com.example.demo.application;
 
+import com.example.demo.domain.RoleEnum;
 import com.example.demo.domain.SurrenderRecord;
 import com.example.demo.infrastructure.CitizenProfileEntity;
 import com.example.demo.infrastructure.CitizenProfileRepository;
 import com.example.demo.infrastructure.SurrenderRecordEntity;
 import com.example.demo.infrastructure.SurrenderRecordRepository;
+import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,15 +19,18 @@ public class SurrenderRecordService {
 
     private final SurrenderRecordRepository surrenderRecordRepository;
     private final CitizenProfileRepository citizenProfileRepository;
+    private final UserRepository userRepository;
 
     public SurrenderRecordService(
             SurrenderRecordRepository surrenderRecordRepository,
-            CitizenProfileRepository citizenProfileRepository) {
+            CitizenProfileRepository citizenProfileRepository,
+            UserRepository userRepository) {
         this.surrenderRecordRepository = surrenderRecordRepository;
         this.citizenProfileRepository = citizenProfileRepository;
+        this.userRepository = userRepository;
     }
 
-    // workflow 1: Qytetari poston dorezimin e qenit
+    // workflow 1: Qytetari poston dorezimin e qenit me daten aktuale
     @Transactional
     public void createSurrenderRecord(
             Long currentUserId,
@@ -33,8 +39,14 @@ public class SurrenderRecordService {
             String reason,
             LocalDate surrenderDate) {
 
-        
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
+
+        if (currentUser.getRole() != RoleEnum.CITIZEN) {
+            throw new SecurityException("Vetëm qytetarët (CITIZEN) mund të dorëzojnë një regjistrim të ri.");
+        }
+
         CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+        LocalDate creationDate = LocalDate.now();
 
         SurrenderRecord domainRecord = new SurrenderRecord(
                 null,
@@ -42,7 +54,7 @@ public class SurrenderRecordService {
                 name,
                 lastName,
                 reason,
-                surrenderDate);
+                creationDate);
 
         SurrenderRecordEntity entity = new SurrenderRecordEntity();
         entity.setCitizen(citizen);
@@ -54,7 +66,7 @@ public class SurrenderRecordService {
         surrenderRecordRepository.save(entity);
     }
 
-    // workflow 2: Perditesimi i te dhenave te dorezimit nga qytetari qe e ka postuar
+    // workflow 2: Perditesimi i te dhenave te dorezimit (pronari CITIZEN ose ADMIN / STAFF)
     @Transactional
     public void updateSurrenderRecord(
             Long recordId,
@@ -64,20 +76,26 @@ public class SurrenderRecordService {
             String reason,
             LocalDate surrenderDate) {
 
-        CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
 
         SurrenderRecordEntity entity = surrenderRecordRepository.findById(recordId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Regjistrimi i dorëzimit me id " + recordId + " nuk u gjet."));
 
-        Long existingCitizenId = entity.getCitizen() != null ? entity.getCitizen().getId() : null;
-        if (existingCitizenId == null || !existingCitizenId.equals(citizen.getId())) {
-            throw new SecurityException("Nuk keni të drejtë të përditësoni këtë regjistrim dorëzimi.");
+        Long ownerCitizenId = entity.getCitizen() != null ? entity.getCitizen().getId() : null;
+
+        if (!isAdminOrStaff(currentUser)) {
+            CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+            if (ownerCitizenId == null || !ownerCitizenId.equals(citizen.getId())) {
+                throw new SecurityException("Nuk keni të drejtë të përditësoni këtë regjistrim dorëzimi.");
+            }
         }
+
+        Long targetCitizenId = ownerCitizenId != null ? ownerCitizenId : currentUserId;
 
         SurrenderRecord domainRecord = new SurrenderRecord(
                 entity.getId(),
-                existingCitizenId,
+                targetCitizenId,
                 entity.getName(),
                 entity.getLastName(),
                 entity.getReason(),
@@ -93,33 +111,65 @@ public class SurrenderRecordService {
         surrenderRecordRepository.save(entity);
     }
 
-    // workflow 3: Fshirja e regjistrimit te dorezimit nga qytetari pronar
+    // workflow 3: Fshirja e regjistrimit te dorezimit (pronari CITIZEN ose ADMIN / STAFF)
     @Transactional
     public void deleteSurrenderRecord(Long recordId, Long currentUserId) {
-        CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
 
         SurrenderRecordEntity entity = surrenderRecordRepository.findById(recordId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Regjistrimi i dorëzimit me id " + recordId + " nuk u gjet."));
 
-        if (entity.getCitizen() == null || !entity.getCitizen().getId().equals(citizen.getId())) {
-            throw new SecurityException("Nuk keni të drejtë të fshini këtë regjistrim dorëzimi.");
+        if (!isAdminOrStaff(currentUser)) {
+            CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+            Long ownerCitizenId = entity.getCitizen() != null ? entity.getCitizen().getId() : null;
+            if (ownerCitizenId == null || !ownerCitizenId.equals(citizen.getId())) {
+                throw new SecurityException("Nuk keni të drejtë të fshini këtë regjistrim dorëzimi.");
+            }
         }
 
         surrenderRecordRepository.delete(entity);
     }
 
-    // Leximi i te gjitha regjistrimeve te dorezimit
+    // Leximi i regjistrimeve: ADMIN dhe STAFF shohin te gjitha; CITIZEN sheh vetem te vetat
     @Transactional(readOnly = true)
-    public List<SurrenderRecordEntity> getAllSurrenderRecords() {
-        return surrenderRecordRepository.findAll();
-    }
+    public List<SurrenderRecordEntity> getAllSurrenderRecords(Long currentUserId) {
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
 
-    // Leximi i regjistrimeve te qytetarit aktual
-    @Transactional(readOnly = true)
-    public List<SurrenderRecordEntity> getSurrenderRecordsByCurrentUser(Long currentUserId) {
+        if (isAdminOrStaff(currentUser)) {
+            return surrenderRecordRepository.findAll();
+        }
+
         CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
         return surrenderRecordRepository.findByCitizen_Id(citizen.getId());
+    }
+
+    // Leximi i regjistrimeve te qytetarit aktual (ose te gjitha nese eshte ADMIN / STAFF)
+    @Transactional(readOnly = true)
+    public List<SurrenderRecordEntity> getSurrenderRecordsByCurrentUser(Long currentUserId) {
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
+
+        if (isAdminOrStaff(currentUser)) {
+            return surrenderRecordRepository.findAll();
+        }
+
+        CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+        return surrenderRecordRepository.findByCitizen_Id(citizen.getId());
+    }
+
+    private UserEntity getAuthorizedUser(Long currentUserId) {
+        if (currentUserId == null) {
+            throw new IllegalArgumentException("Header-i X-User-Id mungon ose është i pavlefshëm.");
+        }
+
+        return userRepository.findById(currentUserId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Përdoruesi me id " + currentUserId + " nuk u gjet."));
+    }
+
+    private boolean isAdminOrStaff(UserEntity user) {
+        RoleEnum role = user.getRole();
+        return role == RoleEnum.ADMIN || role == RoleEnum.STAFF;
     }
 
     private CitizenProfileEntity getCitizenProfileByUserId(Long currentUserId) {
