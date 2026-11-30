@@ -20,7 +20,7 @@ public class UserEntity {
     private RoleEnum role;
     private String fullName;
 
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    @OneToOne(mappedBy = "userid", cascade = CascadeType.ALL)
     private CitizenProfileEntity citizenProfile;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)

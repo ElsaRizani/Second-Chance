@@ -32,6 +32,7 @@ public class DataSeeder {
                 CitizenProfileEntity citizen = new CitizenProfileEntity();
                 citizen.setAddress("Prishtine");
                 citizen.setPhone("044111222");
+                citizen.setPersonalId("1234567890");
                 citizen.setUserid(user);
                 user.setCitizenProfile(citizen);
 

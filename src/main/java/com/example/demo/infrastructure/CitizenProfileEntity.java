@@ -1,16 +1,14 @@
 package com.example.demo.infrastructure;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import java.util.List;
 
 @Entity
-@Table(name = "citizen_profiles")
+@Table(name = "citizenProfile", uniqueConstraints = {
+    @UniqueConstraint(name = "citizen_user", columnNames = { "user_id" }),
+    @UniqueConstraint(name = "citizen_phone", columnNames = { "phone" }),
+    @UniqueConstraint(name = "citizen_personal_id", columnNames = { "personal_id" })
+})
 public class CitizenProfileEntity {
 
     @Id
@@ -18,17 +16,20 @@ public class CitizenProfileEntity {
     private Long id;
 
     @OneToOne
-    @JoinColumn(name = "user_id", unique = true)
+    @JoinColumn(name = "user_id")
     private UserEntity userid;
 
-    @Column(nullable = false)
     private String address;
-
-    @Column(unique = true, nullable = false)
     private String phone;
 
-    @Column(unique = true, nullable = false)
+    @Column(name = "personal_id", unique = true, nullable = false)
     private String personalId;
+
+    @OneToMany(mappedBy = "reporter", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<StrayReportEntity> strayReports;
+
+    @OneToMany(mappedBy = "citizen", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SurrenderRecordEntity> surrenderRecords;
 
     public Long getId() {
         return id;
@@ -68,5 +69,21 @@ public class CitizenProfileEntity {
 
     public void setPersonalId(String personalId) {
         this.personalId = personalId;
+    }
+
+    public List<StrayReportEntity> getStrayReports() {
+        return strayReports;
+    }
+
+    public void setStrayReports(List<StrayReportEntity> strayReports) {
+        this.strayReports = strayReports;
+    }
+
+    public List<SurrenderRecordEntity> getSurrenderRecords() {
+        return surrenderRecords;
+    }
+
+    public void setSurrenderRecords(List<SurrenderRecordEntity> surrenderRecords) {
+        this.surrenderRecords = surrenderRecords;
     }
 }

@@ -6,6 +6,7 @@ public class CitizenProfile {
     private Long userId;
     private String address;
     private String phone;
+    private String personalId;
 
     public CitizenProfile() {
     }
@@ -15,6 +16,11 @@ public class CitizenProfile {
         this.userId = userId;
         this.address = address;
         this.phone = phone;
+    }
+
+    public CitizenProfile(Long id, Long userId, String address, String phone, String personalId) {
+        this(id, userId, address, phone);
+        this.personalId = personalId;
     }
 
     public Long getId() {
@@ -47,5 +53,13 @@ public class CitizenProfile {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getPersonalId() {
+        return personalId;
+    }
+
+    public void setPersonalId(String personalId) {
+        this.personalId = personalId;
     }
 }
