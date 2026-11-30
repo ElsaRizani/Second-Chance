@@ -1,6 +1,8 @@
 package com.example.demo.infrastructure;
 
 import jakarta.persistence.*;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -15,7 +17,7 @@ public class DonationEntity {
     @JoinColumn(name = "citizen_id")
     private CitizenProfileEntity citizen;
 
-    private Double amount;
+    private BigDecimal amount;
     private String currency;
     private String status;
     private LocalDate donationDate;
@@ -27,8 +29,8 @@ public class DonationEntity {
     public CitizenProfileEntity getCitizen() { return citizen; }
     public void setCitizen(CitizenProfileEntity citizen) { this.citizen = citizen; }
 
-    public Double getAmount() { return amount; }
-    public void setAmount(Double amount) { this.amount = amount; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }
