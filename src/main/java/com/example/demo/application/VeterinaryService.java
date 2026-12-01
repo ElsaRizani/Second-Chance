@@ -190,7 +190,7 @@ public class VeterinaryService {
 
         // E mapojme objektin ne entity
         VaccinationsEntity entity = new VaccinationsEntity();
-        entity.setDogId(dog);
+        entity.setDog(dog);
         entity.setVaccineName(vaccination.getVaccineName());
         entity.setDose(vaccination.getDose());
         entity.setLastDoseDate(vaccination.getLastDoseDate());
