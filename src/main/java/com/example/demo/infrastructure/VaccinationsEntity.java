@@ -3,14 +3,15 @@ import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
 @Entity
+@Table(name = "vaccinations")
 public class VaccinationsEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "dogID")
-    private DogEntity dogId;
+    @JoinColumn(name = "dog_id")
+    private DogEntity dog;
 
     private String vaccineName;
     private int dose;
@@ -24,11 +25,11 @@ public class VaccinationsEntity {
         this.id = id;
     }
 
-    public DogEntity getDogId(){
-        return dogId;
+    public DogEntity getDog(){
+        return dog;
     }
-    public void setDogId(DogEntity dogId){
-        this.dogId = dogId;
+    public void setDog(DogEntity dog){
+        this.dog = dog;
     }
 
     public String getVaccineName(){
