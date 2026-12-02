@@ -1,0 +1,184 @@
+package com.example.demo.application;
+
+import com.example.demo.domain.RoleEnum;
+import com.example.demo.domain.Shelter;
+import com.example.demo.infrastructure.ShelterEntity;
+import com.example.demo.infrastructure.ShelterRepository;
+import com.example.demo.infrastructure.StaffEntity;
+import com.example.demo.infrastructure.StaffRepository;
+import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class ShelterService {
+
+    private final ShelterRepository shelterRepository;
+    private final StaffRepository staffRepository;
+    private final UserRepository userRepository;
+
+    public ShelterService(
+            ShelterRepository shelterRepository,
+            StaffRepository staffRepository,
+            UserRepository userRepository) {
+        this.shelterRepository = shelterRepository;
+        this.staffRepository = staffRepository;
+        this.userRepository = userRepository;
+    }
+
+    // Krijimi i nje shelter-i te ri (vetem ADMIN)
+    @Transactional
+    public void createShelter(
+            Long currentUserId,
+            String name,
+            String municipality,
+            int capacity,
+            Long managerId) {
+
+        requireAdmin(currentUserId);
+
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Emri i shelter-it është i detyrueshëm.");
+        }
+        if (municipality == null || municipality.trim().isEmpty()) {
+            throw new IllegalArgumentException("Komuna është e detyrueshme.");
+        }
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Kapaciteti fillestar duhet të jetë më i madh se 0.");
+        }
+
+        StaffEntity manager = null;
+        int domainManagerId = 0;
+
+        if (managerId != null) {
+            if (shelterRepository.existsByManager_Id(managerId)) {
+                throw new IllegalArgumentException("Ky menaxher (staff) tashmë është caktuar në një shelter tjetër.");
+            }
+            manager = staffRepository.findById(managerId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Stafi me id " + managerId + " nuk u gjet."));
+            domainManagerId = Math.toIntExact(manager.getId());
+        }
+
+        Shelter domainShelter = new Shelter(
+                null,
+                name.trim(),
+                municipality.trim(),
+                capacity,
+                domainManagerId);
+
+        ShelterEntity entity = new ShelterEntity();
+        entity.setName(domainShelter.getName());
+        entity.setMunicipality(domainShelter.getMunicipality());
+        entity.setCapacity(domainShelter.getCapacity());
+        entity.setManager(manager);
+
+        shelterRepository.save(entity);
+    }
+
+    // Perditesimi i shelter-it (vetem ADMIN; kapaciteti lejohet vetem te rritet ose te mbetet i njejte)
+    @Transactional
+    public void updateShelter(
+            Long shelterId,
+            Long currentUserId,
+            String name,
+            String municipality,
+            int capacity,
+            Long managerId) {
+
+        requireAdmin(currentUserId);
+
+        ShelterEntity entity = shelterRepository.findById(shelterId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Shelter-i me id " + shelterId + " nuk u gjet."));
+
+        if (capacity < entity.getCapacity()) {
+            throw new IllegalArgumentException(
+                    "Zvogëlimi i kapacitetit nuk lejohet. Kapaciteti aktual është "
+                            + entity.getCapacity() + ", ndërsa u kërkua " + capacity + ".");
+        }
+
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Emri i shelter-it është i detyrueshëm.");
+        }
+        if (municipality == null || municipality.trim().isEmpty()) {
+            throw new IllegalArgumentException("Komuna është e detyrueshme.");
+        }
+
+        StaffEntity targetManager = entity.getManager();
+        if (managerId != null) {
+            Long currentManagerId = targetManager != null ? targetManager.getId() : null;
+            if (!managerId.equals(currentManagerId) && shelterRepository.existsByManager_Id(managerId)) {
+                throw new IllegalArgumentException("Ky menaxher (staff) tashmë menaxhon një shelter tjetër.");
+            }
+            targetManager = staffRepository.findById(managerId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Stafi me id " + managerId + " nuk u gjet."));
+        } else {
+            targetManager = null;
+        }
+
+        int domainManagerId = targetManager != null ? Math.toIntExact(targetManager.getId()) : 0;
+
+        Shelter domainShelter = new Shelter(
+                entity.getId(),
+                name.trim(),
+                municipality.trim(),
+                capacity,
+                domainManagerId);
+
+        entity.setName(domainShelter.getName());
+        entity.setMunicipality(domainShelter.getMunicipality());
+        entity.setCapacity(domainShelter.getCapacity());
+        entity.setManager(targetManager);
+
+        shelterRepository.save(entity);
+    }
+
+    // Fshirja e nje shelter-i (vetem ADMIN)
+    @Transactional
+    public void deleteShelter(Long shelterId, Long currentUserId) {
+        requireAdmin(currentUserId);
+
+        ShelterEntity entity = shelterRepository.findById(shelterId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Shelter-i me id " + shelterId + " nuk u gjet."));
+
+        shelterRepository.delete(entity);
+    }
+
+    // Leximi i te gjitha shelter-eve
+    @Transactional(readOnly = true)
+    public List<ShelterEntity> getAllShelters(Long currentUserId) {
+        getAuthorizedUser(currentUserId);
+        return shelterRepository.findAll();
+    }
+
+    // Leximi i nje shelter-i sipas id
+    @Transactional(readOnly = true)
+    public ShelterEntity getShelterById(Long shelterId, Long currentUserId) {
+        getAuthorizedUser(currentUserId);
+        return shelterRepository.findById(shelterId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Shelter-i me id " + shelterId + " nuk u gjet."));
+    }
+
+    private UserEntity getAuthorizedUser(Long currentUserId) {
+        if (currentUserId == null) {
+            throw new IllegalArgumentException("Header-i X-User-Id mungon ose është i pavlefshëm.");
+        }
+        return userRepository.findById(currentUserId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Përdoruesi me id " + currentUserId + " nuk u gjet."));
+    }
+
+    private void requireAdmin(Long currentUserId) {
+        UserEntity user = getAuthorizedUser(currentUserId);
+        if (user.getRole() != RoleEnum.ADMIN) {
+            throw new SecurityException("Vetëm ADMIN ka të drejtë të kryejë këtë veprim mbi shelter-at.");
+        }
+    }
+}
