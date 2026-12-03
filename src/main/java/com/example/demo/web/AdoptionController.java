@@ -24,4 +24,10 @@ public class AdoptionController {
         adoptionService.approveApplication(request.applicationId(), request.feePaid());
         return "Aplikimi me ID " + request.applicationId() + " u aprovua! Kontrata u krijua dhe qeni u adoptua.";
     }
+
+    @PostMapping("/{applicationId}/reject")
+    public String rejectApplication(@PathVariable Long applicationId) {
+        adoptionService.rejectApplication(applicationId);
+        return "Aplikimi me ID " + applicationId + " u refuzua.";
+    }
 }

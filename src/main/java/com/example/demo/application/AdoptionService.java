@@ -9,6 +9,8 @@ import com.example.demo.domain.DogStatusEnum;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class AdoptionService {
         private final AdoptionApplicationRepository applicationRepository;
@@ -33,6 +35,11 @@ public class AdoptionService {
                 // e gjejme qenin
                 DogEntity dog = dogRepository.findById(dogId)
                                 .orElseThrow(() -> new IllegalArgumentException("Qeni nuk u gjet."));
+
+                if (dog.getStatus() != DogStatusEnum.IN_SHELTER
+                                && dog.getStatus() != DogStatusEnum.PENDING_ADOPTION) {
+                        throw new IllegalStateException("Qeni nuk eshte i disponueshem per aplikim.");
+                }
 
                 // e gjejme qytetarin
                 CitizenProfileEntity citizen = citizenRepository.findById(citizenId)
@@ -76,13 +83,18 @@ public class AdoptionService {
                 app.setStatus(entity.getStatus());
                 app.approve();
 
+                // krijojme kontraten (rregulli i biznesit prej domain)
+                AdoptionContract contract = new AdoptionContract(null, entity.getId(), feePaid);
+                contract.finalizeContract();
+
+                DogEntity dog = entity.getDog();
+                List<AdoptionApplicationEntity> otherPendingApplications = applicationRepository
+                                .findByDog_IdAndStatusAndIdNot(
+                                                dog.getId(), ApplicationStatusEnum.DOREZUAR, entity.getId());
+
                 // e ruajme statusin e ri te aplikimit
                 entity.setStatus(app.getStatus());
                 applicationRepository.save(entity);
-
-                // krijojme kontraten (rregulli i biznesit prej domain)
-                AdoptionContract contract = new AdoptionContract(null, entity.getId(), feePaid);
-                // contract.finalizeContract();
 
                 // mapojme te dhenat e kontrates dhe e ruajme
                 AdoptionContractEntity contractEntity = new AdoptionContractEntity();
@@ -92,9 +104,46 @@ public class AdoptionService {
                 contractEntity.setStatus(contract.getStatus());
                 contractRepository.save(contractEntity);
 
-                // e gjejme qenin, e ndryshojme statusin ne ADOPTED dhe e ruajme
-                DogEntity dog = entity.getDog();
+                for (AdoptionApplicationEntity otherApplication : otherPendingApplications) {
+                        AdoptionApplication otherApp = new AdoptionApplication(
+                                        otherApplication.getId(),
+                                        dog.getId(),
+                                        otherApplication.getCitizen().getId());
+                        otherApp.setStatus(otherApplication.getStatus());
+                        otherApp.reject();
+                        otherApplication.setStatus(otherApp.getStatus());
+                        applicationRepository.save(otherApplication);
+                }
+
                 dog.setStatus(DogStatusEnum.ADOPTED);
                 dogRepository.save(dog);
+        }
+
+        // kjo metode e refuzon aplikimin dhe nese nuk ka aplikime te tjera per qenin, e
+        // kthen statusin e qeni ne IN_SHELTER
+        @Transactional
+        public void rejectApplication(Long applicationId) {
+                AdoptionApplicationEntity entity = applicationRepository.findById(applicationId)
+                                .orElseThrow(() -> new IllegalArgumentException("Aplikimi nuk u gjet."));
+                // e krijojme domain-in dhe e refuzojme (rregulli i biznesit)
+                DogEntity dog = entity.getDog();
+                List<AdoptionApplicationEntity> otherPendingApplications = applicationRepository
+                                .findByDog_IdAndStatusAndIdNot(
+                                                dog.getId(), ApplicationStatusEnum.DOREZUAR, entity.getId());
+                AdoptionApplication app = new AdoptionApplication(
+                                entity.getId(),
+                                dog.getId(),
+                                entity.getCitizen().getId());
+                app.setStatus(entity.getStatus());
+                app.reject();
+                // e ruajme statusin e ri te aplikimit
+                entity.setStatus(app.getStatus());
+                applicationRepository.save(entity);
+                // nese nuk ka aplikime te tjera per qenin, e kthen statusin e qeni ne
+                // IN_SHELTER
+                if (otherPendingApplications.isEmpty() && dog.getStatus() != DogStatusEnum.ADOPTED) {
+                        dog.setStatus(DogStatusEnum.IN_SHELTER);
+                        dogRepository.save(dog);
+                }
         }
 }
