@@ -23,7 +23,8 @@ import java.time.Instant;
 public class StripeGateway {
 
     public static final String CURRENCY = "eur";
-    private static final Duration CHECKOUT_LIFETIME = Duration.ofMinutes(30);
+    // Stripe kerkon minimum 30 minuta
+    private static final Duration CHECKOUT_LIFETIME = Duration.ofMinutes(35);
 
     private final String secretKey;
     private final String webhookSecret;

@@ -1,6 +1,7 @@
 package com.example.demo.web;
 
 import com.example.demo.application.DonationService;
+import com.example.demo.application.PaymentService;
 import com.example.demo.infrastructure.DonationEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,17 +15,35 @@ import java.util.List;
 public class DonationController {
 
     private final DonationService donationService;
+    private final PaymentService paymentService;
 
-    public DonationController(DonationService donationService) {
+    public DonationController(DonationService donationService, PaymentService paymentService) {
         this.donationService = donationService;
+        this.paymentService = paymentService;
+    }
+
+    @PostMapping("/checkout")
+    public ResponseEntity<DonationCheckoutResponse> startCheckout(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestBody DonationCheckoutRequest request) {
+        PaymentService.CheckoutResult result =
+                paymentService.startDonationCheckout(userId, request.amount(), request.confirmAmount());
+        DonationEntity donation = result.donation();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(new DonationCheckoutResponse(
+                donation.getId(),
+                donation.getAmount(),
+                donation.getCurrency(),
+                donation.getStatus(),
+                result.checkoutUrl()));
     }
 
     @PostMapping
     public ResponseEntity<DonationEntity> createDonation(
-            @RequestParam Long citizenId,
+            @RequestHeader("X-User-Id") Long userId,
             @RequestParam BigDecimal amount,
-            @RequestParam String currency) {
-        DonationEntity created = donationService.createDonation(citizenId, amount, currency);
+            @RequestParam BigDecimal confirmAmount) {
+        DonationEntity created = donationService.createDonation(userId, amount, confirmAmount);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
