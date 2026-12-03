@@ -15,10 +15,15 @@ public class PaymentEntity {
     @JoinColumn(name = "donation_id")
     private DonationEntity donation;
 
+    @Column(unique = true)
     private String transactionId;
+    private String stripePaymentIntentId;
     private String paymentMethod;
     private String status;
     private LocalDateTime paymentDate;
+
+    public String getStripePaymentIntentId() { return stripePaymentIntentId; }
+    public void setStripePaymentIntentId(String stripePaymentIntentId) { this.stripePaymentIntentId = stripePaymentIntentId; }
 
     // Getters dhe Setters
     public Long getId() { return id; }
