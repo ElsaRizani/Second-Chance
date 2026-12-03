@@ -6,24 +6,49 @@ import com.example.demo.infrastructure.DonationEntity;
 import com.example.demo.infrastructure.DonationRepository;
 import com.example.demo.infrastructure.PaymentEntity;
 import com.example.demo.infrastructure.PaymentRepository;
+import com.example.demo.infrastructure.StripeGateway;
+import com.stripe.model.checkout.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class PaymentService {
 
+    private static final String STRIPE_PAYMENT_METHOD = "STRIPE_CHECKOUT";
+
+    public record CheckoutResult(DonationEntity donation, String checkoutUrl) {}
+
     private final PaymentRepository paymentRepository;
     private final DonationRepository donationRepository;
     private final DonationService donationService;
+    private final StripeGateway stripeGateway;
 
     public PaymentService(PaymentRepository paymentRepository,
                           DonationRepository donationRepository,
-                          DonationService donationService) {
+                          DonationService donationService,
+                          StripeGateway stripeGateway) {
         this.paymentRepository = paymentRepository;
         this.donationRepository = donationRepository;
         this.donationService = donationService;
+        this.stripeGateway = stripeGateway;
+    }
+
+    // Workflow 0: Fillimi i donacionit me Stripe Checkout
+    @Transactional
+    public CheckoutResult startDonationCheckout(Long userId, BigDecimal amount, BigDecimal confirmAmount) {
+        DonationEntity donation = donationService.createDonation(userId, amount, confirmAmount);
+
+        long amountCents = donation.getAmount().movePointRight(2).longValueExact();
+        String email = donation.getCitizen().getUserid().getEmail();
+        Session session = stripeGateway.createDonationCheckout(donation.getId(), amountCents, email);
+
+        // transactionId = ID e sesionit ne Stripe
+        createPayment(donation.getId(), session.getId(), STRIPE_PAYMENT_METHOD);
+
+        return new CheckoutResult(donation, session.getUrl());
     }
 
     // Workflow 1: Regjistrimi i nje pagese per nje donacion ekzistues

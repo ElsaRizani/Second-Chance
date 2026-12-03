@@ -3,39 +3,39 @@ package com.example.demo.application;
 import com.example.demo.domain.Donation;
 import com.example.demo.domain.DonationStatusEnum;
 import com.example.demo.infrastructure.CitizenProfileEntity;
-import com.example.demo.infrastructure.CitizenProfileRepository;
 import com.example.demo.infrastructure.DonationEntity;
 import com.example.demo.infrastructure.DonationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class DonationService {
 
-    private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "ALL");
+    public static final String CURRENCY = "EUR";
+    public static final BigDecimal MIN_AMOUNT = new BigDecimal("0.50");
+    // kufiri i Stripe
+    public static final BigDecimal MAX_AMOUNT = new BigDecimal("999999.99");
 
     private final DonationRepository donationRepository;
-    private final CitizenProfileRepository citizenRepository;
+    private final AccessControlService accessControl;
 
     public DonationService(DonationRepository donationRepository,
-                           CitizenProfileRepository citizenRepository) {
+                           AccessControlService accessControl) {
         this.donationRepository = donationRepository;
-        this.citizenRepository = citizenRepository;
+        this.accessControl = accessControl;
     }
 
     // Workflow 1: Krijimi i nje donacioni fillestar (ne statusin PENDING)
     @Transactional
-    public DonationEntity createDonation(Long citizenId, BigDecimal amount, String currency) {
-        validateAmountAndCurrency(amount, currency);
+    public DonationEntity createDonation(Long userId, BigDecimal amount, BigDecimal confirmAmount) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        BigDecimal validAmount = validateAmount(amount, confirmAmount);
 
-        CitizenProfileEntity citizen = citizenRepository.findById(citizenId)
-                .orElseThrow(() -> new IllegalArgumentException("Qytetari nuk u gjet."));
-
-        Donation domainDonation = new Donation(null, citizenId, amount, currency.toUpperCase());
+        Donation domainDonation = new Donation(null, citizen.getId(), validAmount, CURRENCY);
 
         DonationEntity entity = new DonationEntity();
         entity.setCitizen(citizen);
@@ -81,12 +81,23 @@ public class DonationService {
         return donationRepository.findAll();
     }
 
-    private void validateAmountAndCurrency(BigDecimal amount, String currency) {
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Shuma e donacionit duhet te jete me e madhe se 0.");
+    // verifikimi i dyfishte i shumes
+    private BigDecimal validateAmount(BigDecimal amount, BigDecimal confirmAmount) {
+        if (amount == null || confirmAmount == null) {
+            throw new IllegalArgumentException("Shuma dhe konfirmimi i shumes jane te detyrueshme.");
         }
-        if (currency == null || !SUPPORTED_CURRENCIES.contains(currency.toUpperCase())) {
-            throw new IllegalArgumentException("Valuta nuk mbeshtetet: " + currency);
+        if (amount.compareTo(confirmAmount) != 0) {
+            throw new IllegalArgumentException("Shuma e konfirmuar nuk perputhet me shumen e donacionit.");
         }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Shuma mund te kete me se shumti 2 shifra pas presjes.");
+        }
+        if (amount.compareTo(MIN_AMOUNT) < 0) {
+            throw new IllegalArgumentException("Shuma minimale e donacionit eshte 0.50 EUR.");
+        }
+        if (amount.compareTo(MAX_AMOUNT) > 0) {
+            throw new IllegalArgumentException("Shuma maksimale e donacionit eshte 999999.99 EUR.");
+        }
+        return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 }

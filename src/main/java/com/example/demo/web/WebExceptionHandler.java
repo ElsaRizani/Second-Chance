@@ -1,5 +1,7 @@
 package com.example.demo.web;
 
+import com.example.demo.infrastructure.PaymentProviderException;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,6 +21,13 @@ public class WebExceptionHandler {
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<Object> handleForbidden(SecurityException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Collections.singletonMap("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(PaymentProviderException.class)
+    public ResponseEntity<Object> handlePaymentProvider(PaymentProviderException ex) {
+        LoggerFactory.getLogger(WebExceptionHandler.class).error(ex.getMessage(), ex.getCause());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(Collections.singletonMap("error", ex.getMessage()));
     }
 
