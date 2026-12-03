@@ -1,7 +1,10 @@
 package com.example.demo.web;
 
 import com.example.demo.application.VeterinaryService;
+import com.example.demo.application.dto.MedicalRecordResponse;
+
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/medical-records")
@@ -17,5 +20,11 @@ public class MedicalRecordController {
         Long recordID = veterinaryService.createMedicalRecord(request.dogID(), request.appointmentID(), request.vaccineID(), request.diagnosis());
 
         return "Raporti mjekesor u krijua me sukses! ID: " + recordID;
+    }
+
+    //metoda GET per shfaqjen e te dhenave nga databaza
+    @GetMapping
+    public List<MedicalRecordResponse> getAllMedicalRecords() {
+        return veterinaryService.getAllMedicalRecords();
     }
 }

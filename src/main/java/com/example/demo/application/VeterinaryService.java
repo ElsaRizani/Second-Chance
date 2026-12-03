@@ -1,8 +1,13 @@
 package com.example.demo.application;
+import com.example.demo.application.dto.AppointmentResponse;
+import com.example.demo.application.dto.ClinicResponse;
+import com.example.demo.application.dto.MedicalRecordResponse;
+import com.example.demo.application.dto.VaccinationResponse;
 import com.example.demo.domain.Appointment;
 import com.example.demo.domain.Clinic;
 import com.example.demo.domain.MedicalRecord;
 import com.example.demo.domain.Vaccinations;
+
 import com.example.demo.infrastructure.ClinicRepository;
 import com.example.demo.infrastructure.DogEntity;
 import com.example.demo.infrastructure.DogRepository;
@@ -17,6 +22,7 @@ import com.example.demo.infrastructure.AppointmentRepository;
 import com.example.demo.infrastructure.ClinicEntity;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -198,5 +204,53 @@ public class VeterinaryService {
 
         // E ruajme vaksinimin ne databaze
         return vaccinationsRepository.save(entity).getId();
+    }
+
+    // metodat per shfaqjen e krejt rreshteve neper tabela
+    public List<ClinicResponse> getAllClinics() {
+        return clinicRepository.findAll().stream()
+        .map(clinic -> new ClinicResponse(
+            clinic.getId(), 
+            clinic.getName(), 
+            clinic.getCapacity(), 
+            clinic.getNumberOfDogs(), 
+            clinic.getAddress(), 
+            clinic.getContact())).toList();
+    }
+
+    public List<AppointmentResponse> getAllAppointments() {
+        return appointmentRepository.findAll().stream()
+            .map(appointment -> new AppointmentResponse(
+                appointment.getId(),
+                appointment.getDog().getName(),
+                appointment.getStaff().getUser().getFullName(),
+                appointment.getClinic().getName(),
+                appointment.getDateTime(),
+                appointment.getReason(),
+                appointment.getStatus()
+            )).toList();
+    }
+
+    public List<MedicalRecordResponse> getAllMedicalRecords() {
+        return medicalRecordRepository.findAll().stream()
+            .map(record -> new MedicalRecordResponse(
+                record.getId(),
+                record.getDog().getName(),
+                record.getVet().getUser().getFullName(),
+                record.getVaccine() != null ? record.getVaccine().getVaccineName() : null,
+                record.getDiagnosis()
+            )).toList();
+    }
+
+    public List<VaccinationResponse> getAllVaccinations() {
+        return vaccinationsRepository.findAll().stream()
+            .map(vaccination -> new VaccinationResponse(
+                vaccination.getId(),
+                vaccination.getDog().getName(),
+                vaccination.getVaccineName(),
+                vaccination.getDose(),
+                vaccination.getLastDoseDate(),
+                vaccination.getNextDoseDate()
+            )).toList();
     }
 }

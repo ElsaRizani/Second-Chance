@@ -1,7 +1,10 @@
 package com.example.demo.web;
 
 import com.example.demo.application.VeterinaryService;
+import com.example.demo.application.dto.AppointmentResponse;
+
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/appointments")
@@ -31,5 +34,10 @@ public class AppointmentController {
         veterinaryService.cancelAppointment(request.appointmentID());
 
         return "Termini me ID " + request.appointmentID() + " u anulua me sukses.";
+    }
+
+    @GetMapping
+    public List<AppointmentResponse> getAllAppointments() {
+        return veterinaryService.getAllAppointments();
     }
 }
