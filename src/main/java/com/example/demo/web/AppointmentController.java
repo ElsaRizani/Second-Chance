@@ -36,6 +36,7 @@ public class AppointmentController {
         return "Termini me ID " + request.appointmentID() + " u anulua me sukses.";
     }
 
+    //metoda GET per shfaqjen e te dhenave nga databaza
     @GetMapping
     public List<AppointmentResponse> getAllAppointments() {
         return veterinaryService.getAllAppointments();
