@@ -40,20 +40,25 @@ public class UserController {
                 .body(new RegistrationResponse(userId, userId, "Përdoruesi u krijua me sukses."));
     }
 
-    @PostMapping("/citizens")
-    public ResponseEntity<RegistrationResponse> createCitizen(@RequestBody CitizenRequest request) {
-        UserRegistrationService.RegistrationIds ids = userRegistrationService.createCitizen(
-                request.email(),
-                request.passwordHash(),
-                request.fullName(),
-                request.address(),
-                request.phone(),
-                request.personalId());
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new RegistrationResponse(ids.profileId(), ids.userId(),
-                        "Profili i qytetarit u krijua me sukses."));
-    }
+   
+   
+    //   POST /api/citizens/register  -> regjistrim publik
+    //   POST /api/citizens           -> krijim nga admini
+    //
+    // @PostMapping("/citizens")
+    // public ResponseEntity<RegistrationResponse> createCitizen(@RequestBody CitizenRequest request) {
+    //     UserRegistrationService.RegistrationIds ids = userRegistrationService.createCitizen(
+    //             request.email(),
+    //             request.passwordHash(),
+    //             request.fullName(),
+    //             request.address(),
+    //             request.phone(),
+    //             request.personalId());
+    //
+    //     return ResponseEntity.status(HttpStatus.CREATED)
+    //             .body(new RegistrationResponse(ids.profileId(), ids.userId(),
+    //                     "Profili i qytetarit u krijua me sukses."));
+    // }
 
     @PostMapping("/staff")
     public ResponseEntity<RegistrationResponse> createStaff(@RequestBody StaffRequest request) {
