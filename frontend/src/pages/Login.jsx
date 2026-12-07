@@ -42,8 +42,14 @@ export default function Login() {
     setLoading(true);
     try {
       const user = await login(form.email, form.password);
+
       localStorage.setItem("user", JSON.stringify(user));
-      navigate("/Home");
+
+      if (user.role === "CITIZEN") {
+        navigate("/home");
+      } else {
+        navigate("/veterinary");
+      }
     } catch (err) {
       setServerError(err.message);
     } finally {

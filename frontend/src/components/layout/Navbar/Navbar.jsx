@@ -1,6 +1,7 @@
 import logo from "../../../assets/react.svg";
 import Button from "../../common/Buttons/Button";
 import { NavLink } from "react-router-dom";
+import { useState, useEffect } from "react";
 
 const Navbar = () => {
   const links = [
@@ -8,6 +9,16 @@ const Navbar = () => {
     { name: "Raporto", path: "/raporto" },
     { name: "Adopto", path: "/qente" },
   ];
+
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
 
   return (
     <div className="m-5 w-screen">
@@ -31,9 +42,7 @@ const Navbar = () => {
           </ul>
         </div>
 
-        <div>
-          <Button to="/login">Kyçu</Button>
-        </div>
+        <div>{!user && <Button to="/login">Kyçu</Button>}</div>
       </nav>
     </div>
   );
