@@ -96,4 +96,12 @@ public class DogService {
         photo.setPrimary(primary);
         dogPhotoRepository.save(photo);
     }
+        // Leximi i qenve qe shfaqen publikisht (ne strehe ose ne proces adoptimi)
+    @Transactional(readOnly = true)
+    public List<DogEntity> getPublicDogs() {
+        return dogRepository.findAll().stream()
+                .filter(d -> d.getStatus() == DogStatusEnum.IN_SHELTER
+                        || d.getStatus() == DogStatusEnum.PENDING_ADOPTION)
+                .toList();
+    }
 }

@@ -20,7 +20,7 @@ public class StrayReportController {
 
     @PostMapping
     public ResponseEntity<String> createStrayReport(
-            @RequestHeader("X-User-Id") Long currentUserId,
+            @RequestHeader(value = "X-User-Id", required = false) Long currentUserId,
             @RequestBody StrayReportRequest request) {
 
         strayReportService.createStrayReport(
@@ -97,6 +97,4 @@ public class StrayReportController {
 
         return ResponseEntity.ok(responses);
     }
-
-   
 }
