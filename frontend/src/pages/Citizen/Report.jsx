@@ -1,13 +1,21 @@
 import { useState } from "react";
-import { getCurrentUser } from "../services/authService";
-import { createStrayReport } from "../services/strayReportService";
+import { getCurrentUser } from "../../services/authService";
+import { createStrayReport } from "../../services/strayReportService";
 
 const initialForm = { location: "", description: "", color: "", photoURL: "" };
 
-const colors = ["Kafe", "E zezë", "E bardhë", "Bezhë", "Gri", "Laraman", "Tjetër"];
+const colors = [
+  "Kafe",
+  "E zezë",
+  "E bardhë",
+  "Bezhë",
+  "Gri",
+  "Laraman",
+  "Tjetër",
+];
 
 export default function Report() {
-  const user = getCurrentUser(); 
+  const user = getCurrentUser();
 
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
@@ -66,16 +74,27 @@ export default function Report() {
   const showPreview = /^https?:\/\/\S+$/.test(form.photoURL.trim());
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl ">
       <h1 className="text-2xl font-bold text-[#6B5738]">Shto një raportim</h1>
       <p className="mt-1 text-gray-500">
-        Ke parë një qen endacak? Na trego ku ndodhet dhe ekipi ynë do ta marrë në kujdes.
+        Ke parë një qen endacak? Na trego ku ndodhet dhe ekipi ynë do ta marrë
+        në kujdes.
       </p>
 
-           {success && (
+      {success && (
         <div className="mt-6 flex items-center gap-3 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
-          <svg className="h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          <svg
+            className="h-5 w-5 shrink-0 text-green-600"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+            />
           </svg>
           Faleminderit! Raportimi u dërgua me sukses.
         </div>
@@ -94,7 +113,10 @@ export default function Report() {
       >
         {/* Vendndodhja */}
         <div>
-          <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">
+          <label
+            htmlFor="location"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             Vendndodhja
           </label>
           <input
@@ -106,12 +128,17 @@ export default function Report() {
             placeholder="P.sh. Sheshi Skënderbeu, Prishtinë"
             className={inputClass("location")}
           />
-          {errors.location && <p className="mt-1 text-xs text-red-600">{errors.location}</p>}
+          {errors.location && (
+            <p className="mt-1 text-xs text-red-600">{errors.location}</p>
+          )}
         </div>
 
         {/* Ngjyra */}
         <div>
-          <label htmlFor="color" className="block text-sm font-medium text-gray-700 mb-1">
+          <label
+            htmlFor="color"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             Ngjyra e qenit
           </label>
           <select
@@ -128,12 +155,17 @@ export default function Report() {
               </option>
             ))}
           </select>
-          {errors.color && <p className="mt-1 text-xs text-red-600">{errors.color}</p>}
+          {errors.color && (
+            <p className="mt-1 text-xs text-red-600">{errors.color}</p>
+          )}
         </div>
 
         {/* Pershkrimi */}
         <div>
-          <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+          <label
+            htmlFor="description"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             Përshkrimi
           </label>
           <textarea
@@ -152,8 +184,12 @@ export default function Report() {
 
         {/* Foto */}
         <div>
-          <label htmlFor="photoURL" className="block text-sm font-medium text-gray-700 mb-1">
-            Linku i fotos <span className="font-normal text-gray-400">(opsionale)</span>
+          <label
+            htmlFor="photoURL"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            Linku i fotos{" "}
+            <span className="font-normal text-gray-400">(opsionale)</span>
           </label>
           <input
             id="photoURL"
@@ -164,7 +200,9 @@ export default function Report() {
             placeholder="https://..."
             className={inputClass("photoURL")}
           />
-          {errors.photoURL && <p className="mt-1 text-xs text-red-600">{errors.photoURL}</p>}
+          {errors.photoURL && (
+            <p className="mt-1 text-xs text-red-600">{errors.photoURL}</p>
+          )}
           {showPreview && (
             <img
               key={form.photoURL}

@@ -1,13 +1,14 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import GuestLayout from "../layouts/GuestLayout";
 import Dogs from "../pages/Dogs";
-import Report from "../pages/Report";
+import Report from "../pages/Citizen/Report";
 import Adoption from "../pages/Adoption";
 import Donations from "../pages/Donations";
 import Shelter from "../pages/Shelter";
 import Veterinary from "../pages/Veterinary/Veterinary";
 import Register from "../pages/Register";
 import Login from "../pages/Login";
+import Home from "../pages/Citizen/Home";
 
 function AppRoutes() {
   return (
@@ -19,6 +20,7 @@ function AppRoutes() {
       <Route element={<GuestLayout />}>
         <Route path="/Qente" element={<Dogs />} />
         <Route path="/Raporto" element={<Report />} />
+        <Route path="/Home" element={<Home />} />
       </Route>
 
       {/* Login dhe Register, pa sidebar */}
