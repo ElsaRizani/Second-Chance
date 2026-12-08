@@ -2,17 +2,15 @@ package com.example.demo.domain;
 
 public class StrayReport {
     private Long id;
-    private Long reporterId;
+    private Long reporterId; // null = raportim nga mysafir
     private String location;
     private String description;
     private String status;
     private String color;
     private String photoURL;
 
+    // Krijim i ri: reporterId mund te jete null kur raporton nje mysafir
     public StrayReport(Long id, Long reporterId, String location, String description, String color, String photoURL) {
-        if (reporterId == null) {
-            throw new IllegalArgumentException("Reporter ID nuk mund te jete bosh.");
-        }
         this.id = id;
         this.reporterId = reporterId;
         this.status = "OPEN";
@@ -39,13 +37,11 @@ public class StrayReport {
         if (color == null || color.trim().isEmpty()) {
             throw new IllegalArgumentException("Ngjyra eshte e detyrueshme.");
         }
-        if (photoURL == null || photoURL.trim().isEmpty()) {
-            throw new IllegalArgumentException("Fotoja eshte e detyrueshme.");
-        }
         this.location = location.trim();
         this.description = description.trim();
         this.color = color.trim();
-        this.photoURL = photoURL.trim();
+        // Fotoja eshte opsionale
+        this.photoURL = (photoURL != null && !photoURL.trim().isEmpty()) ? photoURL.trim() : null;
     }
 
     public void changeStatus(String newStatus) {
@@ -53,6 +49,10 @@ public class StrayReport {
             throw new IllegalArgumentException("Statusi i ri nuk mund te jete bosh.");
         }
         this.status = newStatus.trim().toUpperCase();
+    }
+
+    public boolean isGuestReport() {
+        return reporterId == null;
     }
 
     public Long getId() {

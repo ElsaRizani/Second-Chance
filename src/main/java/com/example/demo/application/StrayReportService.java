@@ -24,6 +24,7 @@ public class StrayReportService{
     }
 
     // workflow 1: Krijimi i nje raportimi per qen endacak
+    // Nese currentUserId eshte null, raportimi vjen nga nje mysafir (reporter = null)
     @Transactional
     public void createStrayReport(
             Long currentUserId,
@@ -32,18 +33,18 @@ public class StrayReportService{
             String color,
             String photoURL) {
 
-        CitizenProfileEntity reporter = getCitizenProfileByUserId(currentUserId);
+        CitizenProfileEntity reporter = currentUserId != null
+                ? getCitizenProfileByUserId(currentUserId)
+                : null;
 
-        
         StrayReport reportDomain = new StrayReport(
                 null,
-                reporter.getId(),
+                reporter != null ? reporter.getId() : null,
                 location,
                 description,
                 color,
                 photoURL);
 
-        
         StrayReportEntity entity = new StrayReportEntity();
         entity.setReporter(reporter);
         entity.setLocation(reportDomain.getLocation());
@@ -52,7 +53,6 @@ public class StrayReportService{
         entity.setPhotoURL(reportDomain.getPhotoURL());
         entity.setStatus(reportDomain.getStatus());
 
-        
         strayReportRepository.save(entity);
     }
 
@@ -71,7 +71,6 @@ public class StrayReportService{
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Raportimi me id " + reportId + " nuk u gjet."));
 
-     
         Long existingReporterId = entity.getReporter() != null ? entity.getReporter().getId() : null;
         if (existingReporterId == null || !existingReporterId.equals(reporter.getId())) {
             throw new SecurityException("Nuk keni të drejtë të përditësoni këtë raportim.");
@@ -88,7 +87,6 @@ public class StrayReportService{
 
         reportDomain.updateDetails(location, description, color, photoURL);
 
-   
         entity.setLocation(reportDomain.getLocation());
         entity.setDescription(reportDomain.getDescription());
         entity.setColor(reportDomain.getColor());
@@ -101,12 +99,10 @@ public class StrayReportService{
     @Transactional
     public void updateReportStatus(Long reportId, String newStatus) {
 
-      
         StrayReportEntity entity = strayReportRepository.findById(reportId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Raportimi me id " + reportId + " nuk u gjet."));
 
-     
         Long reporterId = entity.getReporter() != null ? entity.getReporter().getId() : null;
         StrayReport reportDomain = new StrayReport(
                 entity.getId(),
@@ -119,7 +115,6 @@ public class StrayReportService{
 
         reportDomain.changeStatus(newStatus);
 
-        
         entity.setStatus(reportDomain.getStatus());
         strayReportRepository.save(entity);
     }

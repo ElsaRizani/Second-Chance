@@ -3,6 +3,8 @@ package com.example.demo.web;
 import com.example.demo.application.DogService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController// i tregon spring boot se kjo klase merret me web requests dhe kthen text ose
                 // JSON files
 @RequestMapping("/dogs")
@@ -12,6 +14,15 @@ public class DogController {
 
     public DogController(DogService dogService) {
         this.dogService = dogService;
+    }
+
+    // Lista publike e qenve (pa X-User-Id, e sheh edhe mysafiri)
+    @GetMapping
+    public List<DogResponse> getDogs() {
+        return dogService.getPublicDogs()
+                .stream()
+                .map(DogResponse::fromEntity)
+                .toList();
     }
 
     @PostMapping("/capture")

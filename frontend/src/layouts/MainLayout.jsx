@@ -1,4 +1,4 @@
-import Navbar from "../components/layout/Navbar/Navbar";
+//import Navbar from "../components/layout/Navbar/Navbar";
 import Sidebar from "../components/layout/Sidebar/Sidebar";
 //import Footer from "../components/layout/Footer/Footer";
 
@@ -8,7 +8,6 @@ const MainLayout = ({ children }) => {
       <Sidebar />
 
       <main className="ml-64 min-h-screen flex-1 p-8">
-        <Navbar />
         {children}
         {/*<Footer /> */}
       </main>

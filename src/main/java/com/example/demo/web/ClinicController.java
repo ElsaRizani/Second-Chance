@@ -2,7 +2,6 @@ package com.example.demo.web;
 
 import com.example.demo.application.VeterinaryService;
 import com.example.demo.application.dto.ClinicResponse;
-import com.example.demo.infrastructure.ClinicEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
