@@ -1,18 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../services/authService";
+import { useAuth } from "../../useAuth";
 import { getMyProfile, updateMyProfile } from "../../services/citizenService";
 
 // "044123456" -> "044 123 456"
 function formatPhone(phone) {
   if (!phone) return "—";
   return /^0\d{8}$/.test(phone) ? phone.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3") : phone;
-}
-
-// "1234567890" -> "••••••7890"
-function maskPersonalId(id) {
-  if (!id) return "—";
-  return id.length > 4 ? "•".repeat(id.length - 4) + id.slice(-4) : id;
 }
 
 function initials(name) {
@@ -48,11 +42,17 @@ const inputBase =
   "w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition";
 
 export default function Profile() {
-  const user = getCurrentUser();
+  const { user, setUser, loading: authLoading } = useAuth();
+  const userId = user?.id;
 
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(Boolean(user));
-  const [error, setError] = useState("");
+  const [profileState, setProfileState] = useState({
+    userId: null,
+    profile: null,
+    error: "",
+  });
+  const profile = profileState.userId === userId ? profileState.profile : null;
+  const error = profileState.userId === userId ? profileState.error : "";
+  const loading = authLoading || (Boolean(userId) && profileState.userId !== userId);
 
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ fullName: "", address: "", phone: "" });
@@ -62,13 +62,26 @@ export default function Profile() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
-    getMyProfile(user.id)
-      .then(setProfile)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-    
-  }, []);
+    if (authLoading || !userId) return;
+
+    let active = true;
+
+    getMyProfile(userId)
+      .then((myProfile) => {
+        if (active) {
+          setProfileState({ userId, profile: myProfile, error: "" });
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setProfileState({ userId, profile: null, error: err.message });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, userId]);
 
   const startEditing = () => {
     setForm({
@@ -106,9 +119,8 @@ export default function Profile() {
     setSaving(true);
     try {
       const updated = await updateMyProfile(user.id, profile.id, form);
-      setProfile(updated);
-
-      localStorage.setItem("user", JSON.stringify({ ...user, fullName: updated.fullName }));
+      setProfileState({ userId, profile: updated, error: "" });
+      setUser({ ...user, fullName: updated.fullName });
 
       setEditing(false);
       setSaved(true);
@@ -120,11 +132,18 @@ export default function Profile() {
   };
 
   const inputClass = (field) =>
-    `${inputBase} ${
-      errors[field]
-        ? "border-red-400 focus:ring-red-200"
-        : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
+    `${inputBase} ${errors[field]
+      ? "border-red-400 focus:ring-red-200"
+      : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
     }`;
+
+  if (authLoading) {
+    return (
+      <p role="status" className="mt-8 text-gray-500">
+        Duke kontrolluar sesionin...
+      </p>
+    );
+  }
 
   if (!user) {
     return (
@@ -194,7 +213,6 @@ export default function Profile() {
               <InfoRow label="Email" value={profile.email} />
               <InfoRow label="Adresa" value={profile.address || "—"} />
               <InfoRow label="Telefoni" value={formatPhone(profile.phone)} />
-              <InfoRow label="Numri personal" value={maskPersonalId(profile.personalId)} />
             </dl>
           )}
 
@@ -264,18 +282,9 @@ export default function Profile() {
                     className={`${inputBase} border-gray-200 bg-gray-50 text-gray-500 cursor-not-allowed`}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Numri personal</label>
-                  <input
-                    type="text"
-                    value={maskPersonalId(profile.personalId)}
-                    disabled
-                    className={`${inputBase} border-gray-200 bg-gray-50 text-gray-500 cursor-not-allowed`}
-                  />
-                </div>
               </div>
               <p className="text-xs text-gray-400">
-                Email-i dhe numri personal nuk mund të ndryshohen. Për ndryshime, kontakto administratorin.
+                Email-i nuk mund të ndryshohet. Për ndryshim, kontakto administratorin.
               </p>
 
               <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">

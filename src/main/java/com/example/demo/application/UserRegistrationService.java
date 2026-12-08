@@ -12,28 +12,33 @@ import com.example.demo.infrastructure.UserEntity;
 import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
 @Service
 public class UserRegistrationService {
 
-    public record RegistrationIds(Long profileId, Long userId) {}
+    public record RegistrationIds(Long profileId, Long userId) {
+    }
 
     private final UserRepository userRepository;
     private final CitizenProfileRepository citizenProfileRepository;
     private final StaffRepository staffRepository;
     private final ClinicRepository clinicRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public UserRegistrationService(
             UserRepository userRepository,
             CitizenProfileRepository citizenProfileRepository,
             StaffRepository staffRepository,
-            ClinicRepository clinicRepository) {
+            ClinicRepository clinicRepository,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.citizenProfileRepository = citizenProfileRepository;
         this.staffRepository = staffRepository;
         this.clinicRepository = clinicRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -47,7 +52,7 @@ public class UserRegistrationService {
 
         UserEntity user = new UserEntity();
         user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordHash);
+        user.setPasswordHash(passwordEncoder.encode(passwordHash));
         user.setRole(role);
         user.setFullName(fullName.trim());
 
@@ -93,7 +98,7 @@ public class UserRegistrationService {
 
         UserEntity user = new UserEntity();
         user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordHash);
+        user.setPasswordHash(passwordEncoder.encode(passwordHash));
         user.setRole(RoleEnum.CITIZEN);
         user.setFullName(fullName.trim());
 
@@ -131,7 +136,7 @@ public class UserRegistrationService {
 
         UserEntity user = new UserEntity();
         user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordHash);
+        user.setPasswordHash(passwordEncoder.encode(passwordHash));
         user.setRole(RoleEnum.STAFF);
         user.setFullName(fullName.trim());
 

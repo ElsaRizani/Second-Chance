@@ -1,85 +1,80 @@
-import logo from "../../../assets/react.svg";
-import Button from "../../common/Buttons/Button";
-import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { getCurrentUser, logout } from "../../../services/authService";
+import { NavLink, useNavigate } from "react-router-dom";
+import Button from "../../common/Buttons/Button";
+import { useAuth } from "../../../useAuth";
 
-// Opsionet qe sheh mysafiri (pa llogari)
 const guestLinks = [
-  { name: "Ballina", path: "/home" },
-  { name: "Raporto", path: "/raporto" },
-  { name: "Adopto", path: "/qente" },
+  { name: "Ballina", path: "/Home" },
+  { name: "Raporto", path: "/Raporto" },
+  { name: "Qentë", path: "/Qente" },
 ];
 
-// Opsionet sipas rolit. 
-const linksByRole = {
-  CITIZEN: [
-    ...guestLinks,
-    { name: "Raportimet e mia", path: "/raportimet-e-mia" },
-    { name: "Donacionet", path: "/donacionet" },,
-    { name: "Profili im", path: "/profili" },
-  ],
-  
-  // SHELTER_MANAGER: [...],
-  // VETERINARIAN: [...],
-  // ADMIN: [...],
-};
+const citizenLinks = [
+  ...guestLinks,
+  { name: "Raportimet e mia", path: "/raportimet-e-mia" },
+  { name: "Donacionet", path: "/donacionet" },
+  { name: "Profili im", path: "/profili" },
+];
 
-const Navbar = () => {
+export default function Navbar() {
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
-  const [user, setUser] = useState(getCurrentUser());
+  const [logoutError, setLogoutError] = useState("");
+  const links = user?.role === "CITIZEN" ? citizenLinks : guestLinks;
 
-  const links = user ? linksByRole[user.role] ?? guestLinks : guestLinks;
+  async function handleSignOut() {
+    setLogoutError("");
 
-  const handleLogout = () => {
-    logout();
-    setUser(null);
-    navigate("/home");
-  };
+    try {
+      await signOut();
+      navigate("/Home", { replace: true });
+    } catch (error) {
+      setLogoutError(error.message);
+    }
+  }
 
   return (
-    <div className="m-5 w-screen">
-      <nav className="h-16 bg-white border-b border-[#E7D9BF] flex justify-between items-center">
-        <div className="logo">
-          <img src={logo} alt="Logo" width={50} height={50} />
-        </div>
+    <div className="w-full px-5">
+      <nav className="flex min-h-16 items-center justify-between gap-4">
+        <NavLink to="/Home" className="text-xl font-bold text-[#6B5738]">
+          Second Chance
+        </NavLink>
 
-        <div className="m-3">
-          <ul className="flex gap-8">
-            {links.map((link) => (
-              <li key={link.path} className="links">
-                <NavLink
-                  to={link.path}
-                  className={({ isActive }) => (isActive ? "active-link" : "")}
-                >
-                  {link.name}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {user ? (
-            <>
-              <span className="hidden md:block text-sm text-gray-600">
-                {user.fullName}
-              </span>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-lg border border-[#C8AD7F] px-4 py-2 text-sm font-semibold text-[#6B5738] hover:bg-[#FAF7F1] transition"
+        <ul className="flex flex-wrap items-center gap-2">
+          {links.map((link) => (
+            <li key={link.path}>
+              <NavLink
+                to={link.path}
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-2 text-sm ${isActive
+                    ? "bg-[#F3ECDF] text-[#6B5738]"
+                    : "text-gray-600 hover:bg-[#F3ECDF]"
+                  }`
+                }
               >
-                Dil
-              </button>
-            </>
-          ) : (
-            <Button to="/login">Kyçu</Button>
-          )}
-        </div>
+                {link.name}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+
+        {loading ? (
+          <span role="status">Duke kontrolluar sesionin...</span>
+        ) : user ? (
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-gray-600 md:block">
+              {user.fullName}
+            </span>
+            <button type="button" onClick={handleSignOut}>
+              Dil
+            </button>
+          </div>
+        ) : (
+          <Button to="/Login">Kyçu</Button>
+        )}
       </nav>
+
+      {logoutError && <p role="alert">{logoutError}</p>}
     </div>
   );
-};
-
-export default Navbar;
+}

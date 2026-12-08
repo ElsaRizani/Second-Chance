@@ -1,4 +1,5 @@
 import api from "./api";
+import { refreshCsrfToken } from "./authService";
 
 function toError(err, fallback) {
   if (!err.response) {
@@ -7,8 +8,9 @@ function toError(err, fallback) {
   return new Error(err.response.data?.error || err.response.data?.message || fallback);
 }
 
-export async function createStrayReport(userId, form) {
+export async function createStrayReport(form) {
   try {
+    await refreshCsrfToken();
     const response = await api.post(
       "/api/stray-reports",
       {
@@ -17,7 +19,6 @@ export async function createStrayReport(userId, form) {
         color: form.color,
         photoURL: form.photoURL.trim() || null,
       },
-      userId ? { headers: { "X-User-Id": userId } } : {}
     );
     return response.data;
   } catch (err) {

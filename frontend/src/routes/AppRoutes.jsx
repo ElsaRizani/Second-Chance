@@ -12,6 +12,7 @@ import Shelter from "../pages/Shelter";
 import Veterinary from "../pages/Veterinary/Veterinary";
 import Register from "../pages/Register";
 import Login from "../pages/Login";
+import ProtectedRoute from "./ProtectedRoute";
 
 function AppRoutes() {
   return (
@@ -33,11 +34,30 @@ function AppRoutes() {
       <Route path="/Login" element={<Login />} />
       <Route path="/Register" element={<Register />} />
 
-    
-      <Route path="/Adoption" element={<Adoption />} />
-      <Route path="/Donations" element={<Donations />} />
-      <Route path="/Shelter" element={<Shelter />} />
-      <Route path="/Veterinary" element={<Veterinary />} />
+      <Route
+        path="/Adoption"
+        element={<ProtectedRoute><Adoption /></ProtectedRoute>}
+      />
+      <Route
+        path="/Donations"
+        element={<ProtectedRoute><Donations /></ProtectedRoute>}
+      />
+      <Route
+        path="/Shelter"
+        element={
+          <ProtectedRoute roles={["ADMIN", "STAFF"]}>
+            <Shelter />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/Veterinary"
+        element={
+          <ProtectedRoute roles={["ADMIN", "STAFF"]}>
+            <Veterinary />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }

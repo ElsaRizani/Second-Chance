@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getDogs } from "../services/dogService";
-import { getCurrentUser } from "../services/authService";
+import { useAuth } from "../useAuth";
 
 function formatAge(age) {
   if (!age || age < 1) return "Më pak se 1 vjeç";
@@ -10,7 +10,7 @@ function formatAge(age) {
 
 export default function Dogs() {
   const navigate = useNavigate();
-  const user = getCurrentUser(); 
+  const { user, loading: authLoading } = useAuth();
 
   const [dogs, setDogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,6 +25,7 @@ export default function Dogs() {
   }, []);
 
   const handleAdopt = (dog) => {
+    if (authLoading) return;
     if (!user) {
       setShowLoginModal(true);
       return;

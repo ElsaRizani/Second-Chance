@@ -6,12 +6,16 @@ export async function getDogs() {
     return response.data;
   } catch (err) {
     if (!err.response) {
-      throw new Error("Nuk u lidh me serverin. A është i ndezur backend-i?");
+      throw new Error(
+        "Nuk mund të lidhemi me shërbimin tani. Provo përsëri më vonë.",
+        { cause: err },
+      );
     }
     throw new Error(
       err.response.data?.error ||
-        err.response.data?.message ||
-        "Qentë nuk u ngarkuan. Provo përsëri."
+      err.response.data?.message ||
+      "Qentë nuk u ngarkuan. Provo përsëri.",
+      { cause: err },
     );
   }
 }

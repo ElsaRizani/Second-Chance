@@ -5,7 +5,6 @@ public record CitizenProfileRequest(
         String password,
         String fullName,
         String address,
-        String phone,
-        String personalId
+        String phone
 ) {
 }
