@@ -35,3 +35,21 @@ export async function getMyReports(userId) {
     throw toError(err, "Raportimet nuk u ngarkuan. Provo përsëri.");
   }
 }
+
+export async function getAllReports() {
+  try {
+    const response = await api.get("/api/stray-reports");
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Raportimet nuk u ngarkuan. Provo përsëri.");
+  }
+}
+
+export async function updateReportStatus(reportId, status) {
+  try {
+    const response = await api.patch(`/api/stray-reports/${reportId}/status`, { status });
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Statusi nuk u ndryshua. Provo përsëri.");
+  }
+}

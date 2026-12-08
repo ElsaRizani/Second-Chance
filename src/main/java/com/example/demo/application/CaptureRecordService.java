@@ -2,6 +2,7 @@ package com.example.demo.application;
 
 import com.example.demo.domain.CaptureRecord;
 import com.example.demo.domain.RoleEnum;
+import com.example.demo.domain.StrayReport;
 import com.example.demo.infrastructure.CaptureRecordEntity;
 import com.example.demo.infrastructure.CaptureRecordRepository;
 import com.example.demo.infrastructure.ShelterRepository;
@@ -96,6 +97,20 @@ public class CaptureRecordService {
         entity.setRecordedBy(currentUser);
 
         captureRecordRepository.save(entity);
+
+        Long reporterId = strayReport.getReporter() != null ? strayReport.getReporter().getId() : null;
+        StrayReport reportDomain = new StrayReport(
+                strayReport.getId(),
+                reporterId,
+                strayReport.getLocation(),
+                strayReport.getDescription(),
+                strayReport.getStatus(),
+                strayReport.getColor(),
+                strayReport.getPhotoURL());
+        reportDomain.changeStatus("CAPTURED");
+
+        strayReport.setStatus(reportDomain.getStatus());
+        strayReportRepository.save(strayReport);
     }
 
     @Transactional

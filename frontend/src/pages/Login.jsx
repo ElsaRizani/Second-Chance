@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { login } from "../services/authService";
+import { login, getRoleKey } from "../services/authService"; 
 
 const initialForm = { email: "", password: "" };
+
+
+const homeByRole = {
+  CITIZEN: "/home",
+  SHELTER_MANAGER: "/menaxher/strehimorja",
+};
 
 export default function Login() {
   const navigate = useNavigate();
@@ -42,14 +48,10 @@ export default function Login() {
     setLoading(true);
     try {
       const user = await login(form.email, form.password);
-
       localStorage.setItem("user", JSON.stringify(user));
 
-      if (user.role === "CITIZEN") {
-        navigate("/home");
-      } else {
-        navigate("/veterinary");
-      }
+      
+      navigate(location.state?.from || homeByRole[getRoleKey(user)] || "/veterinary"); 
     } catch (err) {
       setServerError(err.message);
     } finally {

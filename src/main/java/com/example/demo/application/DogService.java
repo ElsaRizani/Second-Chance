@@ -14,13 +14,16 @@ public class DogService {
     private final DogPhotoRepository dogPhotoRepository;
     private final CaptureRecordRepository captureRecordRepository;
     private final SurrenderRecordRepository surrenderRecordRepository;
+    private final ShelterService shelterService;
 
     public DogService(DogRepository dogRepository, DogPhotoRepository dogPhotoRepository,
-            CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository) {
+            CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository,
+            ShelterService shelterService) {
         this.dogRepository = dogRepository;
         this.dogPhotoRepository = dogPhotoRepository;
         this.captureRecordRepository = captureRecordRepository;
         this.surrenderRecordRepository = surrenderRecordRepository;
+        this.shelterService = shelterService;
     }
 
     // regjistrimi i nje qeni te ri ne strehe nga capture
@@ -96,12 +99,64 @@ public class DogService {
         photo.setPrimary(primary);
         dogPhotoRepository.save(photo);
     }
-        // Leximi i qenve qe shfaqen publikisht (ne strehe ose ne proces adoptimi)
+
+    // Leximi i qenve qe shfaqen publikisht (ne strehe ose ne proces adoptimi)
     @Transactional(readOnly = true)
     public List<DogEntity> getPublicDogs() {
         return dogRepository.findAll().stream()
                 .filter(d -> d.getStatus() == DogStatusEnum.IN_SHELTER
                         || d.getStatus() == DogStatusEnum.PENDING_ADOPTION)
                 .toList();
+    }
+
+    // Te gjithe qente e strehimores se menaxherit te kycur
+    @Transactional(readOnly = true)
+    public List<DogEntity> getDogsOfMyShelter(Long currentUserId) {
+        ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
+        return dogRepository.findByShelterId(shelter.getId());
+    }
+
+    // Menaxheri regjistron ne strehimoren e tij nje qen te kapur
+    @Transactional
+    public Long registerCapturedDogInMyShelter(Long currentUserId, String name, String breed,
+            int estimatedAge, String healthCondition, Long captureId) {
+
+        // Strehimorja merret nga menaxheri i kycur, jo nga klienti
+        ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
+
+        if (captureId == null) {
+            throw new IllegalArgumentException("Kapja (captureId) është e detyrueshme.");
+        }
+        if (dogRepository.existsByCaptureRecord_Id(captureId)) {
+            throw new IllegalStateException("Qeni nga kjo kapje është regjistruar tashmë në strehimore.");
+        }
+
+        long dogsInShelter = shelterService.countDogsInShelter(shelter.getId());
+        if (dogsInShelter >= shelter.getCapacity()) {
+            throw new IllegalStateException("Strehimorja është plot. Nuk ka vend për qen të ri.");
+        }
+
+        return registerDogFromCapture(name, breed, estimatedAge, healthCondition, shelter.getId(), captureId);
+    }
+
+    @Transactional
+    public Long registerSurrenderedDogInMyShelter(Long currentUserId, String name, String breed,
+            int estimatedAge, String healthCondition, Long surrenderId) {
+
+        ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
+
+        if (surrenderId == null) {
+            throw new IllegalArgumentException("Dorëzimi (surrenderId) është i detyrueshëm.");
+        }
+        if (dogRepository.existsBySurrenderRecord_Id(surrenderId)) {
+            throw new IllegalStateException("Qeni nga ky dorëzim është regjistruar tashmë në strehimore.");
+        }
+
+        long dogsInShelter = shelterService.countDogsInShelter(shelter.getId());
+        if (dogsInShelter >= shelter.getCapacity()) {
+            throw new IllegalStateException("Strehimorja është plot. Nuk ka vend për qen të ri.");
+        }
+
+        return registerDogFromSurrender(name, breed, estimatedAge, healthCondition, shelter.getId(), surrenderId);
     }
 }

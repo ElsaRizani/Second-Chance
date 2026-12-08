@@ -1,6 +1,8 @@
 package com.example.demo.web;
 
 import com.example.demo.application.DogService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +25,47 @@ public class DogController {
                 .stream()
                 .map(DogResponse::fromEntity)
                 .toList();
+    }
+
+    // Qente e strehimores se menaxherit te kycur
+    @GetMapping("/my-shelter")
+    public List<DogResponse> getDogsOfMyShelter(@RequestHeader("X-User-Id") Long currentUserId) {
+        return dogService.getDogsOfMyShelter(currentUserId)
+                .stream()
+                .map(DogResponse::fromEntity)
+                .toList();
+    }
+
+    // Menaxheri regjistron ne strehimoren e tij nje qen te kapur
+    @PostMapping("/my-shelter/capture")
+    public ResponseEntity<Long> registerCapturedDog(
+            @RequestHeader("X-User-Id") Long currentUserId,
+            @RequestBody RegisterCapturedDogRequest request) {
+        Long dogId = dogService.registerCapturedDogInMyShelter(
+                currentUserId,
+                request.name(),
+                request.breed(),
+                request.age(),
+                request.health(),
+                request.captureId()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
+    }
+
+    //  Menaxheri regjistron ne strehimoren e tij nje qen te dorezuar
+    @PostMapping("/my-shelter/surrender")
+    public ResponseEntity<Long> registerSurrenderedDog(
+            @RequestHeader("X-User-Id") Long currentUserId,
+            @RequestBody RegisterSurrenderedDogRequest request) {
+        Long dogId = dogService.registerSurrenderedDogInMyShelter(
+                currentUserId,
+                request.name(),
+                request.breed(),
+                request.age(),
+                request.health(),
+                request.surrenderId()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
     }
 
     @PostMapping("/capture")

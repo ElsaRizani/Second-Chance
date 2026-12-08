@@ -2,7 +2,7 @@ import logo from "../../../assets/react.svg";
 import Button from "../../common/Buttons/Button";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { getCurrentUser, logout } from "../../../services/authService";
+import { getCurrentUser, logout, getRoleKey } from "../../../services/authService"; // ✏️ u shtua getRoleKey
 
 // Opsionet qe sheh mysafiri (pa llogari)
 const guestLinks = [
@@ -11,16 +11,27 @@ const guestLinks = [
   { name: "Adopto", path: "/qente" },
 ];
 
-// Opsionet sipas rolit. 
+// Opsionet sipas rolit.
+// Celesat: CITIZEN / ADMIN (nga RoleEnum) ose SHELTER_MANAGER / VETERINARIAN (nga JobTitleEnum per stafin)
 const linksByRole = {
   CITIZEN: [
     ...guestLinks,
     { name: "Raportimet e mia", path: "/raportimet-e-mia" },
-    { name: "Donacionet", path: "/donacionet" },,
+        { name: "Dorëzo një qen", path: "/dorezo" },
+    { name: "Donacionet", path: "/donacionet" },
     { name: "Profili im", path: "/profili" },
   ],
-  
-  // SHELTER_MANAGER: [...],
+
+  SHELTER_MANAGER: [
+    { name: "Strehimorja", path: "/menaxher/strehimorja" },
+    { name: "Raportimet", path: "/menaxher/raportimet" },
+    { name: "Qentë e kapur", path: "/menaxher/qente-e-kapur" },
+        { name: "Qentë e dorëzuar", path: "/menaxher/qente-e-dorezuar" },
+    { name: "Qentë", path: "/menaxher/qente" },
+    { name: "Donacionet", path: "/menaxher/donacionet" },
+    { name: "Mjetet", path: "/menaxher/mjetet" },
+  ],
+
   // VETERINARIAN: [...],
   // ADMIN: [...],
 };
@@ -29,7 +40,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(getCurrentUser());
 
-  const links = user ? linksByRole[user.role] ?? guestLinks : guestLinks;
+  const links = user ? linksByRole[getRoleKey(user)] ?? guestLinks : guestLinks;
 
   const handleLogout = () => {
     logout();

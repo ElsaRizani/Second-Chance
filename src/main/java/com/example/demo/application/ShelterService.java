@@ -1,7 +1,10 @@
 package com.example.demo.application;
 
+import com.example.demo.domain.DogStatusEnum;
+import com.example.demo.domain.JobTitleEnum;
 import com.example.demo.domain.RoleEnum;
 import com.example.demo.domain.Shelter;
+import com.example.demo.infrastructure.DogRepository;
 import com.example.demo.infrastructure.ShelterEntity;
 import com.example.demo.infrastructure.ShelterRepository;
 import com.example.demo.infrastructure.StaffEntity;
@@ -19,14 +22,17 @@ public class ShelterService {
     private final ShelterRepository shelterRepository;
     private final StaffRepository staffRepository;
     private final UserRepository userRepository;
+    private final DogRepository dogRepository;
 
     public ShelterService(
             ShelterRepository shelterRepository,
             StaffRepository staffRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            DogRepository dogRepository) {
         this.shelterRepository = shelterRepository;
         this.staffRepository = staffRepository;
         this.userRepository = userRepository;
+        this.dogRepository = dogRepository;
     }
 
     // Krijimi i nje shelter-i te ri (vetem ADMIN)
@@ -164,6 +170,33 @@ public class ShelterService {
         return shelterRepository.findById(shelterId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Shelter-i me id " + shelterId + " nuk u gjet."));
+    }
+
+    @Transactional(readOnly = true)
+    public ShelterEntity getMyShelter(Long currentUserId) {
+        UserEntity user = getAuthorizedUser(currentUserId);
+        if (user.getRole() != RoleEnum.STAFF) {
+            throw new SecurityException("Vetëm stafi ka qasje në këtë faqe.");
+        }
+
+        StaffEntity staff = staffRepository.findByUser_Id(currentUserId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Përdoruesi me id " + currentUserId + " nuk ka profil stafi."));
+
+        if (staff.getJobTitle() != JobTitleEnum.SHELTER_MANAGER) {
+            throw new SecurityException("Vetëm menaxheri i strehimores ka qasje në këtë faqe.");
+        }
+
+        return shelterRepository.findByManager_Id(staff.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Nuk jeni caktuar ende si menaxher i asnjë strehimoreje."));
+    }
+
+    @Transactional(readOnly = true)
+    public long countDogsInShelter(Long shelterId) {
+        return dogRepository.countByShelterIdAndStatusIn(
+                shelterId,
+                List.of(DogStatusEnum.IN_SHELTER, DogStatusEnum.PENDING_ADOPTION));
     }
 
     private UserEntity getAuthorizedUser(Long currentUserId) {

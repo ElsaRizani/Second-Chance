@@ -4,6 +4,10 @@ import com.example.demo.domain.RoleEnum;
 import com.example.demo.domain.SurrenderRecord;
 import com.example.demo.infrastructure.CitizenProfileEntity;
 import com.example.demo.infrastructure.CitizenProfileRepository;
+import com.example.demo.infrastructure.DogEntity;
+import com.example.demo.infrastructure.DogRepository;
+import com.example.demo.infrastructure.ShelterEntity;
+import com.example.demo.infrastructure.ShelterRepository;
 import com.example.demo.infrastructure.SurrenderRecordEntity;
 import com.example.demo.infrastructure.SurrenderRecordRepository;
 import com.example.demo.infrastructure.UserEntity;
@@ -17,17 +21,27 @@ import java.util.List;
 @Service
 public class SurrenderRecordService {
 
+    //  Dorezimi bashke me qenin qe u regjistrua prej tij (dog = null kur eshte ende ne pritje)
+    public record SurrenderWithStatus(SurrenderRecordEntity record, DogEntity dog, String shelterName) {
+    }
+
     private final SurrenderRecordRepository surrenderRecordRepository;
     private final CitizenProfileRepository citizenProfileRepository;
     private final UserRepository userRepository;
+    private final DogRepository dogRepository;       
+    private final ShelterRepository shelterRepository; 
 
     public SurrenderRecordService(
             SurrenderRecordRepository surrenderRecordRepository,
             CitizenProfileRepository citizenProfileRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            DogRepository dogRepository,          
+            ShelterRepository shelterRepository) { 
         this.surrenderRecordRepository = surrenderRecordRepository;
         this.citizenProfileRepository = citizenProfileRepository;
         this.userRepository = userRepository;
+        this.dogRepository = dogRepository;
+        this.shelterRepository = shelterRepository;
     }
 
     // workflow 1: Qytetari poston dorezimin e qenit me daten aktuale
@@ -155,6 +169,31 @@ public class SurrenderRecordService {
 
         CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
         return surrenderRecordRepository.findByCitizen_Id(citizen.getId());
+    }
+
+    // Dorezimet e qytetarit te kycur, bashke me statusin (ne pritje / pranuar ne strehimore)
+    @Transactional(readOnly = true)
+    public List<SurrenderWithStatus> getMySurrendersWithStatus(Long currentUserId) {
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
+        if (currentUser.getRole() != RoleEnum.CITIZEN) {
+            throw new SecurityException("Vetëm qytetarët kanë dorëzime të veta.");
+        }
+
+        CitizenProfileEntity citizen = getCitizenProfileByUserId(currentUserId);
+
+        return surrenderRecordRepository.findByCitizen_Id(citizen.getId())
+                .stream()
+                .map(record -> {
+                    DogEntity dog = dogRepository.findBySurrenderRecord_Id(record.getId()).orElse(null);
+                    String shelterName = null;
+                    if (dog != null && dog.getShelterId() != null) {
+                        shelterName = shelterRepository.findById(dog.getShelterId())
+                                .map(ShelterEntity::getName)
+                                .orElse(null);
+                    }
+                    return new SurrenderWithStatus(record, dog, shelterName);
+                })
+                .toList();
     }
 
     private UserEntity getAuthorizedUser(Long currentUserId) {

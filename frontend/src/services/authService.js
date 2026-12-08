@@ -6,7 +6,7 @@ export async function login(email, password) {
       email: email.trim(),
       password,
     });
-    return response.data; // { id, email, fullName, role }
+    return response.data; // { id, email, fullName, role, jobTitle }
   } catch (err) {
     if (!err.response) {
       throw new Error("Nuk u lidh me serverin. A është i ndezur backend-i?");
@@ -26,4 +26,10 @@ export function getCurrentUser() {
 
 export function logout() {
   localStorage.removeItem("user");
+}
+
+
+export function getRoleKey(user) {
+  if (!user) return null;
+  return user.role === "STAFF" ? user.jobTitle : user.role;
 }

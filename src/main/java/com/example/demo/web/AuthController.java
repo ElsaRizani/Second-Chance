@@ -21,6 +21,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
         UserEntity user = authService.login(request.email(), request.password());
-        return ResponseEntity.ok(LoginResponse.fromEntity(user));
+        String jobTitle = authService.findJobTitle(user);
+        return ResponseEntity.ok(LoginResponse.fromEntity(user, jobTitle));
     }
 }
