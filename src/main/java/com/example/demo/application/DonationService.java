@@ -93,6 +93,26 @@ public class DonationService {
         return donationRepository.save(entity);
     }
 
+    // Donacionet e qytetarit te kycur, me te rejat ne fillim
+    @Transactional(readOnly = true)
+    public List<DonationEntity> getMyDonations(Long userId) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        return donationRepository.findByCitizen_IdOrderByIdDesc(citizen.getId());
+    }
+
+    // Nje donacion i vetem, vetem nese i perket qytetarit te kycur (p.sh. per faqen e suksesit)
+    @Transactional(readOnly = true)
+    public DonationEntity getMyDonation(Long userId, Long donationId) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        DonationEntity donation = donationRepository.findById(donationId)
+                .orElseThrow(() -> new IllegalArgumentException("Donacioni nuk u gjet."));
+        // I njejti mesazh edhe kur donacioni eshte i dikujt tjeter, qe te mos zbulojme qe ekziston
+        if (!donation.getCitizen().getId().equals(citizen.getId())) {
+            throw new IllegalArgumentException("Donacioni nuk u gjet.");
+        }
+        return donation;
+    }
+
     public List<DonationEntity> getAllDonations() {
         return donationRepository.findAll();
     }

@@ -81,44 +81,6 @@ public class PaymentService {
         return paymentRepository.save(entity);
     }
 
-    // Workflow 2: Konfirmimi i pageses -shenon pagesen SUCCESSFUL dhe kalon donacionin në COMPLETED
-    @Transactional
-    public PaymentEntity confirmPayment(Long paymentId) {
-        PaymentEntity payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException("Pagesa nuk u gjet."));
-
-        if (!PaymentStatusEnum.PENDING.name().equals(payment.getStatus())) {
-            throw new IllegalStateException(
-                    "Pagesa nuk mund te konfirmohet. Statusi aktual eshte: " + payment.getStatus()
-            );
-        }
-
-        payment.setStatus(PaymentStatusEnum.SUCCESSFUL.name());
-        PaymentEntity savedPayment = paymentRepository.save(payment);
-
-        if (payment.getDonation() != null) {
-            donationService.completeDonationAfterPayment(payment.getDonation().getId());
-        }
-
-        return savedPayment;
-    }
-
-    // Workflow 3: Deshtimi i pageses
-    @Transactional
-    public PaymentEntity failPayment(Long paymentId) {
-        PaymentEntity payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException("Pagesa nuk u gjet."));
-
-        if (!PaymentStatusEnum.PENDING.name().equals(payment.getStatus())) {
-            throw new IllegalStateException(
-                    "Pagesa nuk mund te shenohet si e deshtuar. Statusi aktual eshte: " + payment.getStatus()
-            );
-        }
-
-        payment.setStatus(PaymentStatusEnum.FAILED.name());
-        return paymentRepository.save(payment);
-    }
-
     // Workflow 4: Webhook nga Stripe - e vetmja menyre qe nje donacion behet COMPLETED.
     // Idempotent: nese Stripe e dergon te njejtin event dy here, hera e dyte nuk ndryshon asgje.
     @Transactional

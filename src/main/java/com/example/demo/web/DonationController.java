@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -38,23 +37,24 @@ public class DonationController {
                 result.checkoutUrl()));
     }
 
-    @PostMapping
-    public ResponseEntity<DonationEntity> createDonation(
-            @RequestHeader("X-User-Id") Long userId,
-            @RequestParam BigDecimal amount,
-            @RequestParam BigDecimal confirmAmount) {
-        DonationEntity created = donationService.createDonation(userId, amount, confirmAmount);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    // Donacionet e qytetarit te kycur
+    @GetMapping("/my")
+    public List<DonationResponse> getMyDonations(@RequestHeader("X-User-Id") Long userId) {
+        return donationService.getMyDonations(userId).stream()
+                .map(DonationResponse::from)
+                .toList();
+    }
+
+    // Statusi i nje donacioni te qytetarit (faqja pas pageses e perdor kete)
+    @GetMapping("/{id}")
+    public DonationResponse getMyDonation(@RequestHeader("X-User-Id") Long userId,
+                                          @PathVariable Long id) {
+        return DonationResponse.from(donationService.getMyDonation(userId, id));
     }
 
     @GetMapping
     public List<DonationEntity> getAllDonations() {
         return donationService.getAllDonations();
-    }
-
-    @PatchMapping("/{id}/confirm")
-    public DonationEntity confirmDonation(@PathVariable Long id) {
-        return donationService.completeDonationAfterPayment(id);
     }
 
     @PatchMapping("/{id}/cancel")
