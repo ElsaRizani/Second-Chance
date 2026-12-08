@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { getCurrentUser } from "../../services/authService";
 import { createStrayReport } from "../../services/strayReportService";
 
 const initialForm = { location: "", description: "", color: "", photoURL: "" };
@@ -15,8 +14,6 @@ const colors = [
 ];
 
 export default function Report() {
-  const user = getCurrentUser();
-
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -54,7 +51,7 @@ export default function Report() {
 
     setLoading(true);
     try {
-      await createStrayReport(user?.id, form);
+      await createStrayReport(form);
       setSuccess(true);
       setForm(initialForm);
     } catch (err) {

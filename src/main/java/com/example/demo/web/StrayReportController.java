@@ -4,97 +4,112 @@ import com.example.demo.application.StrayReportService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
-
 
 @RestController
 @RequestMapping("/api/stray-reports")
 public class StrayReportController {
 
-    private final StrayReportService strayReportService;
+        private final StrayReportService strayReportService;
 
-    public StrayReportController(StrayReportService strayReportService) {
-        this.strayReportService = strayReportService;
-    }
+        private final UserRepository userRepository;
 
-    @PostMapping
-    public ResponseEntity<String> createStrayReport(
-            @RequestHeader(value = "X-User-Id", required = false) Long currentUserId,
-            @RequestBody StrayReportRequest request) {
+        public StrayReportController(
+                        StrayReportService strayReportService,
+                        UserRepository userRepository) {
+                this.strayReportService = strayReportService;
+                this.userRepository = userRepository;
+        }
 
-        strayReportService.createStrayReport(
-                currentUserId,
-                request.location(),
-                request.description(),
-                request.color(),
-                request.photoURL()
-        );
+        @PostMapping
+        public ResponseEntity<String> createStrayReport(
+                        Authentication authentication,
+                        @RequestBody StrayReportRequest request) {
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body("Raportimi për qenin endacak u krijua me sukses.");
-    }
+                Long currentUserId = authentication == null
+                                || !authentication.isAuthenticated()
+                                || authentication instanceof AnonymousAuthenticationToken
+                                                ? null
+                                                : userRepository.findByEmail(authentication.getName())
+                                                                .map(UserEntity::getId)
+                                                                .orElseThrow(() -> new IllegalStateException(
+                                                                                "Authenticated user no longer exists."));
 
-    @PutMapping("/{reportId}")
-    public ResponseEntity<String> updateStrayReport(
-            @PathVariable Long reportId,
-            @RequestHeader("X-User-Id") Long currentUserId,
-            @RequestBody StrayReportRequest request) {
+                strayReportService.createStrayReport(
+                                currentUserId,
+                                request.location(),
+                                request.description(),
+                                request.color(),
+                                request.photoURL());
 
-        strayReportService.updateStrayReport(
-                reportId,
-                currentUserId,
-                request.location(),
-                request.description(),
-                request.color(),
-                request.photoURL()
-        );
+                return ResponseEntity.status(HttpStatus.CREATED)
+                                .body("Raportimi per qenin endacak u krijua me sukses.");
+        }
 
-        return ResponseEntity.ok("Raportimi u përditësua me sukses.");
-    }
+        @PutMapping("/{reportId}")
+        public ResponseEntity<String> updateStrayReport(
+                        @PathVariable Long reportId,
+                        @RequestHeader("X-User-Id") Long currentUserId,
+                        @RequestBody StrayReportRequest request) {
 
-    @PatchMapping("/{reportId}/status")
-    public ResponseEntity<String> updateReportStatus(
-            @PathVariable Long reportId,
-            @RequestParam(required = false) String status,
-            @RequestBody(required = false) StatusUpdateRequest body) {
+                strayReportService.updateStrayReport(
+                                reportId,
+                                currentUserId,
+                                request.location(),
+                                request.description(),
+                                request.color(),
+                                request.photoURL());
 
-        String newStatus = (status != null && !status.isBlank())
-                ? status
-                : (body != null ? body.status() : null);
+                return ResponseEntity.ok("Raportimi u përditësua me sukses.");
+        }
 
-        strayReportService.updateReportStatus(reportId, newStatus);
-        return ResponseEntity.ok("Statusi i raportimit u ndryshua me sukses.");
-    }
+        @PatchMapping("/{reportId}/status")
+        public ResponseEntity<String> updateReportStatus(
+                        @PathVariable Long reportId,
+                        @RequestParam(required = false) String status,
+                        @RequestBody(required = false) StatusUpdateRequest body) {
 
-    @DeleteMapping("/{reportId}")
-    public ResponseEntity<String> deleteStrayReport(
-            @PathVariable Long reportId,
-            @RequestHeader("X-User-Id") Long currentUserId) {
+                String newStatus = (status != null && !status.isBlank())
+                                ? status
+                                : (body != null ? body.status() : null);
 
-        strayReportService.deleteStrayReport(reportId, currentUserId);
-        return ResponseEntity.ok("Raportimi u fshi me sukses.");
-    }
+                strayReportService.updateReportStatus(reportId, newStatus);
+                return ResponseEntity.ok("Statusi i raportimit u ndryshua me sukses.");
+        }
 
-    @GetMapping("/my")
-    public ResponseEntity<List<StrayReportResponse>> getMyReports(
-            @RequestHeader("X-User-Id") Long currentUserId) {
+        @DeleteMapping("/{reportId}")
+        public ResponseEntity<String> deleteStrayReport(
+                        @PathVariable Long reportId,
+                        @RequestHeader("X-User-Id") Long currentUserId) {
 
-        List<StrayReportResponse> responses = strayReportService.getReportsByCurrentUser(currentUserId)
-                .stream()
-                .map(StrayReportResponse::fromEntity)
-                .toList();
+                strayReportService.deleteStrayReport(reportId, currentUserId);
+                return ResponseEntity.ok("Raportimi u fshi me sukses.");
+        }
 
-        return ResponseEntity.ok(responses);
-    }
+        @GetMapping("/my")
+        public ResponseEntity<List<StrayReportResponse>> getMyReports(
+                        @RequestHeader("X-User-Id") Long currentUserId) {
 
-    @GetMapping
-    public ResponseEntity<List<StrayReportResponse>> getAllStrayReports() {
-        List<StrayReportResponse> responses = strayReportService.getAllStrayReports()
-                .stream()
-                .map(StrayReportResponse::fromEntity)
-                .toList();
+                List<StrayReportResponse> responses = strayReportService.getReportsByCurrentUser(currentUserId)
+                                .stream()
+                                .map(StrayReportResponse::fromEntity)
+                                .toList();
 
-        return ResponseEntity.ok(responses);
-    }
+                return ResponseEntity.ok(responses);
+        }
+
+        @GetMapping
+        public ResponseEntity<List<StrayReportResponse>> getAllStrayReports() {
+                List<StrayReportResponse> responses = strayReportService.getAllStrayReports()
+                                .stream()
+                                .map(StrayReportResponse::fromEntity)
+                                .toList();
+
+                return ResponseEntity.ok(responses);
+        }
 }

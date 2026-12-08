@@ -41,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/citizens/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/dogs").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/stray-reports").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../services/authService";
+import { useAuth } from "../../useAuth";
 import { getMyReports } from "../../services/strayReportService";
 
 // Si shfaqet secili status
@@ -24,21 +24,24 @@ function StatusBadge({ status }) {
 }
 
 export default function MyReports() {
-  const user = getCurrentUser();
+  const { user, loading: authLoading } = useAuth();
 
   const [reports, setReports] = useState([]);
-  const [loading, setLoading] = useState(Boolean(user));
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!user) return;
+    if (authLoading || !user?.id) return;
     getMyReports(user.id)
       .then((data) => setReports([...data].sort((a, b) => b.id - a.id))) // më të rejat sipër
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
+  }, [authLoading, user?.id]);
+  if (authLoading) {
+    return <p role="status" className="mt-8 text-gray-500">Duke kontrolluar sesionin...</p>;
+  }
   if (!user) {
     return (
       <div className="max-w-md mx-auto mt-16 rounded-2xl bg-white p-8 text-center shadow-sm">
