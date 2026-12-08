@@ -15,6 +15,11 @@ public class InKindDonationEntity {
     @JoinColumn(name = "citizen_id")
     private CitizenProfileEntity citizen;
 
+    // Qeni (i semure) per te cilin dhurohet sendi
+    @ManyToOne
+    @JoinColumn(name = "dog_id")
+    private DogEntity dog;
+
     private String itemName;
     private Integer quantity;
     private String unit;
@@ -26,6 +31,9 @@ public class InKindDonationEntity {
 
     public CitizenProfileEntity getCitizen() { return citizen; }
     public void setCitizen(CitizenProfileEntity citizen) { this.citizen = citizen; }
+
+    public DogEntity getDog() { return dog; }
+    public void setDog(DogEntity dog) { this.dog = dog; }
 
     public String getItemName() { return itemName; }
     public void setItemName(String itemName) { this.itemName = itemName; }

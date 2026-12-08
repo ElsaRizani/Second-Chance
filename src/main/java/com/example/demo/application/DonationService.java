@@ -63,6 +63,22 @@ public class DonationService {
         return donationRepository.save(entity);
     }
 
+    // Donacioni behet FAILED kur pagesa deshton ose sesioni i Stripe skadon
+    @Transactional
+    public DonationEntity failDonationAfterPayment(Long donationId) {
+        DonationEntity entity = donationRepository.findById(donationId)
+                .orElseThrow(() -> new IllegalArgumentException("Donacioni nuk u gjet."));
+
+        if (!DonationStatusEnum.PENDING.name().equals(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Donacioni nuk mund te shenohet si i deshtuar. Statusi aktual eshte: " + entity.getStatus()
+            );
+        }
+
+        entity.setStatus(DonationStatusEnum.FAILED.name());
+        return donationRepository.save(entity);
+    }
+
     // Workflow 3: Anulimi i nje donacioni qe ende nuk eshte kompletuar
     @Transactional
     public DonationEntity cancelDonation(Long donationId) {

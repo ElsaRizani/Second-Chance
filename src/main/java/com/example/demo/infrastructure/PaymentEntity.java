@@ -15,6 +15,11 @@ public class PaymentEntity {
     @JoinColumn(name = "donation_id")
     private DonationEntity donation;
 
+    // Pagesat mujore te sponsorizimit (Stripe subscription). Nje pagese lidhet ose me donacion ose me sponsorizim.
+    @ManyToOne
+    @JoinColumn(name = "dog_sponsorship_id")
+    private DogSponsorshipEntity dogSponsorship;
+
     @Column(unique = true)
     private String transactionId;
     private String stripePaymentIntentId;
@@ -31,6 +36,9 @@ public class PaymentEntity {
 
     public DonationEntity getDonation() { return donation; }
     public void setDonation(DonationEntity donation) { this.donation = donation; }
+
+    public DogSponsorshipEntity getDogSponsorship() { return dogSponsorship; }
+    public void setDogSponsorship(DogSponsorshipEntity dogSponsorship) { this.dogSponsorship = dogSponsorship; }
 
     public String getTransactionId() { return transactionId; }
     public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
