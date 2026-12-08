@@ -1,33 +1,41 @@
 package com.example.demo.web;
 
+import java.util.List;
+
 import com.example.demo.application.UserRegistrationService;
 import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api")
 public class UserController {
 
     private final UserRegistrationService userRegistrationService;
+    private final UserRepository userRepository;
 
-    public UserController(UserRegistrationService userRegistrationService) {
+    public UserController(
+            UserRegistrationService userRegistrationService,
+            UserRepository userRepository) {
         this.userRegistrationService = userRegistrationService;
+        this.userRepository = userRepository;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/users")
     public ResponseEntity<RegistrationResponse> createUser(@RequestBody UserRequest request) {
         Long userId = userRegistrationService.createUser(
@@ -40,26 +48,7 @@ public class UserController {
                 .body(new RegistrationResponse(userId, userId, "Përdoruesi u krijua me sukses."));
     }
 
-   
-   
-    //   POST /api/citizens/register  -> regjistrim publik
-    //   POST /api/citizens           -> krijim nga admini
-    //
-    // @PostMapping("/citizens")
-    // public ResponseEntity<RegistrationResponse> createCitizen(@RequestBody CitizenRequest request) {
-    //     UserRegistrationService.RegistrationIds ids = userRegistrationService.createCitizen(
-    //             request.email(),
-    //             request.passwordHash(),
-    //             request.fullName(),
-    //             request.address(),
-    //             request.phone(),
-    //             request.personalId());
-    //
-    //     return ResponseEntity.status(HttpStatus.CREATED)
-    //             .body(new RegistrationResponse(ids.profileId(), ids.userId(),
-    //                     "Profili i qytetarit u krijua me sukses."));
-    // }
-
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/staff")
     public ResponseEntity<RegistrationResponse> createStaff(@RequestBody StaffRequest request) {
         UserRegistrationService.RegistrationIds ids = userRegistrationService.createStaff(
@@ -75,10 +64,11 @@ public class UserController {
                         "Profili i stafit u krijua me sukses."));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/users")
-    public ResponseEntity<?> getAllUsers(@RequestHeader("X-User-Id") Long requesterUserId) {
+    public ResponseEntity<?> getAllUsers(Authentication authentication) {
         try {
-            List<UserEntity> users = userRegistrationService.getAllUsers(requesterUserId);
+            List<UserEntity> users = userRegistrationService.getAllUsers(currentUserId(authentication));
             return ResponseEntity.ok(users);
         } catch (SecurityException ex) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ex.getMessage());
@@ -87,14 +77,16 @@ public class UserController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/users/{id}")
     public ResponseEntity<?> updateUser(
-            @RequestHeader("X-User-Id") Long requesterUserId,
+            Authentication authentication,
             @PathVariable Long id,
             @RequestParam(required = false) String fullName,
             @RequestParam(required = false) RoleEnum role) {
         try {
-            UserEntity updated = userRegistrationService.updateUser(requesterUserId, id, fullName, role);
+            UserEntity updated = userRegistrationService.updateUser(
+                    currentUserId(authentication), id, fullName, role);
             return ResponseEntity.ok(updated);
         } catch (SecurityException ex) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ex.getMessage());
@@ -103,17 +95,25 @@ public class UserController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/users/{id}")
     public ResponseEntity<?> deleteUser(
-            @RequestHeader("X-User-Id") Long requesterUserId,
+            Authentication authentication,
             @PathVariable Long id) {
         try {
-            userRegistrationService.deleteUser(requesterUserId, id);
+            userRegistrationService.deleteUser(currentUserId(authentication), id);
             return ResponseEntity.noContent().build();
         } catch (SecurityException ex) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ex.getMessage());
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ex.getMessage());
         }
+    }
+
+    private Long currentUserId(Authentication authentication) {
+        return userRepository.findByEmail(authentication.getName())
+                .map(UserEntity::getId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Authenticated user no longer exists."));
     }
 }

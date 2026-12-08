@@ -9,17 +9,15 @@ const initialForm = {
   confirmPassword: "",
   address: "",
   phone: "",
-  personalId: "",
 };
 
 const fields = [
-  { name: "name", label: "Emri i plotë", type: "text", placeholder: "Arben Hoxha" },
-  { name: "email", label: "Email", type: "email", placeholder: "emri@shembull.com" },
-  { name: "password", label: "Fjalëkalimi", type: "password", placeholder: "••••••" },
-  { name: "confirmPassword", label: "Konfirmo fjalëkalimin", type: "password", placeholder: "••••••" },
+  { name: "name", label: "Emri i plotë", type: "text", placeholder: "Filan Fisteku" },
+  { name: "email", label: "Email", type: "email", placeholder: "filanfisteku@shembull.com" },
+  { name: "password", label: "Fjalëkalimi", type: "password", placeholder: "********" },
+  { name: "confirmPassword", label: "Konfirmo fjalëkalimin", type: "password", placeholder: "********" },
   { name: "address", label: "Adresa", type: "text", placeholder: "Rr. Nëna Terezë, Prishtinë", full: true },
   { name: "phone", label: "Telefoni", type: "tel", placeholder: "044 123 456" },
-  { name: "personalId", label: "Numri personal", type: "text", placeholder: "1234567890", maxLength: 10 },
 ];
 
 export default function Register() {
@@ -31,8 +29,7 @@ export default function Register() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    const cleanValue = name === "personalId" ? value.replace(/\D/g, "") : value;
-    setForm({ ...form, [name]: cleanValue });
+    setForm({ ...form, [name]: value });
     setErrors({ ...errors, [name]: "" });
     setServerError("");
   };
@@ -49,9 +46,6 @@ export default function Register() {
     const phone = form.phone.replace(/[\s-]/g, "");
     if (!/^(\+383|00383|0)[2-4]\d{7}$/.test(phone))
       e.phone = "Formati: 044 123 456 ose +383 44 123 456";
-
-    if (!/^\d{10}$/.test(form.personalId))
-      e.personalId = "Numri personal duhet të ketë 10 shifra";
 
     return e;
   };
@@ -109,12 +103,10 @@ export default function Register() {
                 onChange={handleChange}
                 placeholder={f.placeholder}
                 maxLength={f.maxLength}
-                inputMode={f.name === "personalId" ? "numeric" : undefined}
-                className={`w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${
-                  errors[f.name]
-                    ? "border-red-400 focus:ring-red-200"
-                    : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
-                }`}
+                className={`w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${errors[f.name]
+                  ? "border-red-400 focus:ring-red-200"
+                  : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
+                  }`}
               />
               {errors[f.name] && (
                 <p className="mt-1 text-xs text-red-600">{errors[f.name]}</p>
