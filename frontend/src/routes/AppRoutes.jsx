@@ -2,32 +2,38 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import GuestLayout from "../layouts/GuestLayout";
 import Dogs from "../pages/Dogs";
 import Report from "../pages/Citizen/Report";
+import Home from "../pages/Citizen/Home";
+import MyReports from "../pages/Citizen/MyReports";
+import Profile from "../pages/Citizen/Profile";
 import Adoption from "../pages/Adoption";
+import CitizenDonations from "../pages/Citizen/Donations";
 import Donations from "../pages/Donations";
 import Shelter from "../pages/Shelter";
 import Veterinary from "../pages/Veterinary/Veterinary";
 import Register from "../pages/Register";
 import Login from "../pages/Login";
-import Home from "../pages/Citizen/Home";
 
 function AppRoutes() {
   return (
     <Routes>
-      {/* Hyrja: mysafiri hap faqen e qenve */}
-      <Route path="/" element={<Navigate to="/Qente" replace />} />
+      {/* Hyrja: hapet Ballina */}
+      <Route path="/" element={<Navigate to="/Home" replace />} />
 
-      {/* Faqet e mysafirit, brenda sidebar-it */}
+      {/* Faqet me navbar (mysafir + qytetar) */}
       <Route element={<GuestLayout />}>
+        <Route path="/Home" element={<Home />} />
         <Route path="/Qente" element={<Dogs />} />
         <Route path="/Raporto" element={<Report />} />
-        <Route path="/Home" element={<Home />} />
+        <Route path="/raportimet-e-mia" element={<MyReports />} />
+        <Route path="/profili" element={<Profile />} />
+        <Route path="/donacionet" element={<CitizenDonations />} />
       </Route>
 
-      {/* Login dhe Register, pa sidebar */}
+      {/* Login dhe Register, pa navbar */}
       <Route path="/Login" element={<Login />} />
       <Route path="/Register" element={<Register />} />
 
-      {/* Faqet e kolegut */}
+    
       <Route path="/Adoption" element={<Adoption />} />
       <Route path="/Donations" element={<Donations />} />
       <Route path="/Shelter" element={<Shelter />} />
