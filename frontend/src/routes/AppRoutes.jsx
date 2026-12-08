@@ -44,11 +44,19 @@ function AppRoutes() {
       />
       <Route
         path="/Shelter"
-        element={<ProtectedRoute><Shelter /></ProtectedRoute>}
+        element={
+          <ProtectedRoute roles={["ADMIN", "STAFF"]}>
+            <Shelter />
+          </ProtectedRoute>
+        }
       />
       <Route
         path="/Veterinary"
-        element={<ProtectedRoute><Veterinary /></ProtectedRoute>}
+        element={
+          <ProtectedRoute roles={["ADMIN", "STAFF"]}>
+            <Veterinary />
+          </ProtectedRoute>
+        }
       />
     </Routes>
   );

@@ -36,7 +36,6 @@ export default function MyReports() {
       .then((data) => setReports([...data].sort((a, b) => b.id - a.id))) // më të rejat sipër
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
 
   }, [authLoading, user?.id]);
   if (authLoading) {
