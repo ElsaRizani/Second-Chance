@@ -4,12 +4,13 @@ import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.CitizenProfileEntity;
 import com.example.demo.infrastructure.UserEntity;
 import com.example.demo.infrastructure.UserRepository;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Kontrollon kush ka qasje ne modulin e donacioneve.
- * Perdoruesi identifikohet me header-in X-User-Id (si ne UserController).
+ * Perdoruesi identifikohet me sesionin e login (Spring Security).
  */
 @Service
 public class AccessControlService {
@@ -41,6 +42,18 @@ public class AccessControlService {
         if (user.getRole() != RoleEnum.ADMIN && user.getRole() != RoleEnum.STAFF) {
             throw new SecurityException("Vetem stafi ose admini ka qasje ne kete veprim.");
         }
+    }
+
+    // Perdoruesi i kycur merret nga login jo nga X-User-Id qe mund te keqperdorohet.
+    // authentication.getName() eshte emaili i perdoruesit te kycur (nga cookie e sesionit)
+    @Transactional(readOnly = true)
+    public Long currentUserId(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new SecurityException("Duhet te jeni te kycur.");
+        }
+        return userRepository.findByEmail(authentication.getName())
+                .map(UserEntity::getId)
+                .orElseThrow(() -> new SecurityException("Perdoruesi nuk u gjet."));
     }
 
     private UserEntity requireUser(Long userId) {

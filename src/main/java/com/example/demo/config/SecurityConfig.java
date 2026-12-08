@@ -36,12 +36,16 @@ public class SecurityConfig {
         http
                 .cors(cors -> {
                 })
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
+                // Webhook i stripe nuk ka token CSRF ,mbrohet me nenshkrimin e Stripe (StripeGateway.verifyWebhook)
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
+                        .ignoringRequestMatchers("/api/payments/stripe/webhook"))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/citizens/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/dogs").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stray-reports").permitAll()
+                // Stripe nuk logohet si user andaj i duhet ky nenshkrimi
+                        .requestMatchers(HttpMethod.POST, "/api/payments/stripe/webhook").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
