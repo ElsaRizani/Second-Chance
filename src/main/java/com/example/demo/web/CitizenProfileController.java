@@ -1,107 +1,122 @@
 package com.example.demo.web;
 
+import java.util.List;
+
 import com.example.demo.application.CitizenProfileService;
 import com.example.demo.infrastructure.CitizenProfileEntity;
+import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/citizens")
 public class CitizenProfileController {
 
-    private final CitizenProfileService citizenProfileService;
+        private final CitizenProfileService citizenProfileService;
+        private final UserRepository userRepository;
 
-    public CitizenProfileController(CitizenProfileService citizenProfileService) {
-        this.citizenProfileService = citizenProfileService;
-    }
+        public CitizenProfileController(
+                        CitizenProfileService citizenProfileService,
+                        UserRepository userRepository) {
+                this.citizenProfileService = citizenProfileService;
+                this.userRepository = userRepository;
+        }
 
-    // 1. Regjistrim publik per qytetaret (pa nevoje te X-User-Id)
-    @PostMapping("/register")
-    public ResponseEntity<CitizenProfileResponse> registerCitizen(@RequestBody CitizenProfileRequest request) {
-        CitizenProfileEntity profile = citizenProfileService.registerCitizen(
-                request.email(),
-                request.password(),
-                request.fullName(),
-                request.address(),
-                request.phone(),
-                request.personalId()
-        );
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(CitizenProfileResponse.fromEntity(profile));
-    }
+        @PostMapping("/register")
+        public ResponseEntity<CitizenProfileResponse> registerCitizen(
+                        @RequestBody CitizenProfileRequest request) {
+                CitizenProfileEntity profile = citizenProfileService.registerCitizen(
+                                request.email(),
+                                request.password(),
+                                request.fullName(),
+                                request.address(),
+                                request.phone());
 
-    // 2. Krijim nga Paneli i Adminit (Vetem ADMIN)
-    @PostMapping
-    public ResponseEntity<CitizenProfileResponse> createCitizenByAdmin(
-            @RequestHeader("X-User-Id") Long currentUserId,
-            @RequestBody CitizenProfileRequest request) {
-        CitizenProfileEntity profile = citizenProfileService.createCitizenByAdmin(
-                currentUserId,
-                request.email(),
-                request.password(),
-                request.fullName(),
-                request.address(),
-                request.phone(),
-                request.personalId()
-        );
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(CitizenProfileResponse.fromEntity(profile));
-    }
+                return ResponseEntity.status(HttpStatus.CREATED)
+                                .body(CitizenProfileResponse.fromEntity(profile));
+        }
 
-    // 3. Leximi i te gjithe qytetareve (Vetem ADMIN)
-    @GetMapping
-    public ResponseEntity<List<CitizenProfileResponse>> getAllCitizens(
-            @RequestHeader("X-User-Id") Long currentUserId) {
-        List<CitizenProfileResponse> responses = citizenProfileService.getAllCitizens(currentUserId)
-                .stream()
-                .map(CitizenProfileResponse::fromEntity)
-                .toList();
-        return ResponseEntity.ok(responses);
-    }
+        @PreAuthorize("hasRole('ADMIN')")
+        @PostMapping
+        public ResponseEntity<CitizenProfileResponse> createCitizenByAdmin(
+                        Authentication authentication,
+                        @RequestBody CitizenProfileRequest request) {
+                CitizenProfileEntity profile = citizenProfileService.createCitizenByAdmin(
+                                currentUserId(authentication),
+                                request.email(),
+                                request.password(),
+                                request.fullName(),
+                                request.address(),
+                                request.phone());
 
-    // 4. Leximi i profilit tim nga qytetari i kyçur
-    @GetMapping("/me")
-    public ResponseEntity<CitizenProfileResponse> getMyProfile(
-            @RequestHeader("X-User-Id") Long currentUserId) {
-        CitizenProfileEntity profile = citizenProfileService.getMyProfile(currentUserId);
-        return ResponseEntity.ok(CitizenProfileResponse.fromEntity(profile));
-    }
+                return ResponseEntity.status(HttpStatus.CREATED)
+                                .body(CitizenProfileResponse.fromEntity(profile));
+        }
 
-    // 5. Leximi sipas ID te profilit (Admin ose vete qytetari)
-    @GetMapping("/{id}")
-    public ResponseEntity<CitizenProfileResponse> getCitizenById(
-            @RequestHeader("X-User-Id") Long currentUserId,
-            @PathVariable Long id) {
-        CitizenProfileEntity profile = citizenProfileService.getCitizenById(id, currentUserId);
-        return ResponseEntity.ok(CitizenProfileResponse.fromEntity(profile));
-    }
+        @PreAuthorize("hasRole('ADMIN')")
+        @GetMapping
+        public ResponseEntity<List<CitizenProfileResponse>> getAllCitizens(
+                        Authentication authentication) {
+                List<CitizenProfileResponse> responses = citizenProfileService
+                                .getAllCitizens(currentUserId(authentication))
+                                .stream()
+                                .map(CitizenProfileResponse::fromEntity)
+                                .toList();
 
-    // 6. Perditesimi i profilit (Admin ose vete qytetari)
-    @PutMapping("/{id}")
-    public ResponseEntity<CitizenProfileResponse> updateCitizen(
-            @RequestHeader("X-User-Id") Long currentUserId,
-            @PathVariable Long id,
-            @RequestBody CitizenProfileRequest request) {
-        CitizenProfileEntity updatedProfile = citizenProfileService.updateCitizenProfile(
-                id,
-                currentUserId,
-                request.fullName(),
-                request.address(),
-                request.phone(),
-                request.personalId()
-        );
-        return ResponseEntity.ok(CitizenProfileResponse.fromEntity(updatedProfile));
-    }
+                return ResponseEntity.ok(responses);
+        }
 
-    // 7. Fshirja e qytetarit (Vetem ADMIN)
-    @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteCitizen(
-            @RequestHeader("X-User-Id") Long currentUserId,
-            @PathVariable Long id) {
-        citizenProfileService.deleteCitizen(id, currentUserId);
-        return ResponseEntity.ok("Qytetari dhe llogaria e tij u fshinë me sukses.");
-    }
+        @GetMapping("/me")
+        public ResponseEntity<CitizenProfileResponse> getMyProfile(
+                        Authentication authentication) {
+                CitizenProfileEntity profile = citizenProfileService.getMyProfile(currentUserId(authentication));
+
+                return ResponseEntity.ok(CitizenProfileResponse.fromEntity(profile));
+        }
+
+        @GetMapping("/{id}")
+        public ResponseEntity<CitizenProfileResponse> getCitizenById(
+                        Authentication authentication,
+                        @PathVariable Long id) {
+                CitizenProfileEntity profile = citizenProfileService.getCitizenById(id, currentUserId(authentication));
+
+                return ResponseEntity.ok(CitizenProfileResponse.fromEntity(profile));
+        }
+
+        @PutMapping("/{id}")
+        public ResponseEntity<CitizenProfileResponse> updateCitizen(
+                        Authentication authentication,
+                        @PathVariable Long id,
+                        @RequestBody CitizenProfileRequest request) {
+                CitizenProfileEntity updatedProfile = citizenProfileService.updateCitizenProfile(
+                                id,
+                                currentUserId(authentication),
+                                request.fullName(),
+                                request.address(),
+                                request.phone());
+
+                return ResponseEntity.ok(CitizenProfileResponse.fromEntity(updatedProfile));
+        }
+
+        @PreAuthorize("hasRole('ADMIN')")
+        @DeleteMapping("/{id}")
+        public ResponseEntity<String> deleteCitizen(
+                        Authentication authentication,
+                        @PathVariable Long id) {
+                citizenProfileService.deleteCitizen(id, currentUserId(authentication));
+
+                return ResponseEntity.ok("Qytetari dhe llogaria e tij u fshinë me sukses.");
+        }
+
+        private Long currentUserId(Authentication authentication) {
+                return userRepository.findByEmail(authentication.getName())
+                                .map(UserEntity::getId)
+                                .orElseThrow(() -> new IllegalStateException(
+                                                "Authenticated user no longer exists."));
+        }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../services/authService";
+import { getStoredUser } from "../../services/authService";
 import { getSurrenderRecords } from "../../services/surrenderService";
 import { getMyShelterDogs, registerSurrenderedDog } from "../../services/dogService";
 
@@ -25,7 +25,7 @@ function validate(form) {
 }
 
 export default function SurrenderedDogs() {
-  const user = getCurrentUser();
+  const user = getStoredUser();
 
   const [records, setRecords] = useState([]);
   const [registeredIds, setRegisteredIds] = useState(new Set()); 

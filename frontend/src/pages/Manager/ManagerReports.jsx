@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../services/authService";
+import { getStoredUser } from "../../services/authService";
 import { getAllReports, updateReportStatus } from "../../services/strayReportService";
 import { createCaptureRecord } from "../../services/captureService";
 
@@ -31,7 +31,7 @@ const actionButton =
   "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60";
 
 export default function ManagerReports() {
-  const user = getCurrentUser();
+  const user = getStoredUser();
 
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);

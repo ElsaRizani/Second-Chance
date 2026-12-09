@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../services/authService";
+import { getStoredUser } from "../../services/authService";
 import { createSurrender, getMySurrenders } from "../../services/surrenderService";
 
 function formatDate(date) {
@@ -24,7 +24,7 @@ function validate(form) {
 }
 
 export default function Surrender() {
-  const user = getCurrentUser();
+  const user = getStoredUser();
   const initialForm = { ...splitName(user?.fullName), reason: "" };
 
   const [form, setForm] = useState(initialForm);

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { getCurrentUser } from "../../services/authService";
+import { getStoredUser } from "../../services/authService";
 import { getAllTools, getMyShelterTools, takeTool } from "../../services/toolService";
 
 export default function Supplies() {
-  const user = getCurrentUser();
+  const user = getStoredUser();
 
   const [tools, setTools] = useState([]); 
   const [shelterTools, setShelterTools] = useState([]); 

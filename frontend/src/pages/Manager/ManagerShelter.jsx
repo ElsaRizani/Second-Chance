@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { getCurrentUser } from "../../services/authService";
+import { getStoredUser } from "../../services/authService";
 import { getMyShelter } from "../../services/shelterService";
 
 export default function ManagerShelter() {
-  const user = getCurrentUser();
+  const user = getStoredUser();
 
   const [shelter, setShelter] = useState(null);
   const [loading, setLoading] = useState(true);

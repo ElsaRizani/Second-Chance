@@ -8,8 +8,7 @@ public record CitizenProfileResponse(
         String email,
         String fullName,
         String address,
-        String phone,
-        String personalId
+        String phone
 ) {
     public static CitizenProfileResponse fromEntity(CitizenProfileEntity entity) {
         Long userId = entity.getUserid() != null ? entity.getUserid().getId() : null;
@@ -22,8 +21,7 @@ public record CitizenProfileResponse(
                 email,
                 fullName,
                 entity.getAddress(),
-                entity.getPhone(),
-                entity.getPersonalId()
+                entity.getPhone()
         );
     }
 }

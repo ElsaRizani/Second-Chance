@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { NavLink, Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import Navbar from "../components/layout/Navbar/Navbar";
 
 export default function GuestLayout() {

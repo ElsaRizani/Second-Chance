@@ -6,16 +6,17 @@ import com.example.demo.infrastructure.UserEntity;
 import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final StaffRepository staffRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UserRepository userRepository, StaffRepository staffRepository) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
-        this.staffRepository = staffRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -34,18 +35,7 @@ public class AuthService {
         return user;
     }
 
-    // Per stafin kthen pozicionin (SHELTER_MANAGER, VETERINARIAN...); per te tjeret null
-    @Transactional(readOnly = true)
-    public String findJobTitle(UserEntity user) {
-        if (user.getRole() != RoleEnum.STAFF) {
-            return null;
-        }
-        return staffRepository.findByUser_Id(user.getId())
-                .map(staff -> staff.getJobTitle() != null ? staff.getJobTitle().name() : null)
-                .orElse(null);
-    }
-
     private boolean passwordMatches(String rawPassword, String storedHash) {
-        return storedHash != null && storedHash.equals(rawPassword);
+        return storedHash != null && passwordEncoder.matches(rawPassword, storedHash);
     }
 }

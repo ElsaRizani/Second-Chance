@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../services/authService";
+import { getStoredUser } from "../../services/authService";
 import { getMyShelterDogs } from "../../services/dogService";
 
 const statusStyles = {
@@ -16,7 +16,7 @@ function formatAge(age) {
 }
 
 export default function ShelterDogs() {
-  const user = getCurrentUser();
+  const user = getStoredUser();
 
   const [dogs, setDogs] = useState([]);
   const [loading, setLoading] = useState(true);

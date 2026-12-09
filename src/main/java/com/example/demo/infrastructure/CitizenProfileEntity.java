@@ -22,7 +22,7 @@ public class CitizenProfileEntity {
     private String address;
     private String phone;
 
-    @Column(name = "personal_id", unique = true, nullable = false)
+    @Column(name = "personal_id", unique = true, nullable = true)
     private String personalId;
 
     @OneToMany(mappedBy = "reporter", cascade = CascadeType.ALL, orphanRemoval = true)

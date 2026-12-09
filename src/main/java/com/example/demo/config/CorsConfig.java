@@ -15,9 +15,9 @@ public class CorsConfig {
                 registry.addMapping("/**")
                         .allowedOrigins("http://localhost:5173")
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*");
+                        .allowedHeaders("*")
+                        .allowCredentials(true);
             }
         };
     }
 }
-//e lejon frontin me komuniku me back duke e mbishkru CORS (Cross-Origin Resource Mapping) qe esht default neper krejt Web Engines

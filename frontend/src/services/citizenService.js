@@ -1,8 +1,9 @@
 import api from "./api";
+import { refreshCsrfToken } from "./authService";
 
 function toError(err, fallback) {
   if (!err.response) {
-    return new Error("Nuk u lidh me serverin. A është i ndezur backend-i?");
+    return new Error("Nuk mund te lidhemi me sherbimin tani. Provo perseri me vone.");
   }
   return new Error(err.response.data?.error || err.response.data?.message || fallback);
 }
@@ -14,17 +15,19 @@ export function normalizePhone(phone) {
 
 export async function registerCitizen(form) {
   try {
+    await refreshCsrfToken();
+
     const response = await api.post("/api/citizens/register", {
       email: form.email.trim(),
       password: form.password,
       fullName: form.name.trim(),
       address: form.address.trim(),
       phone: normalizePhone(form.phone),
-      personalId: form.personalId,
     });
+
     return response.data;
   } catch (err) {
-    throw toError(err, "Ndodhi një gabim. Provo përsëri.");
+    throw toError(err, "Ndodhi nje gabim. Provo perseri.");
   }
 }
 
@@ -33,9 +36,9 @@ export async function getMyProfile(userId) {
     const response = await api.get("/api/citizens/me", {
       headers: { "X-User-Id": userId },
     });
-    return response.data; // { id, userId, email, fullName, address, phone, personalId }
+    return response.data;
   } catch (err) {
-    throw toError(err, "Profili nuk u ngarkua. Provo përsëri.");
+    throw toError(err, "Profili nuk u ngarkua. Provo perseri.");
   }
 }
 
@@ -50,8 +53,8 @@ export async function updateMyProfile(userId, profileId, form) {
       },
       { headers: { "X-User-Id": userId } }
     );
-    return response.data; 
+    return response.data;
   } catch (err) {
-    throw toError(err, "Ndryshimet nuk u ruajtën. Provo përsëri.");
+    throw toError(err, "Ndryshimet nuk u ruajten. Provo perseri.");
   }
 }

@@ -9,6 +9,10 @@ public record LoginResponse(
         String role,
         String jobTitle 
 ) {
+    public static LoginResponse fromEntity(UserEntity user) {
+        return fromEntity(user, null);
+    }
+
     public static LoginResponse fromEntity(UserEntity user, String jobTitle) {
         return new LoginResponse(
                 user.getId(),
