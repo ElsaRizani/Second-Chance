@@ -40,6 +40,12 @@ const linksByRole = {
   ],
 };
 
+// logo e qon secilin te faqja e vet kryesore
+const homeByRole = {
+  ADMIN: "/admin/paneli",
+  SHELTER_MANAGER: "/menaxher/strehimorja",
+};
+
 export default function Navbar() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -50,6 +56,7 @@ export default function Navbar() {
   const jobTitle = user?.jobTitle ?? (stored?.id === user?.id ? stored?.jobTitle : null);
   const roleKey = getRoleKey(user ? { ...user, jobTitle } : null);
   const links = linksByRole[roleKey] ?? guestLinks;
+  const homePath = homeByRole[roleKey] ?? "/Home";
 
   useEffect(() => {
     if (!loading && !user) clearStoredUser();
@@ -71,7 +78,7 @@ export default function Navbar() {
   return (
     <div className="w-full px-5">
       <nav className="flex min-h-16 items-center justify-between gap-4">
-        <NavLink to="/Home" className="text-xl font-bold text-[#6B5738]">
+        <NavLink to={homePath} className="text-xl font-bold text-[#6B5738]">
           Second Chance
         </NavLink>
 
