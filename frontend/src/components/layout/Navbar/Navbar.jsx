@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Button from "../../common/Buttons/Button";
+import ConfirmDialog from "../../common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../../useAuth";
+import { getRoleKey, getStoredUser, clearStoredUser } from "../../../services/authService";
 
 const guestLinks = [
   { name: "Ballina", path: "/Home" },
@@ -16,17 +18,50 @@ const citizenLinks = [
   { name: "Profili im", path: "/profili" },
 ];
 
+const linksByRole = {
+  CITIZEN: [...citizenLinks, { name: "Dorëzo një qen", path: "/dorezo" }],
+  SHELTER_MANAGER: [
+    { name: "Strehimorja", path: "/menaxher/strehimorja" },
+    { name: "Raportimet", path: "/menaxher/raportimet" },
+    { name: "Qentë e kapur", path: "/menaxher/qente-e-kapur" },
+    { name: "Qentë e dorëzuar", path: "/menaxher/qente-e-dorezuar" },
+    { name: "Qentë", path: "/menaxher/qente" },
+    { name: "Donacionet", path: "/menaxher/donacionet" },
+    { name: "Mjetet", path: "/menaxher/mjetet" },
+  ],
+  ADMIN: [
+    { name: "Paneli", path: "/admin/paneli" },
+    { name: "Përdoruesit", path: "/admin/perdoruesit" },
+    { name: "Strehimoret", path: "/admin/strehimoret" },
+    { name: "Raportimet", path: "/admin/raportimet" },
+    { name: "Qentë", path: "/admin/qente" },
+    { name: "Donacionet", path: "/admin/donacionet" },
+    { name: "Adoptimet", path: "/admin/adoptimet" },
+  ],
+};
+
 export default function Navbar() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState("");
-  const links = user?.role === "CITIZEN" ? citizenLinks : guestLinks;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const stored = getStoredUser();
+  const jobTitle = user?.jobTitle ?? (stored?.id === user?.id ? stored?.jobTitle : null);
+  const roleKey = getRoleKey(user ? { ...user, jobTitle } : null);
+  const links = linksByRole[roleKey] ?? guestLinks;
+
+  useEffect(() => {
+    if (!loading && !user) clearStoredUser();
+  }, [loading, user]);
 
   async function handleSignOut() {
+    setConfirmOpen(false);
     setLogoutError("");
 
     try {
       await signOut();
+      clearStoredUser();
       navigate("/Home", { replace: true });
     } catch (error) {
       setLogoutError(error.message);
@@ -65,7 +100,7 @@ export default function Navbar() {
             <span className="hidden text-sm text-gray-600 md:block">
               {user.fullName}
             </span>
-            <button type="button" onClick={handleSignOut}>
+            <button type="button" onClick={() => setConfirmOpen(true)}>
               Dil
             </button>
           </div>
@@ -75,6 +110,15 @@ export default function Navbar() {
       </nav>
 
       {logoutError && <p role="alert">{logoutError}</p>}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="A je i sigurt që do të çkyçesh?"
+        message="Do të duhet të kyçesh përsëri për të vazhduar."
+        confirmLabel="Po, çkyçu"
+        onConfirm={handleSignOut}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

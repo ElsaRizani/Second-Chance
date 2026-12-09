@@ -7,19 +7,24 @@ public record CaptureRecordResponse(
         Long id,
         Long strayReportId,
         String strayReportLocation,
+        String strayReportColor,
+        String strayReportPhotoURL,
         Long recordedByUserId,
+        String recordedByName,
         LocalDate captureDate
 ) {
     public static CaptureRecordResponse fromEntity(CaptureRecordEntity entity) {
-        Long reportId = entity.getStrayReport() != null ? entity.getStrayReport().getId() : null;
-        String location = entity.getStrayReport() != null ? entity.getStrayReport().getLocation() : null;
-        Long userId = entity.getRecordedBy() != null ? entity.getRecordedBy().getId() : null;
+        var report = entity.getStrayReport();
+        var recordedBy = entity.getRecordedBy();
 
         return new CaptureRecordResponse(
                 entity.getId(),
-                reportId,
-                location,
-                userId,
+                report != null ? report.getId() : null,
+                report != null ? report.getLocation() : null,
+                report != null ? report.getColor() : null,
+                report != null ? report.getPhotoURL() : null,
+                recordedBy != null ? recordedBy.getId() : null,
+                recordedBy != null ? recordedBy.getFullName() : null,
                 entity.getCaptureDate()
         );
     }

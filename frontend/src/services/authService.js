@@ -61,3 +61,35 @@ export async function logout() {
   await refreshCsrfToken();
   await api.post("/api/auth/logout");
 }
+
+// ---------------------------------------------------------------------------
+// Funksionet me poshte i perdorin faqet e qytetarit dhe te menaxherit.
+// Ruajne nje kopje te user-it ne localStorage qe faqet ta lexojne menjehere
+// (pa pritur serverin) dhe te dergojne X-User-Id te endpoint-et e tyre.
+// ---------------------------------------------------------------------------
+
+// User-i i ruajtur pas login-it (sinkron); null nese nuk ka
+export function getStoredUser() {
+  const saved = localStorage.getItem("user");
+  return saved ? JSON.parse(saved) : null;
+}
+
+export function saveStoredUser(user) {
+  localStorage.setItem("user", JSON.stringify(user));
+}
+
+export function clearStoredUser() {
+  localStorage.removeItem("user");
+}
+
+// Pozicioni i stafit (SHELTER_MANAGER / VETERINARIAN); null per qytetaret dhe adminin
+export async function fetchMyJobTitle() {
+  const response = await api.get("/api/staff/me/job-title");
+  return response.data?.jobTitle ?? null;
+}
+
+// Roli qe perdor UI: per stafin merret jobTitle, per te tjeret role
+export function getRoleKey(user) {
+  if (!user) return null;
+  return user.role === "STAFF" ? user.jobTitle : user.role;
+}

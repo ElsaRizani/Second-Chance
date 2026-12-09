@@ -1,5 +1,7 @@
 package com.example.demo.application;
 
+import com.example.demo.domain.RoleEnum;
+import com.example.demo.infrastructure.StaffRepository;
 import com.example.demo.infrastructure.UserEntity;
 import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;

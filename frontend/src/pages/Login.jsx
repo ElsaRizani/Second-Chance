@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { login } from "../services/authService";
+import { login, getRoleKey, saveStoredUser, fetchMyJobTitle } from "../services/authService";
 import { useAuth } from "../useAuth";
 
 const initialForm = { email: "", password: "" };
+
+const homeByRole = {
+  CITIZEN: "/home",
+  SHELTER_MANAGER: "/menaxher/strehimorja",
+  ADMIN: "/admin/paneli",
+};
 
 export default function Login() {
   const navigate = useNavigate();
@@ -43,17 +49,16 @@ export default function Login() {
 
     setLoading(true);
     try {
-      const user = await login(form.email, form.password);
-      setUser(user);
-      navigate("/Adoption");
+      const loggedIn = await login(form.email, form.password);
 
-      localStorage.setItem("user", JSON.stringify(user));
+      // Për stafin merret pozicioni (SHELTER_MANAGER / VETERINARIAN) nga /api/staff/me/job-title
+      const jobTitle = loggedIn.role === "STAFF" ? await fetchMyJobTitle() : null;
+      const user = { ...loggedIn, jobTitle };
 
-      if (user.role === "CITIZEN") {
-        navigate("/home");
-      } else {
-        navigate("/veterinary");
-      }
+      setUser(user);        
+      saveStoredUser(user); 
+
+      navigate(location.state?.from || homeByRole[getRoleKey(user)] || "/Adoption");
     } catch (err) {
       setServerError(err.message);
     } finally {

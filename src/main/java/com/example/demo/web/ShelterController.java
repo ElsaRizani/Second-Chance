@@ -16,7 +16,15 @@ public class ShelterController {
     public ShelterController(ShelterService shelterService) {
         this.shelterService = shelterService;
     }
-
+    // Strehimorja e menaxherit te kycur
+    @GetMapping("/my")
+    public ResponseEntity<MyShelterResponse> getMyShelter(
+            @RequestHeader("X-User-Id") Long currentUserId) {
+        var shelter = shelterService.getMyShelter(currentUserId);
+        long dogCount = shelterService.countDogsInShelter(shelter.getId());
+        return ResponseEntity.ok(MyShelterResponse.fromEntity(shelter, dogCount));
+    }
+    
     @PostMapping
     public ResponseEntity<String> createShelter(
             @RequestHeader("X-User-Id") Long currentUserId,

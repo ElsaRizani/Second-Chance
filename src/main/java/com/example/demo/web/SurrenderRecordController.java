@@ -77,4 +77,15 @@ public class SurrenderRecordController {
                 .toList();
         return ResponseEntity.ok(responses);
     }
+
+    //  Dorezimet e qytetarit me statusin (ne pritje / pranuar ne strehimore)
+    @GetMapping("/my/status")
+    public ResponseEntity<List<MySurrenderResponse>> getMySurrendersWithStatus(
+            @RequestHeader("X-User-Id") Long currentUserId) {
+        List<MySurrenderResponse> responses = surrenderRecordService.getMySurrendersWithStatus(currentUserId)
+                .stream()
+                .map(MySurrenderResponse::from)
+                .toList();
+        return ResponseEntity.ok(responses);
+    }
 }

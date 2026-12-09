@@ -15,7 +15,9 @@ public record DogResponse(
         String status,
         Long shelterId,
         String photoUrl,
-        boolean adoptable
+        boolean adoptable,
+        Long captureRecordId,   // nga cila kapje erdhi qeni (null nese nuk erdhi nga kapja)
+        Long surrenderRecordId 
 ) {
     public static DogResponse fromEntity(DogEntity entity) {
         return new DogResponse(
@@ -27,7 +29,9 @@ public record DogResponse(
                 entity.getStatus() != null ? entity.getStatus().name() : null,
                 entity.getShelterId(),
                 primaryPhotoUrl(entity.getPhotos()),
-                entity.getStatus() == DogStatusEnum.IN_SHELTER
+                entity.getStatus() == DogStatusEnum.IN_SHELTER,
+                entity.getCaptureRecord() != null ? entity.getCaptureRecord().getId() : null,
+                entity.getSurrenderRecord() != null ? entity.getSurrenderRecord().getId() : null 
         );
     }
 
