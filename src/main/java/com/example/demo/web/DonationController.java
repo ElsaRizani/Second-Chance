@@ -6,6 +6,7 @@ import com.example.demo.application.PaymentService;
 import com.example.demo.infrastructure.DonationEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -61,9 +62,12 @@ public class DonationController {
         return DonationResponse.from(donationService.getMyDonation(userId, id));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @GetMapping
-    public List<DonationEntity> getAllDonations() {
-        return donationService.getAllDonations();
+    public List<StaffDonationResponse> getAllDonations() {
+        return donationService.getAllDonations().stream()
+                .map(StaffDonationResponse::from)
+                .toList();
     }
 
     @PatchMapping("/{id}/cancel")

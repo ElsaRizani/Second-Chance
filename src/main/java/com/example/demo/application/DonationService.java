@@ -113,8 +113,9 @@ public class DonationService {
         return donation;
     }
 
+    @Transactional(readOnly = true)
     public List<DonationEntity> getAllDonations() {
-        return donationRepository.findAll();
+        return donationRepository.findAllByOrderByIdDesc();
     }
 
     // verifikimi i dyfishte i shumes
