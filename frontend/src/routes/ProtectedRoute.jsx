@@ -1,6 +1,8 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../useAuth";
+import { getRoleKey, getStoredUser } from "../services/authService";
 
+// roles pranon edhe jobTitle (psh SHELTER_MANAGER)
 export default function ProtectedRoute({ children, roles }) {
     const { user, loading, error } = useAuth();
 
@@ -16,7 +18,11 @@ export default function ProtectedRoute({ children, roles }) {
         return <Navigate to="/Login" replace />;
     }
 
-    if (roles && !roles.includes(user.role)) {
+    const stored = getStoredUser();
+    const jobTitle = user.jobTitle ?? (stored?.id === user.id ? stored?.jobTitle : null);
+    const roleKey = getRoleKey({ ...user, jobTitle });
+
+    if (roles && !roles.includes(user.role) && !roles.includes(roleKey)) {
         return <Navigate to="/Home" replace />;
     }
 

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import GuestLayout from "../layouts/GuestLayout";
 
 import Dogs from "../pages/Dogs";
@@ -16,6 +16,14 @@ import ShelterDogs from "../pages/Manager/ShelterDogs";
 import ManagerDonations from "../pages/Manager/ManagerDonations";
 import Supplies from "../pages/Manager/Supplies";
 import SurrenderedDogs from "../pages/Manager/SurrenderedDogs";
+
+import AdminDashboard from "../pages/Admin/AdminDashboard";
+import AdminUsers from "../pages/Admin/AdminUsers";
+import AdminShelters from "../pages/Admin/AdminShelters";
+import AdminReports from "../pages/Admin/AdminReports";
+import AdminDogs from "../pages/Admin/AdminDogs";
+import AdminFinance from "../pages/Admin/AdminFinance";
+import AdminAdoptions from "../pages/Admin/AdminAdoptions";
 
 import Register from "../pages/Register";
 import Login from "../pages/Login";
@@ -35,18 +43,35 @@ function AppRoutes() {
         <Route path="/Home" element={<Home />} />
         <Route path="/Qente" element={<Dogs />} />
         <Route path="/Raporto" element={<Report />} />
-        <Route path="/raportimet-e-mia" element={<MyReports />} />
-        <Route path="/profili" element={<Profile />} />
-        <Route path="/donacionet" element={<CitizenDonations />} />
-        <Route path="/dorezo" element={<Surrender />} />
+        {/* qytetari */}
+        <Route element={<ProtectedRoute roles={["CITIZEN"]}><Outlet /></ProtectedRoute>}>
+          <Route path="/raportimet-e-mia" element={<MyReports />} />
+          <Route path="/profili" element={<Profile />} />
+          <Route path="/donacionet" element={<CitizenDonations />} />
+          <Route path="/dorezo" element={<Surrender />} />
+        </Route>
 
-        <Route path="/menaxher/strehimorja" element={<ManagerShelter />} />
-        <Route path="/menaxher/raportimet" element={<ManagerReports />} />
-        <Route path="/menaxher/qente-e-kapur" element={<CapturedDogs />} />
-        <Route path="/menaxher/qente-e-dorezuar" element={<SurrenderedDogs />} />
-        <Route path="/menaxher/qente" element={<ShelterDogs />} />
-        <Route path="/menaxher/donacionet" element={<ManagerDonations />} />
-        <Route path="/menaxher/mjetet" element={<Supplies />} />
+        {/* menaxheri */}
+        <Route element={<ProtectedRoute roles={["SHELTER_MANAGER"]}><Outlet /></ProtectedRoute>}>
+          <Route path="/menaxher/strehimorja" element={<ManagerShelter />} />
+          <Route path="/menaxher/raportimet" element={<ManagerReports />} />
+          <Route path="/menaxher/qente-e-kapur" element={<CapturedDogs />} />
+          <Route path="/menaxher/qente-e-dorezuar" element={<SurrenderedDogs />} />
+          <Route path="/menaxher/qente" element={<ShelterDogs />} />
+          <Route path="/menaxher/donacionet" element={<ManagerDonations />} />
+          <Route path="/menaxher/mjetet" element={<Supplies />} />
+        </Route>
+
+        {/* admini */}
+        <Route element={<ProtectedRoute roles={["ADMIN"]}><Outlet /></ProtectedRoute>}>
+          <Route path="/admin/paneli" element={<AdminDashboard />} />
+          <Route path="/admin/perdoruesit" element={<AdminUsers />} />
+          <Route path="/admin/strehimoret" element={<AdminShelters />} />
+          <Route path="/admin/raportimet" element={<AdminReports />} />
+          <Route path="/admin/qente" element={<AdminDogs />} />
+          <Route path="/admin/donacionet" element={<AdminFinance />} />
+          <Route path="/admin/adoptimet" element={<AdminAdoptions />} />
+        </Route>
       </Route>
 
       <Route path="/Login" element={<Login />} />
@@ -54,7 +79,7 @@ function AppRoutes() {
 
       <Route
         path="/Adoption"
-        element={<ProtectedRoute><Adoption /></ProtectedRoute>}
+        element={<ProtectedRoute roles={["CITIZEN"]}><Adoption /></ProtectedRoute>}
       />
       <Route
         path="/Donations"
@@ -63,7 +88,7 @@ function AppRoutes() {
       <Route
         path="/Shelter"
         element={
-          <ProtectedRoute roles={["ADMIN", "STAFF"]}>
+          <ProtectedRoute roles={["SHELTER_MANAGER"]}>
             <Shelter />
           </ProtectedRoute>
         }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Button from "../../common/Buttons/Button";
+import ConfirmDialog from "../../common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../../useAuth";
 import { getRoleKey, getStoredUser, clearStoredUser } from "../../../services/authService";
 
@@ -28,12 +29,22 @@ const linksByRole = {
     { name: "Donacionet", path: "/menaxher/donacionet" },
     { name: "Mjetet", path: "/menaxher/mjetet" },
   ],
+  ADMIN: [
+    { name: "Paneli", path: "/admin/paneli" },
+    { name: "Përdoruesit", path: "/admin/perdoruesit" },
+    { name: "Strehimoret", path: "/admin/strehimoret" },
+    { name: "Raportimet", path: "/admin/raportimet" },
+    { name: "Qentë", path: "/admin/qente" },
+    { name: "Donacionet", path: "/admin/donacionet" },
+    { name: "Adoptimet", path: "/admin/adoptimet" },
+  ],
 };
 
 export default function Navbar() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const stored = getStoredUser();
   const jobTitle = user?.jobTitle ?? (stored?.id === user?.id ? stored?.jobTitle : null);
@@ -45,6 +56,7 @@ export default function Navbar() {
   }, [loading, user]);
 
   async function handleSignOut() {
+    setConfirmOpen(false);
     setLogoutError("");
 
     try {
@@ -88,7 +100,7 @@ export default function Navbar() {
             <span className="hidden text-sm text-gray-600 md:block">
               {user.fullName}
             </span>
-            <button type="button" onClick={handleSignOut}>
+            <button type="button" onClick={() => setConfirmOpen(true)}>
               Dil
             </button>
           </div>
@@ -98,6 +110,15 @@ export default function Navbar() {
       </nav>
 
       {logoutError && <p role="alert">{logoutError}</p>}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="A je i sigurt që do të çkyçesh?"
+        message="Do të duhet të kyçesh përsëri për të vazhduar."
+        confirmLabel="Po, çkyçu"
+        onConfirm={handleSignOut}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

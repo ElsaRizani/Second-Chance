@@ -8,6 +8,7 @@ const initialForm = { email: "", password: "" };
 const homeByRole = {
   CITIZEN: "/home",
   SHELTER_MANAGER: "/menaxher/strehimorja",
+  ADMIN: "/admin/paneli",
 };
 
 export default function Login() {
