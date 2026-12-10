@@ -5,11 +5,15 @@ import { useAuth } from "../useAuth";
 
 const initialForm = { email: "", password: "" };
 
-const homeByRole = {
-  CITIZEN: "/home",
-  SHELTER_MANAGER: "/menaxher/strehimorja",
-  ADMIN: "/admin/paneli",
-};
+let redirectPath = "/home";
+
+if (user.role === "ADMIN") {
+  redirectPath = "/admin/paneli";
+} else if (user.role === "STAFF") {
+  redirectPath = "/staff/dashboard";
+}
+
+navigate(location.state?.from || redirectPath);
 
 export default function Login() {
   const navigate = useNavigate();

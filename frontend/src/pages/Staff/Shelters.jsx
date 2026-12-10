@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PageHeader, Tabs, StatCards, AdminTable, AddButton, ActionButtons, FormModal } from "./AdminUI";
-import { useCrudList } from "./adminUtils";
+import { PageHeader, Tabs, StatCards, AdminTable, AddButton, ActionButtons, FormModal } from "./UI";
+import { useCrudList } from "./Utils";
 import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
-import { shelters, tools } from "./adminData";
+import { shelters, tools } from "./Data";
 
 const shelterFields = [
   { key: "name", label: "Emri" },
@@ -25,7 +25,7 @@ function validateShelter(v) {
   return null;
 }
 
-export default function AdminShelters() {
+export default function Shelters() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(params.get("tab") === "TOOLS" ? "TOOLS" : "SHELTERS");
   const shelterList = useCrudList(shelters);
@@ -81,15 +81,15 @@ export default function AdminShelters() {
 
   const stats = isShelters
     ? [
-        { label: "Strehimore", value: shelterList.rows.length },
-        { label: "Kapaciteti total", value: shelterList.rows.reduce((s, x) => s + x.capacity, 0) },
-        { label: "Plot mbi 90%", value: shelterList.rows.filter((s) => s.dogCount / s.capacity >= 0.9).length },
-      ]
+      { label: "Strehimore", value: shelterList.rows.length },
+      { label: "Kapaciteti total", value: shelterList.rows.reduce((s, x) => s + x.capacity, 0) },
+      { label: "Plot mbi 90%", value: shelterList.rows.filter((s) => s.dogCount / s.capacity >= 0.9).length },
+    ]
     : [
-        { label: "Lloje mjetesh", value: toolList.rows.length },
-        { label: "Gjithsej në stok", value: toolList.rows.reduce((s, t) => s + t.stock, 0) },
-        { label: "Pa stok", value: toolList.rows.filter((t) => t.stock === 0).length },
-      ];
+      { label: "Lloje mjetesh", value: toolList.rows.length },
+      { label: "Gjithsej në stok", value: toolList.rows.reduce((s, t) => s + t.stock, 0) },
+      { label: "Pa stok", value: toolList.rows.filter((t) => t.stock === 0).length },
+    ];
 
   const noun = isShelters ? "strehimore" : "mjet";
 
@@ -100,7 +100,7 @@ export default function AdminShelters() {
       </PageHeader>
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       <StatCards stats={stats} />
-      <AdminTable key={tab} columns={isShelters ? shelterColumns : toolColumns} rows={list.rows} />
+      <Table key={tab} columns={isShelters ? shelterColumns : toolColumns} rows={list.rows} />
 
       {list.form && (
         <FormModal

@@ -1,20 +1,11 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../../useAuth";
-
-const linksByRole = {
-  ADMIN: [
-    { name: "Shelter", path: "/Shelter" },
-    { name: "Veterinary", path: "/Veterinary" },
-  ],
-  STAFF: [
-    { name: "Shelter", path: "/Shelter" },
-    { name: "Veterinary", path: "/Veterinary" },
-  ],
-};
+import { getNavLinksForRole } from "../../../config/rbac";
 
 const Sidebar = () => {
   const { user } = useAuth();
-  const links = linksByRole[user?.role] ?? [];
+
+  const links = getNavLinksForRole(user);
 
   return (
     <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-gray-200 bg-white">

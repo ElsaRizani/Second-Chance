@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { PageHeader, Tabs, StatCards, StatusBadge, AdminTable } from "./AdminUI";
-import { euro } from "./adminUtils";
-import { donations, payments } from "./adminData";
+import { PageHeader, Tabs, StatCards, StatusBadge, Table } from "./UI";
+import { euro } from "./Utils";
+import { donations, payments } from "./Data";
 
 const donationStyles = {
   PENDING: { label: "Në pritje", className: "bg-yellow-100 text-yellow-800" },
@@ -39,7 +39,7 @@ const tabs = [
   { key: "PAYMENTS", label: "Pagesat", count: payments.length },
 ];
 
-export default function AdminFinance() {
+export default function Finance() {
   const [tab, setTab] = useState("DONATIONS");
 
   const completed = donations.filter((d) => d.status === "COMPLETED");
@@ -49,15 +49,15 @@ export default function AdminFinance() {
   const stats =
     tab === "DONATIONS"
       ? [
-          { label: "Gjithsej të mbledhura", value: euro(total) },
-          { label: "Donacione të kryera", value: completed.length },
-          { label: "Mesatarja", value: euro(completed.length ? total / completed.length : 0) },
-        ]
+        { label: "Gjithsej të mbledhura", value: euro(total) },
+        { label: "Donacione të kryera", value: completed.length },
+        { label: "Mesatarja", value: euro(completed.length ? total / completed.length : 0) },
+      ]
       : [
-          { label: "Pagesa gjithsej", value: payments.length },
-          { label: "Të suksesshme", value: successful },
-          { label: "Të dështuara", value: payments.filter((p) => p.status === "FAILED").length },
-        ];
+        { label: "Pagesa gjithsej", value: payments.length },
+        { label: "Të suksesshme", value: successful },
+        { label: "Të dështuara", value: payments.filter((p) => p.status === "FAILED").length },
+      ];
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -65,9 +65,9 @@ export default function AdminFinance() {
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       <StatCards stats={stats} />
       {tab === "DONATIONS" ? (
-        <AdminTable key="donations" columns={donationColumns} rows={donations} />
+        <Table key="donations" columns={donationColumns} rows={donations} />
       ) : (
-        <AdminTable key="payments" columns={paymentColumns} rows={payments} />
+        <Table key="payments" columns={paymentColumns} rows={payments} />
       )}
     </div>
   );

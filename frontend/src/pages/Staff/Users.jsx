@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader, Tabs, SearchInput, StatusBadge, AdminTable, AddButton, ActionButtons, FormModal } from "./AdminUI";
-import { matches, useCrudList } from "./adminUtils";
+import { matches, useCrudList } from "./Utils";
 import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
-import { users, citizens, staff, shelters } from "./adminData";
+import { users, citizens, staff, shelters } from "./Data";
 
 const roleStyles = {
   ADMIN: { label: "Admin", className: "bg-[#6B5738] text-white" },
@@ -45,7 +45,7 @@ const searchByTab = {
   STAFF: (s) => [s.fullName, s.email, s.shelter],
 };
 
-export default function AdminUsers() {
+export default function Users() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(fieldsByTab[params.get("tab")] ? params.get("tab") : "ALL");
   const [search, setSearch] = useState("");
@@ -107,7 +107,7 @@ export default function AdminUsers() {
       </PageHeader>
 
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      <AdminTable key={tab + search} columns={columnsByTab[tab]} rows={rows} empty="Nuk u gjet asnjë përdorues." />
+      <Table key={tab + search} columns={columnsByTab[tab]} rows={rows} empty="Nuk u gjet asnjë përdorues." />
 
       {list.form && (
         <FormModal

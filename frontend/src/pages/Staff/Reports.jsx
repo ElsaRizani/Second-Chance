@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PageHeader, Tabs, SearchInput, StatusBadge, AdminTable } from "./AdminUI";
-import { matches } from "./adminUtils";
-import { reports } from "./adminData";
+import { PageHeader, Tabs, SearchInput, StatusBadge, Table } from "./UI";
+import { matches } from "./Utils";
+import { reports } from "./Data";
 
 const statusStyles = {
   OPEN: { label: "E hapur", className: "bg-yellow-100 text-yellow-800" },
@@ -28,7 +28,7 @@ const tabs = [
   })),
 ];
 
-export default function AdminReports() {
+export default function Reports() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(statusStyles[params.get("tab")] ? params.get("tab") : "ALL");
   const [search, setSearch] = useState("");
@@ -42,7 +42,7 @@ export default function AdminReports() {
         <SearchInput value={search} onChange={setSearch} placeholder="Kërko sipas vendit ose raportuesit..." />
       </PageHeader>
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      <AdminTable key={tab + search} columns={columns} rows={rows} empty="Nuk u gjet asnjë raportim." />
+      <Table key={tab + search} columns={columns} rows={rows} empty="Nuk u gjet asnjë raportim." />
     </div>
   );
 }

@@ -3,48 +3,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 import Button from "../../common/Buttons/Button";
 import ConfirmDialog from "../../common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../../useAuth";
-import { getRoleKey, getStoredUser, clearStoredUser } from "../../../services/authService";
-
-const guestLinks = [
-  { name: "Ballina", path: "/Home" },
-  { name: "Raporto", path: "/Raporto" },
-  { name: "Qentë", path: "/Qente" },
-];
-
-const citizenLinks = [
-  ...guestLinks,
-  { name: "Raportimet e mia", path: "/raportimet-e-mia" },
-  { name: "Donacionet", path: "/donacionet" },
-  { name: "Profili im", path: "/profili" },
-];
-
-const linksByRole = {
-  CITIZEN: [...citizenLinks, { name: "Dorëzo një qen", path: "/dorezo" }],
-  SHELTER_MANAGER: [
-    { name: "Strehimorja", path: "/menaxher/strehimorja" },
-    { name: "Raportimet", path: "/menaxher/raportimet" },
-    { name: "Qentë e kapur", path: "/menaxher/qente-e-kapur" },
-    { name: "Qentë e dorëzuar", path: "/menaxher/qente-e-dorezuar" },
-    { name: "Qentë", path: "/menaxher/qente" },
-    { name: "Donacionet", path: "/menaxher/donacionet" },
-    { name: "Mjetet", path: "/menaxher/mjetet" },
-  ],
-  ADMIN: [
-    { name: "Paneli", path: "/admin/paneli" },
-    { name: "Përdoruesit", path: "/admin/perdoruesit" },
-    { name: "Strehimoret", path: "/admin/strehimoret" },
-    { name: "Raportimet", path: "/admin/raportimet" },
-    { name: "Qentë", path: "/admin/qente" },
-    { name: "Donacionet", path: "/admin/donacionet" },
-    { name: "Adoptimet", path: "/admin/adoptimet" },
-  ],
-};
-
-// logo e qon secilin te faqja e vet kryesore
-const homeByRole = {
-  ADMIN: "/admin/paneli",
-  SHELTER_MANAGER: "/menaxher/strehimorja",
-};
+import { clearStoredUser } from "../../../services/authService";
+import { getNavLinksForRole, getHomeRoute } from "../../../config/rbac";
 
 export default function Navbar() {
   const { user, loading, signOut } = useAuth();
@@ -52,11 +12,9 @@ export default function Navbar() {
   const [logoutError, setLogoutError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const stored = getStoredUser();
-  const jobTitle = user?.jobTitle ?? (stored?.id === user?.id ? stored?.jobTitle : null);
-  const roleKey = getRoleKey(user ? { ...user, jobTitle } : null);
-  const links = linksByRole[roleKey] ?? guestLinks;
-  const homePath = homeByRole[roleKey] ?? "/Home";
+  //get links from rbac.js
+  const links = getNavLinksForRole(user);
+  const homePath = getHomeRoute(user);
 
   useEffect(() => {
     if (!loading && !user) clearStoredUser();

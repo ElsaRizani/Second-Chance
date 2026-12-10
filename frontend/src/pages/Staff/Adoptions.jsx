@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { PageHeader, Tabs, SearchInput, StatusBadge, AdminTable } from "./AdminUI";
-import { matches, euro } from "./adminUtils";
-import { applications, contracts } from "./adminData";
+import { PageHeader, Tabs, SearchInput, StatusBadge, AdminTable } from "./UI";
+import { matches, euro } from "./Utils";
+import { applications, contracts } from "./Data";
 
 const applicationStyles = {
   DOREZUAR: { label: "Dorëzuar", className: "bg-yellow-100 text-yellow-800" },
@@ -42,7 +42,7 @@ const tabs = [
   { key: "CONTRACTS", label: "Kontratat", count: contracts.length },
 ];
 
-export default function AdminAdoptions() {
+export default function Adoptions() {
   const [tab, setTab] = useState("APPLICATIONS");
   const [search, setSearch] = useState("");
 
@@ -56,7 +56,7 @@ export default function AdminAdoptions() {
         <SearchInput value={search} onChange={setSearch} placeholder="Kërko sipas personit ose qenit..." />
       </PageHeader>
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      <AdminTable
+      <Table
         key={tab + search}
         columns={isApplications ? applicationColumns : contractColumns}
         rows={rows}

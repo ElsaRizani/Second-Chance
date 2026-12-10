@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PageHeader, Tabs, SearchInput, StatusBadge, AdminTable } from "./AdminUI";
-import { matches } from "./adminUtils";
-import { dogs, capturedDogs, surrenderedDogs } from "./adminData";
+import { PageHeader, Tabs, SearchInput, StatusBadge, Table } from "./UI";
+import { matches } from "./Utils";
+import { dogs, capturedDogs, surrenderedDogs } from "./Data";
 
 const statusStyles = {
   IN_SHELTER: { label: "Në strehimore", className: "bg-[#F3ECDF] text-[#6B5738]" },
@@ -75,7 +75,7 @@ const views = {
 
 const tabs = Object.entries(views).map(([key, v]) => ({ key, label: v.label, count: v.rows.length }));
 
-export default function AdminDogs() {
+export default function Dogs() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(views[params.get("tab")] ? params.get("tab") : "DOGS");
   const [search, setSearch] = useState("");
@@ -89,7 +89,7 @@ export default function AdminDogs() {
         <SearchInput value={search} onChange={setSearch} placeholder="Kërko..." />
       </PageHeader>
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      <AdminTable key={tab + search} columns={view.columns} rows={rows} empty="Nuk u gjet asnjë qen." />
+      <Table key={tab + search} columns={view.columns} rows={rows} empty="Nuk u gjet asnjë qen." />
     </div>
   );
 }
