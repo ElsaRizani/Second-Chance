@@ -12,9 +12,8 @@ export { default as Shelters } from "./Staff/Shelters";
 export { default as Reports } from "./Staff/Reports";
 export { default as Finance } from "./Staff/Finance";
 export { default as Adoptions } from "./Staff/Adoptions";
-export { default as Veterinary } from "./Veterinary/Veterinary";
+export { default as Veterinary } from "./Staff/Veterinary";
 
 export { default as Login } from "./Login";
 export { default as Register } from "./Register";
-export { default as Adoption } from "./Adoption";
 export { default as DogsPublic } from "./Dogs";
