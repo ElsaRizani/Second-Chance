@@ -39,17 +39,29 @@ public class StripeGateway {
     }
 
     public Session createDonationCheckout(Long donationId, long amountCents, String customerEmail) {
-        String id = String.valueOf(donationId);
+        return createCheckout("donationId", donationId, "/donations", amountCents, customerEmail,
+                "Donacion per Second Chance");
+    }
+
+    // sponsorizimi: paguhet vetem muaji i pare
+    public Session createSponsorshipCheckout(Long sponsorshipId, long amountCents, String customerEmail, String dogName) {
+        return createCheckout("sponsorshipId", sponsorshipId, "/sponsorships", amountCents, customerEmail,
+                "Sponsorizimi i " + dogName + " - muaji i pare");
+    }
+
+    private Session createCheckout(String key, Long refId, String path, long amountCents,
+                                   String customerEmail, String productName) {
+        String id = String.valueOf(refId);
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(frontendUrl + "/donations/success?donationId=" + id)
-                .setCancelUrl(frontendUrl + "/donations/cancelled?donationId=" + id)
+                .setSuccessUrl(frontendUrl + path + "/success?" + key + "=" + id)
+                .setCancelUrl(frontendUrl + path + "/cancelled?" + key + "=" + id)
                 .setCustomerEmail(customerEmail)
                 .setClientReferenceId(id)
-                .putMetadata("donationId", id)
+                .putMetadata(key, id)
                 .setPaymentIntentData(SessionCreateParams.PaymentIntentData.builder()
-                        .putMetadata("donationId", id)
+                        .putMetadata(key, id)
                         .build())
                 .setExpiresAt(Instant.now().plus(CHECKOUT_LIFETIME).getEpochSecond())
                 .addLineItem(SessionCreateParams.LineItem.builder()
@@ -58,7 +70,7 @@ public class StripeGateway {
                                 .setCurrency(CURRENCY)
                                 .setUnitAmount(amountCents)
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                        .setName("Donacion per Second Chance")
+                                        .setName(productName)
                                         .build())
                                 .build())
                         .build())

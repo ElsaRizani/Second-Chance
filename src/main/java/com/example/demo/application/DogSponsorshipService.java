@@ -2,8 +2,8 @@ package com.example.demo.application;
 
 import com.example.demo.domain.DogSponsorship;
 import com.example.demo.domain.DogSponsorshipStatusEnum;
+import com.example.demo.domain.DogStatusEnum;
 import com.example.demo.infrastructure.CitizenProfileEntity;
-import com.example.demo.infrastructure.CitizenProfileRepository;
 import com.example.demo.infrastructure.DogEntity;
 import com.example.demo.infrastructure.DogRepository;
 import com.example.demo.infrastructure.DogSponsorshipEntity;
@@ -13,94 +13,126 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Set;
 
+// versioni i thjeshte: paguhet vetem muaji i pare me Stripe, pastaj sponsorizimi behet ACTIVE
 @Service
 public class DogSponsorshipService {
 
-    private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "ALL");
+    private static final String PENDING = DogSponsorshipStatusEnum.PENDING.name();
+    private static final String ACTIVE = DogSponsorshipStatusEnum.ACTIVE.name();
+    private static final String PAUSED = DogSponsorshipStatusEnum.PAUSED.name();
+    private static final String CANCELLED = DogSponsorshipStatusEnum.CANCELLED.name();
 
     private final DogSponsorshipRepository sponsorshipRepository;
-    private final CitizenProfileRepository citizenRepository;
     private final DogRepository dogRepository;
+    private final AccessControlService accessControl;
 
     public DogSponsorshipService(DogSponsorshipRepository sponsorshipRepository,
-                                 CitizenProfileRepository citizenRepository,
-                                 DogRepository dogRepository) {
+                                 DogRepository dogRepository,
+                                 AccessControlService accessControl) {
         this.sponsorshipRepository = sponsorshipRepository;
-        this.citizenRepository = citizenRepository;
         this.dogRepository = dogRepository;
+        this.accessControl = accessControl;
     }
 
-    // Workflow 1: Fillimi i sponsorizimit mujor per nje qen
+    // Workflow 1: krijohet si PENDING, behet ACTIVE vetem pasi webhook-u konfirmon pagesen
     @Transactional
-    public DogSponsorshipEntity startSponsorship(Long citizenId, Long dogId, BigDecimal monthlyAmount, String currency) {
-        validateMonthlyAmountAndCurrency(monthlyAmount, currency);
+    public DogSponsorshipEntity startSponsorship(Long userId, Long dogId, BigDecimal monthlyAmount, BigDecimal confirmAmount) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        BigDecimal amount = DonationService.validateAmount(monthlyAmount, confirmAmount);
 
-        CitizenProfileEntity citizen = citizenRepository.findById(citizenId)
-                .orElseThrow(() -> new IllegalArgumentException("Qytetari nuk u gjet."));
-
+        if (dogId == null) {
+            throw new IllegalArgumentException("Zgjidhni qenin qe doni ta sponsorizoni.");
+        }
         DogEntity dog = dogRepository.findById(dogId)
                 .orElseThrow(() -> new IllegalArgumentException("Qeni nuk u gjet."));
+        if (dog.getStatus() != DogStatusEnum.IN_SHELTER) {
+            throw new IllegalStateException("Mund te sponsorizohen vetem qente qe jane ne strehimore.");
+        }
+        if (sponsorshipRepository.existsByCitizen_IdAndDog_IdAndStatusIn(citizen.getId(), dogId, List.of(ACTIVE, PAUSED))) {
+            throw new IllegalStateException("E keni tashme nje sponsorizim per kete qen.");
+        }
 
-        DogSponsorship domainSponsorship = new DogSponsorship(null, citizenId, dogId, monthlyAmount, currency.toUpperCase());
+        DogSponsorship domainSponsorship = new DogSponsorship(null, citizen.getId(), dogId, amount, DonationService.CURRENCY);
 
         DogSponsorshipEntity entity = new DogSponsorshipEntity();
         entity.setCitizen(citizen);
         entity.setDog(dog);
         entity.setMonthlyAmount(domainSponsorship.getMonthlyAmount());
         entity.setCurrency(domainSponsorship.getCurrency());
-        entity.setStatus(DogSponsorshipStatusEnum.ACTIVE.name());
+        entity.setStatus(PENDING);
         entity.setStartDate(domainSponsorship.getStartDate());
 
         return sponsorshipRepository.save(entity);
     }
 
+    // thirret nga webhook-u
+    @Transactional
+    public DogSponsorshipEntity activateAfterPayment(Long sponsorshipId) {
+        DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
+        requireStatus(entity, PENDING, "aktivizohet");
+        entity.setStatus(ACTIVE);
+        return sponsorshipRepository.save(entity);
+    }
+
+    // thirret nga webhook-u kur pagesa deshton ose sesioni skadon
+    @Transactional
+    public DogSponsorshipEntity failAfterPayment(Long sponsorshipId) {
+        DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
+        requireStatus(entity, PENDING, "anulohet");
+        entity.setStatus(CANCELLED);
+        return sponsorshipRepository.save(entity);
+    }
+
     // Workflow 2: Pauzimi i sponsorizimit
     @Transactional
-    public DogSponsorshipEntity pauseSponsorship(Long sponsorshipId) {
-        DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
-
-        if (!DogSponsorshipStatusEnum.ACTIVE.name().equals(entity.getStatus())) {
-            throw new IllegalStateException(
-                    "Sponsorizimi mund te pauzohet vetem kur eshte ACTIVE. Statusi aktual: " + entity.getStatus()
-            );
-        }
-
-        entity.setStatus(DogSponsorshipStatusEnum.PAUSED.name());
+    public DogSponsorshipEntity pauseSponsorship(Long userId, Long sponsorshipId) {
+        DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
+        requireStatus(entity, ACTIVE, "pauzohet");
+        entity.setStatus(PAUSED);
         return sponsorshipRepository.save(entity);
     }
 
     // Workflow 3: Rifillimi i sponsorizimit
     @Transactional
-    public DogSponsorshipEntity resumeSponsorship(Long sponsorshipId) {
-        DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
-
-        if (!DogSponsorshipStatusEnum.PAUSED.name().equals(entity.getStatus())) {
-            throw new IllegalStateException(
-                    "Sponsorizimi mund te rifilloje vetem kur eshte PAUSED. Statusi aktual: " + entity.getStatus()
-            );
-        }
-
-        entity.setStatus(DogSponsorshipStatusEnum.ACTIVE.name());
+    public DogSponsorshipEntity resumeSponsorship(Long userId, Long sponsorshipId) {
+        DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
+        requireStatus(entity, PAUSED, "rifilloje");
+        entity.setStatus(ACTIVE);
         return sponsorshipRepository.save(entity);
     }
 
-    // Workflow 4: Anulimi i sponsorizimit
+    // Workflow 4: Anulimi - PENDING nuk anulohet ketu, ate e mbyll webhook-u kur skadon pagesa
     @Transactional
-    public DogSponsorshipEntity cancelSponsorship(Long sponsorshipId) {
-        DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
-
-        if (DogSponsorshipStatusEnum.CANCELLED.name().equals(entity.getStatus())) {
-            throw new IllegalStateException("Sponsorizimi eshte tashme i anuluar.");
+    public DogSponsorshipEntity cancelSponsorship(Long userId, Long sponsorshipId) {
+        DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
+        if (!ACTIVE.equals(entity.getStatus()) && !PAUSED.equals(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Sponsorizimi nuk mund te anulohet. Statusi aktual eshte: " + entity.getStatus());
         }
-
-        entity.setStatus(DogSponsorshipStatusEnum.CANCELLED.name());
+        entity.setStatus(CANCELLED);
         return sponsorshipRepository.save(entity);
     }
 
+    @Transactional(readOnly = true)
+    public List<DogSponsorshipEntity> getMySponsorships(Long userId) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        return sponsorshipRepository.findByCitizen_IdOrderByIdDesc(citizen.getId());
+    }
+
+    @Transactional(readOnly = true)
     public List<DogSponsorshipEntity> getAllSponsorships() {
-        return sponsorshipRepository.findAll();
+        return sponsorshipRepository.findAllByOrderByIdDesc();
+    }
+
+    // i njejti mesazh edhe kur sponsorizimi eshte i dikujt tjeter
+    private DogSponsorshipEntity getMySponsorship(Long userId, Long sponsorshipId) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
+        if (!entity.getCitizen().getId().equals(citizen.getId())) {
+            throw new IllegalArgumentException("Sponsorizimi nuk u gjet.");
+        }
+        return entity;
     }
 
     private DogSponsorshipEntity findSponsorshipOrThrow(Long sponsorshipId) {
@@ -108,12 +140,10 @@ public class DogSponsorshipService {
                 .orElseThrow(() -> new IllegalArgumentException("Sponsorizimi nuk u gjet."));
     }
 
-    private void validateMonthlyAmountAndCurrency(BigDecimal monthlyAmount, String currency) {
-        if (monthlyAmount == null || monthlyAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Shuma mujore e sponsorizimit duhet te jete me e madhe se 0.");
-        }
-        if (currency == null || !SUPPORTED_CURRENCIES.contains(currency.toUpperCase())) {
-            throw new IllegalArgumentException("Valuta nuk mbeshtetet: " + currency);
+    private void requireStatus(DogSponsorshipEntity entity, String expected, String action) {
+        if (!expected.equals(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Sponsorizimi nuk mund te " + action + ". Statusi aktual eshte: " + entity.getStatus());
         }
     }
 }

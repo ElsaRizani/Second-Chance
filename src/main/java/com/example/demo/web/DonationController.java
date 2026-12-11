@@ -70,8 +70,10 @@ public class DonationController {
                 .toList();
     }
 
+    // qytetari anulon donacionin e vet PENDING
     @PatchMapping("/{id}/cancel")
-    public DonationEntity cancelDonation(@PathVariable Long id) {
-        return donationService.cancelDonation(id);
+    public DonationResponse cancelDonation(Authentication authentication, @PathVariable Long id) {
+        Long userId = accessControl.currentUserId(authentication);
+        return DonationResponse.from(paymentService.cancelDonation(userId, id));
     }
 }
