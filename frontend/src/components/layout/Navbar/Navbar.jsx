@@ -1,33 +1,26 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Button from "../../common/Buttons/Button";
-import ConfirmDialog from "../../common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../../useAuth";
 import { clearStoredUser } from "../../../services/authService";
 import { PUBLIC_PAGES } from "../../../config/routes";
+import profilePicture from "../../../assets/profilePicture.jpg";
 
 export default function Navbar() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [logoutError, setLogoutError] = useState("");
-  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const visiblePages = PUBLIC_PAGES.filter((link) => {
+    if (loading) return !link.protected;
+
+    if (!user) return !link.protected;
+
+    return true;
+  });
 
   useEffect(() => {
     if (!loading && !user) clearStoredUser();
   }, [loading, user]);
-
-  async function handleSignOut() {
-    setConfirmOpen(false);
-    setLogoutError("");
-
-    try {
-      await signOut();
-      clearStoredUser();
-      navigate("/Home", { replace: true });
-    } catch (error) {
-      setLogoutError(error.message);
-    }
-  }
 
   return (
     <div className="w-full px-5">
@@ -37,14 +30,15 @@ export default function Navbar() {
         </NavLink>
 
         <ul className="flex flex-wrap items-center gap-2">
-          {PUBLIC_PAGES.map((link) => (
+          {visiblePages.map((link) => (
             <li key={link.path}>
               <NavLink
                 to={link.path}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm ${isActive
-                    ? "bg-[#F3ECDF] text-[#6B5738]"
-                    : "text-gray-600 hover:bg-[#F3ECDF]"
+                  `rounded-lg px-3 py-2 text-sm ${
+                    isActive
+                      ? "bg-[#F3ECDF] text-[#6B5738]"
+                      : "text-gray-600 hover:bg-[#F3ECDF]"
                   }`
                 }
               >
@@ -61,25 +55,21 @@ export default function Navbar() {
             <span className="hidden text-sm text-gray-600 md:block">
               {user.fullName}
             </span>
-            <button type="button" onClick={() => setConfirmOpen(true)}>
-              Dil
-            </button>
+
+            <NavLink to="/profili">
+              <img
+                src={profilePicture}
+                alt="Profile Picture"
+                width={35}
+                height={35}
+                className="profilePic"
+              />
+            </NavLink>
           </div>
         ) : (
           <Button to="/Login">Kyçu</Button>
         )}
       </nav>
-
-      {logoutError && <p role="alert">{logoutError}</p>}
-
-      <ConfirmDialog
-        open={confirmOpen}
-        title="A je i sigurt që do të çkyçesh?"
-        message="Do të duhet të kyçesh përsëri për të vazhduar."
-        confirmLabel="Po, çkyçu"
-        onConfirm={handleSignOut}
-        onCancel={() => setConfirmOpen(false)}
-      />
     </div>
   );
 }

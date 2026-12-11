@@ -1,5 +1,4 @@
 .custom-button {
-    margin-left: auto;
     border-radius: 0.5rem;
     background-color: #C8AD7F;
     padding: 0.5rem 1.25rem;
@@ -45,4 +44,14 @@
 
 .links a.active-link:hover {
     background-color: transparent;
+}
+
+.profilePic {
+    border: 2px solid transparent;
+    border-radius: 50%;
+    transition: all .2s ease-in-out;
+}
+
+.profilePic:hover {
+    border-color: #C8AD7F;
 }
