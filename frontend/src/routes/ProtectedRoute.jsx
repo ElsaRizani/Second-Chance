@@ -9,6 +9,10 @@ export default function ProtectedRoute({ roles, children }) {
 
   //if user is not logged in, redirect to login
   if (!user) {
+    if (roles?.includes("GUEST")) {
+      return children ? children : <Outlet />;
+    }
+
     return <Navigate to="/Login" replace />;
   }
 
@@ -18,8 +22,10 @@ export default function ProtectedRoute({ roles, children }) {
   }
 
   // staff doesnt have access to public pages, redirect them to dashboard
-  const isStaff = user.role === "ADMIN" || user.role === "SHELTER_MANAGER" || user.role === "STAFF";
-  const isPublicPage = !roles || roles.includes("CITIZEN") || roles.includes("GUEST");
+  const isStaff = ["ADMIN", "SHELTER_MANAGER", "STAFF"].includes(user.role);
+
+  const isPublicPage =
+    !roles || roles.includes("CITIZEN") || roles.includes("GUEST");
 
   if (isStaff && isPublicPage) {
     return <Navigate to="/dashboard" replace />;

@@ -6,11 +6,15 @@ import { PUBLIC_PAGES, INTERNAL_PAGES, INTERNAL_ROLES } from "../config/routes";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 import { useAuth } from "../useAuth";
+const guestAllowedRoutes = ["/home, /qente, /raporto"];
 
 function AppRoutes() {
   const { user } = useAuth();
 
-  const isStaff = user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER" || user?.role === "STAFF";
+  const isStaff =
+    user?.role === "ADMIN" ||
+    user?.role === "SHELTER_MANAGER" ||
+    user?.role === "STAFF";
   const defaultRoute = isStaff ? "/dashboard" : "/Home";
 
   return (
@@ -23,7 +27,9 @@ function AppRoutes() {
             key={route.path}
             path={route.path}
             element={
-              <ProtectedRoute roles={["CITIZEN", "GUEST"]}>
+              <ProtectedRoute
+                roles={route.protected ? ["CITIZEN"] : ["CITIZEN", "GUEST"]}
+              >
                 {route.element}
               </ProtectedRoute>
             }
@@ -31,7 +37,13 @@ function AppRoutes() {
         ))}
       </Route>
 
-      <Route element={<MainLayout><Outlet /></MainLayout>}>
+      <Route
+        element={
+          <MainLayout>
+            <Outlet />
+          </MainLayout>
+        }
+      >
         {INTERNAL_PAGES.map((route) => (
           <Route
             key={route.path}
