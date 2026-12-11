@@ -3,7 +3,8 @@ package com.example.demo.application;
 import com.example.demo.domain.InKindDonation;
 import com.example.demo.domain.InKindDonationStatusEnum;
 import com.example.demo.infrastructure.CitizenProfileEntity;
-import com.example.demo.infrastructure.CitizenProfileRepository;
+import com.example.demo.infrastructure.DogEntity;
+import com.example.demo.infrastructure.DogRepository;
 import com.example.demo.infrastructure.InKindDonationEntity;
 import com.example.demo.infrastructure.InKindDonationRepository;
 import org.springframework.stereotype.Service;
@@ -14,18 +15,24 @@ import java.util.List;
 @Service
 public class InKindDonationService {
 
+    // vendoset nga EmergencyCaseService kur qeni ka rast emergjent
+    private static final String CRITICAL_HEALTH = "CRITICAL";
+
     private final InKindDonationRepository inKindDonationRepository;
-    private final CitizenProfileRepository citizenRepository;
+    private final DogRepository dogRepository;
+    private final AccessControlService accessControl;
 
     public InKindDonationService(InKindDonationRepository inKindDonationRepository,
-                                 CitizenProfileRepository citizenRepository) {
+                                 DogRepository dogRepository,
+                                 AccessControlService accessControl) {
         this.inKindDonationRepository = inKindDonationRepository;
-        this.citizenRepository = citizenRepository;
+        this.dogRepository = dogRepository;
+        this.accessControl = accessControl;
     }
 
-    // Workflow 1: Dorëzimi i një donacioni në natyrë (ushqim, batanije, barna, etj.)
+    // Workflow 1: Dorëzimi i një donacioni në natyrë (ushqim, batanije, barna, etj.) per nje qen ne gjendje kritike
     @Transactional
-    public InKindDonationEntity submitInKindDonation(Long citizenId, String itemName, Integer quantity, String unit) {
+    public InKindDonationEntity submitInKindDonation(Long userId, Long dogId, String itemName, Integer quantity, String unit) {
         if (itemName == null || itemName.isBlank()) {
             throw new IllegalArgumentException("Emri i artikullit nuk mund te jete bosh.");
         }
@@ -36,13 +43,22 @@ public class InKindDonationService {
             throw new IllegalArgumentException("Njesia matese nuk mund te jete bosh.");
         }
 
-        CitizenProfileEntity citizen = citizenRepository.findById(citizenId)
-                .orElseThrow(() -> new IllegalArgumentException("Qytetari nuk u gjet."));
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
 
-        InKindDonation domainDonation = new InKindDonation(null, citizenId, itemName, quantity, unit);
+        if (dogId == null) {
+            throw new IllegalArgumentException("Zgjidhni qenin per te cilin dhuroni.");
+        }
+        DogEntity dog = dogRepository.findById(dogId)
+                .orElseThrow(() -> new IllegalArgumentException("Qeni nuk u gjet."));
+        if (!CRITICAL_HEALTH.equals(dog.getHealthCondition())) {
+            throw new IllegalStateException("Donacionet ne natyre pranohen vetem per qen ne gjendje kritike.");
+        }
+
+        InKindDonation domainDonation = new InKindDonation(null, citizen.getId(), itemName, quantity, unit);
 
         InKindDonationEntity entity = new InKindDonationEntity();
         entity.setCitizen(citizen);
+        entity.setDog(dog);
         entity.setItemName(domainDonation.getItemName());
         entity.setQuantity(domainDonation.getQuantity());
         entity.setUnit(domainDonation.getUnit());
@@ -68,21 +84,40 @@ public class InKindDonationService {
         return inKindDonationRepository.save(entity);
     }
 
-    // Workflow 3: Anulimi i donacionit në natyrë
+    // Workflow 3: Qytetari anulon donacionin e vet, vetem para se ta pranoje stafi
     @Transactional
-    public InKindDonationEntity cancelInKindDonation(Long id) {
-        InKindDonationEntity entity = inKindDonationRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Donacioni material nuk u gjet."));
+    public InKindDonationEntity cancelInKindDonation(Long userId, Long id) {
+        InKindDonationEntity entity = getMyInKindDonation(userId, id);
 
-        if (InKindDonationStatusEnum.RECEIVED.name().equals(entity.getStatus())) {
-            throw new IllegalStateException("Nuk mund te anulohet nje donacion qe eshte pranuar.");
+        if (!InKindDonationStatusEnum.PENDING.name().equals(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Donacioni nuk mund te anulohet. Statusi aktual eshte: " + entity.getStatus()
+            );
         }
 
         entity.setStatus(InKindDonationStatusEnum.CANCELLED.name());
         return inKindDonationRepository.save(entity);
     }
 
+    @Transactional(readOnly = true)
+    public List<InKindDonationEntity> getMyInKindDonations(Long userId) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        return inKindDonationRepository.findByCitizen_IdOrderByIdDesc(citizen.getId());
+    }
+
+    @Transactional(readOnly = true)
     public List<InKindDonationEntity> getAllInKindDonations() {
-        return inKindDonationRepository.findAll();
+        return inKindDonationRepository.findAllByOrderByIdDesc();
+    }
+
+    // i njejti mesazh edhe kur donacioni eshte i dikujt tjeter
+    private InKindDonationEntity getMyInKindDonation(Long userId, Long id) {
+        CitizenProfileEntity citizen = accessControl.requireCitizen(userId);
+        InKindDonationEntity entity = inKindDonationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Donacioni material nuk u gjet."));
+        if (!entity.getCitizen().getId().equals(citizen.getId())) {
+            throw new IllegalArgumentException("Donacioni material nuk u gjet.");
+        }
+        return entity;
     }
 }
