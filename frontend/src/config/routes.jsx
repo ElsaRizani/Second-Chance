@@ -3,22 +3,23 @@ import * as Pages from "../pages";
 
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
-export const INTERNAL_PAGES = [
-  { path: "/paneli", name: "Paneli", element: <Pages.Dashboard /> },
-  { path: "/perdoruesit", name: "Përdoruesit", element: <Pages.Users /> },
-  { path: "/qente", name: "Qentë", element: <Pages.Dogs /> },
-  { path: "/strehimoret", name: "Strehimoret", element: <Pages.Shelters /> },
-  { path: "/raportimet", name: "Raportimet", element: <Pages.Reports /> },
-  { path: "/financat", name: "Financat", element: <Pages.Finance /> },
-  { path: "/adoptimet", name: "Adoptimet", element: <Pages.Adoptions /> },
-  { path: "/veterinari", name: "Veterinari", element: <Pages.Veterinary /> },
+export const PUBLIC_PAGES = [
+  { path: "/Home", name: "Ballina", element: <Pages.Home /> },
+  { path: "/kerko-qen", name: "Qentë", element: <Pages.DogsPublic /> },
+  { path: "/Raporto", name: "Raporto", element: <Pages.Report /> },
+  { path: "/raportimet-e-mia", name: "Raportimet e mia", element: <Pages.MyReports />, protected: true },
+  { path: "/profili", name: "Profili im", element: <Pages.Profile />, protected: true },
+  { path: "/donacionet-publike", name: "Donacionet", element: <Pages.CitizenDonations />, protected: true },
 ];
 
-export const PUBLIC_PAGES = [
-    { path: "/Home", name: "Ballina", element: <Pages.Home /> },
-    { path: "/Qente", name: "Qentë", element: <Pages.Dogs /> },
-    { path: "/Raporto", name: "Raporto", element: <Pages.Report /> },
-    { path: "/raportimet-e-mia", name: "Raportimet e mia", element: <Pages.MyReports />, protected: true },
-    { path: "/profili", name: "Profili im", element: <Pages.Profile />, protected: true },
-    { path: "/donacionet-publike", name: "Donacionet", element: <Pages.CitizenDonations />, protected: true },
+
+export const INTERNAL_PAGES = [
+  { path: "/dashboard", name: "Dashboard", element: <Pages.Dashboard />, roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"] },
+  { path: "/perdoruesit", name: "Përdoruesit", element: <Pages.Users />, roles: ["ADMIN", "SHELTER_MANAGER"] },
+  { path: "/qente", name: "Qentë", element: <Pages.Dogs />, roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"] },
+  { path: "/strehimoret", name: "Strehimoret", element: <Pages.Shelters />, roles: ["ADMIN", "SHELTER_MANAGER"] },
+  { path: "/raportimet", name: "Raportimet", element: <Pages.Reports />, roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"] },
+  { path: "/financat", name: "Financat", element: <Pages.Finance />, roles: ["ADMIN"] },
+  { path: "/adoptimet", name: "Adoptimet", element: <Pages.Adoptions />, roles: ["ADMIN", "SHELTER_MANAGER"] },
+  { path: "/veterinari", name: "Veterinari", element: <Pages.Veterinary />, roles: ["STAFF"] },
 ];

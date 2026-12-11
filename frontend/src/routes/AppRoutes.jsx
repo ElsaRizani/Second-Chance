@@ -5,18 +5,28 @@ import ProtectedRoute from "./ProtectedRoute";
 import { PUBLIC_PAGES, INTERNAL_PAGES, INTERNAL_ROLES } from "../config/routes";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
+import { useAuth } from "../useAuth";
 
 function AppRoutes() {
+  const { user } = useAuth();
+
+  const isStaff = user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER" || user?.role === "STAFF";
+  const defaultRoute = isStaff ? "/dashboard" : "/Home";
+
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/Home" replace />} />
+      <Route path="/" element={<Navigate to={defaultRoute} replace />} />
 
       <Route element={<GuestLayout />}>
         {PUBLIC_PAGES.map((route) => (
           <Route
             key={route.path}
             path={route.path}
-            element={route.protected ? <ProtectedRoute roles={["CITIZEN"]}>{route.element}</ProtectedRoute> : route.element}
+            element={
+              <ProtectedRoute roles={["CITIZEN", "GUEST"]}>
+                {route.element}
+              </ProtectedRoute>
+            }
           />
         ))}
       </Route>
@@ -27,7 +37,7 @@ function AppRoutes() {
             key={route.path}
             path={route.path}
             element={
-              <ProtectedRoute roles={INTERNAL_ROLES}>
+              <ProtectedRoute roles={route.roles}>
                 {route.element}
               </ProtectedRoute>
             }

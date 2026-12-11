@@ -1,74 +1,46 @@
 import { useState } from "react";
-import { PageHeader, Tabs, StatCards, StatusBadge, Table } from "./UI";
-import { euro } from "./Utils";
-import { donations, payments } from "./Data";
+import PageContainer from "../../components/layout/PageContainer";
+import DataTable from "../../components/common/Tables/DataTable";
+import { getDonationColumns, getPaymentColumns } from "../../components/common/Tables/TableColumns";
 
-const donationStyles = {
-  PENDING: { label: "Në pritje", className: "bg-yellow-100 text-yellow-800" },
-  COMPLETED: { label: "E kryer", className: "bg-green-100 text-green-800" },
-  FAILED: { label: "Dështoi", className: "bg-red-100 text-red-700" },
-  CANCELLED: { label: "Anuluar", className: "bg-gray-100 text-gray-700" },
-};
-
-const paymentStyles = {
-  PENDING: { label: "Në pritje", className: "bg-yellow-100 text-yellow-800" },
-  SUCCESSFUL: { label: "E suksesshme", className: "bg-green-100 text-green-800" },
-  FAILED: { label: "Dështoi", className: "bg-red-100 text-red-700" },
-};
-
-const donationColumns = [
-  { key: "id", label: "#", render: (d) => <span className="text-gray-400">#{d.id}</span> },
-  { key: "donor", label: "Donatori", render: (d) => <span className="font-medium text-gray-900">{d.donor}</span> },
-  { key: "amount", label: "Shuma", render: (d) => <span className="font-semibold text-green-700">{euro(d.amount)}</span> },
-  { key: "date", label: "Data" },
-  { key: "status", label: "Statusi", render: (d) => <StatusBadge status={d.status} styles={donationStyles} /> },
+const mockDonations = [
+  { id: 3, donor: "Drita Gashi", amount: 20, date: "08.12.2026", status: "COMPLETED" },
+  { id: 2, donor: "Blerim Rexhepi", amount: 10, date: "05.12.2026", status: "FAILED" },
 ];
 
-const paymentColumns = [
-  { key: "id", label: "#", render: (p) => <span className="text-gray-400">#{p.id}</span> },
-  { key: "donationId", label: "Donacioni", render: (p) => `#${p.donationId}` },
-  { key: "transactionId", label: "Transaksioni", render: (p) => <span className="font-mono text-xs">{p.transactionId}</span> },
-  { key: "method", label: "Metoda", render: () => "Stripe" },
-  { key: "amount", label: "Shuma", render: (p) => euro(p.amount) },
-  { key: "date", label: "Data" },
-  { key: "status", label: "Statusi", render: (p) => <StatusBadge status={p.status} styles={paymentStyles} /> },
-];
-
-const tabs = [
-  { key: "DONATIONS", label: "Donacionet", count: donations.length },
-  { key: "PAYMENTS", label: "Pagesat", count: payments.length },
+const mockPayments = [
+  { id: 3, donationId: 3, transactionId: "cs_test_003", amount: 20, date: "08.12.2026", status: "SUCCESSFUL" },
 ];
 
 export default function Finance() {
   const [tab, setTab] = useState("DONATIONS");
+  const [search, setSearch] = useState("");
 
-  const completed = donations.filter((d) => d.status === "COMPLETED");
-  const total = completed.reduce((sum, d) => sum + d.amount, 0);
-  const successful = payments.filter((p) => p.status === "SUCCESSFUL").length;
+  const isDonations = tab === "DONATIONS";
+  const source = isDonations ? mockDonations : mockPayments;
+  const columns = isDonations ? getDonationColumns() : getPaymentColumns();
 
-  const stats =
-    tab === "DONATIONS"
-      ? [
-        { label: "Gjithsej të mbledhura", value: euro(total) },
-        { label: "Donacione të kryera", value: completed.length },
-        { label: "Mesatarja", value: euro(completed.length ? total / completed.length : 0) },
-      ]
-      : [
-        { label: "Pagesa gjithsej", value: payments.length },
-        { label: "Të suksesshme", value: successful },
-        { label: "Të dështuara", value: payments.filter((p) => p.status === "FAILED").length },
-      ];
+  const tabs = [
+    { key: "DONATIONS", label: "Donacionet", count: mockDonations.length },
+    { key: "PAYMENTS", label: "Pagesat", count: mockPayments.length },
+  ];
+
+  const rows = source.filter(item =>
+    Object.values(item).some(val => String(val).toLowerCase().includes(search.toLowerCase()))
+  );
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <PageHeader title="Donacionet" subtitle="Donacionet e qytetarëve dhe pagesat përmes Stripe." />
-      <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      <StatCards stats={stats} />
-      {tab === "DONATIONS" ? (
-        <Table key="donations" columns={donationColumns} rows={donations} />
-      ) : (
-        <Table key="payments" columns={paymentColumns} rows={payments} />
-      )}
-    </div>
+    <PageContainer
+      title="Financat"
+      subtitle="Donacionet dhe pagesat përmes Stripe."
+      searchTerm={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Kërko..."
+      tabs={tabs}
+      activeTab={tab}
+      onTabChange={setTab}
+    >
+      <DataTable columns={columns} data={rows} loading={false} error={null} />
+    </PageContainer>
   );
 }

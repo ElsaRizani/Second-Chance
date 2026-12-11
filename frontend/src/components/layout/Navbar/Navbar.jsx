@@ -4,17 +4,13 @@ import Button from "../../common/Buttons/Button";
 import ConfirmDialog from "../../common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../../useAuth";
 import { clearStoredUser } from "../../../services/authService";
-import { getNavLinksForRole, getHomeRoute } from "../../../config/rbac";
+import { PUBLIC_PAGES } from "../../../config/routes";
 
 export default function Navbar() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  //get links from rbac.js
-  const links = getNavLinksForRole(user);
-  const homePath = getHomeRoute(user);
 
   useEffect(() => {
     if (!loading && !user) clearStoredUser();
@@ -36,12 +32,12 @@ export default function Navbar() {
   return (
     <div className="w-full px-5">
       <nav className="flex min-h-16 items-center justify-between gap-4">
-        <NavLink to={homePath} className="text-xl font-bold text-[#6B5738]">
+        <NavLink to="/Home" className="text-xl font-bold text-[#6B5738]">
           Second Chance
         </NavLink>
 
         <ul className="flex flex-wrap items-center gap-2">
-          {links.map((link) => (
+          {PUBLIC_PAGES.map((link) => (
             <li key={link.path}>
               <NavLink
                 to={link.path}
