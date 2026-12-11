@@ -1,20 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../../useAuth";
-
-const linksByRole = {
-  ADMIN: [
-    { name: "Shelter", path: "/Shelter" },
-    { name: "Veterinary", path: "/Veterinary" },
-  ],
-  STAFF: [
-    { name: "Shelter", path: "/Shelter" },
-    { name: "Veterinary", path: "/Veterinary" },
-  ],
-};
+import { INTERNAL_PAGES, INTERNAL_ROLES } from "../../../config/routes";
 
 const Sidebar = () => {
   const { user } = useAuth();
-  const links = linksByRole[user?.role] ?? [];
+
+  if (!user || !INTERNAL_ROLES.includes(user.role)) return null;
+
+  const allowedPages = INTERNAL_PAGES.filter(page => page.roles.includes(user.role));
 
   return (
     <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
@@ -24,7 +17,7 @@ const Sidebar = () => {
 
       <nav className="flex-1 px-4 py-6">
         <div className="space-y-2">
-          {links.map((link) => (
+          {allowedPages.map((link) => (
             <NavLink
               key={link.path}
               to={link.path}

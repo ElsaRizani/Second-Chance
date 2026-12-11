@@ -1,30 +1,30 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../useAuth";
-import { getRoleKey, getStoredUser } from "../services/authService";
 
-// roles pranon edhe jobTitle (psh SHELTER_MANAGER)
-export default function ProtectedRoute({ children, roles }) {
-    const { user, loading, error } = useAuth();
+export default function ProtectedRoute({ roles, children }) {
+  const { user, loading } = useAuth();
 
-    if (loading) {
-        return <p role="status">Checking your session...</p>;
-    }
+  // if the auth state is still loading, show a loading indicator
+  if (loading) return <div className="p-8 text-center">Duke u ngarkuar...</div>;
 
-    if (error) {
-        return <p role="alert">Could not verify your session: {error.message}</p>;
-    }
+  //if user is not logged in, redirect to login
+  if (!user) {
+    return <Navigate to="/Login" replace />;
+  }
 
-    if (!user) {
-        return <Navigate to="/Login" replace />;
-    }
+  // if user role is not in the allowed roles, redirect to home
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to="/Home" replace />;
+  }
 
-    const stored = getStoredUser();
-    const jobTitle = user.jobTitle ?? (stored?.id === user.id ? stored?.jobTitle : null);
-    const roleKey = getRoleKey({ ...user, jobTitle });
+  // staff doesnt have access to public pages, redirect them to dashboard
+  const isStaff = user.role === "ADMIN" || user.role === "SHELTER_MANAGER" || user.role === "STAFF";
+  const isPublicPage = !roles || roles.includes("CITIZEN") || roles.includes("GUEST");
 
-    if (roles && !roles.includes(user.role) && !roles.includes(roleKey)) {
-        return <Navigate to="/Home" replace />;
-    }
+  if (isStaff && isPublicPage) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
-    return children;
+  // Nëse kalon të gjitha kontrollet, shfaq faqen
+  return children ? children : <Outlet />;
 }

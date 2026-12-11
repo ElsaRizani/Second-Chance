@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { login, getRoleKey, saveStoredUser, fetchMyJobTitle } from "../services/authService";
+import { login, fetchMyJobTitle, saveStoredUser } from "../services/authService";
 import { useAuth } from "../useAuth";
 
 const initialForm = { email: "", password: "" };
-
-const homeByRole = {
-  CITIZEN: "/home",
-  SHELTER_MANAGER: "/menaxher/strehimorja",
-  ADMIN: "/admin/paneli",
-};
 
 export default function Login() {
   const navigate = useNavigate();
@@ -51,14 +45,20 @@ export default function Login() {
     try {
       const loggedIn = await login(form.email, form.password);
 
-      // Për stafin merret pozicioni (SHELTER_MANAGER / VETERINARIAN) nga /api/staff/me/job-title
       const jobTitle = loggedIn.role === "STAFF" ? await fetchMyJobTitle() : null;
       const user = { ...loggedIn, jobTitle };
 
-      setUser(user);        
-      saveStoredUser(user); 
+      setUser(user);
+      saveStoredUser(user);
 
-      navigate(location.state?.from || homeByRole[getRoleKey(user)] || "/Adoption");
+      let destination = "/Home";
+
+      if (user.role === "ADMIN" || user.role === "SHELTER_MANAGER" || user.role === "STAFF") {
+        destination = "/dashboard";
+      }
+
+      navigate(location.state?.from || destination);
+
     } catch (err) {
       setServerError(err.message);
     } finally {
@@ -98,10 +98,7 @@ export default function Login() {
 
         <div className="space-y-5">
           <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
               Email
             </label>
             <input
@@ -113,23 +110,15 @@ export default function Login() {
               placeholder="emri@shembull.com"
               className={inputClass("email")}
             />
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-600">{errors.email}</p>
-            )}
+            {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700"
-              >
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
                 Fjalëkalimi
               </label>
-              <Link
-                to="/ForgotPassword"
-                className="text-xs text-[#6B5738] hover:underline"
-              >
+              <Link to="/ForgotPassword" className="text-xs text-[#6B5738] hover:underline">
                 Harrove fjalëkalimin?
               </Link>
             </div>
@@ -151,9 +140,7 @@ export default function Login() {
                 {showPassword ? "Fshih" : "Shfaq"}
               </button>
             </div>
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-600">{errors.password}</p>
-            )}
+            {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
           </div>
         </div>
 
@@ -167,10 +154,7 @@ export default function Login() {
 
         <p className="mt-6 text-center text-sm text-gray-600">
           Nuk ke llogari?{" "}
-          <Link
-            to="/Register"
-            className="font-medium text-[#6B5738] hover:underline"
-          >
+          <Link to="/Register" className="font-medium text-[#6B5738] hover:underline">
             Regjistrohu këtu
           </Link>
         </p>
