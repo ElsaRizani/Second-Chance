@@ -1,10 +1,11 @@
 package com.example.demo.application;
 
+import com.example.demo.domain.DogSponsorshipStatusEnum;
 import com.example.demo.domain.DonationStatusEnum;
 import com.example.demo.domain.Payment;
 import com.example.demo.domain.PaymentStatusEnum;
+import com.example.demo.infrastructure.DogSponsorshipEntity;
 import com.example.demo.infrastructure.DonationEntity;
-import com.example.demo.infrastructure.DonationRepository;
 import com.example.demo.infrastructure.PaymentEntity;
 import com.example.demo.infrastructure.PaymentRepository;
 import com.example.demo.infrastructure.StripeGateway;
@@ -26,18 +27,20 @@ public class PaymentService {
 
     public record CheckoutResult(DonationEntity donation, String checkoutUrl) {}
 
+    public record SponsorshipCheckoutResult(DogSponsorshipEntity sponsorship, String checkoutUrl) {}
+
     private final PaymentRepository paymentRepository;
-    private final DonationRepository donationRepository;
     private final DonationService donationService;
+    private final DogSponsorshipService sponsorshipService;
     private final StripeGateway stripeGateway;
 
     public PaymentService(PaymentRepository paymentRepository,
-                          DonationRepository donationRepository,
                           DonationService donationService,
+                          DogSponsorshipService sponsorshipService,
                           StripeGateway stripeGateway) {
         this.paymentRepository = paymentRepository;
-        this.donationRepository = donationRepository;
         this.donationService = donationService;
+        this.sponsorshipService = sponsorshipService;
         this.stripeGateway = stripeGateway;
     }
 
@@ -46,42 +49,70 @@ public class PaymentService {
     public CheckoutResult startDonationCheckout(Long userId, BigDecimal amount, BigDecimal confirmAmount) {
         DonationEntity donation = donationService.createDonation(userId, amount, confirmAmount);
 
-        long amountCents = donation.getAmount().movePointRight(2).longValueExact();
         String email = donation.getCitizen().getUserid().getEmail();
-        Session session = stripeGateway.createDonationCheckout(donation.getId(), amountCents, email);
+        Session session = stripeGateway.createDonationCheckout(donation.getId(), toCents(donation.getAmount()), email);
 
         // transactionId = ID e sesionit ne Stripe
-        createPayment(donation.getId(), session.getId(), STRIPE_PAYMENT_METHOD);
+        PaymentEntity payment = newPendingPayment(donation.getId(), session.getId());
+        payment.setDonation(donation);
+        paymentRepository.save(payment);
 
         return new CheckoutResult(donation, session.getUrl());
     }
 
-    // Workflow 1: Regjistrimi i nje pagese per nje donacion ekzistues
+    // Sponsorizimi: qytetari paguan muajin e pare, webhook-u e ben ACTIVE
     @Transactional
-    public PaymentEntity createPayment(Long donationId, String transactionId, String paymentMethod) {
-        if (transactionId == null || transactionId.isBlank()) {
-            throw new IllegalArgumentException("Transaction ID nuk mund te jete bosh.");
-        }
-        if (paymentMethod == null || paymentMethod.isBlank()) {
-            throw new IllegalArgumentException("Metoda e pageses nuk mund te jete bosh.");
+    public SponsorshipCheckoutResult startSponsorshipCheckout(Long userId, Long dogId,
+                                                              BigDecimal monthlyAmount, BigDecimal confirmAmount) {
+        DogSponsorshipEntity sponsorship = sponsorshipService.startSponsorship(userId, dogId, monthlyAmount, confirmAmount);
+
+        String email = sponsorship.getCitizen().getUserid().getEmail();
+        Session session = stripeGateway.createSponsorshipCheckout(
+                sponsorship.getId(), toCents(sponsorship.getMonthlyAmount()), email, sponsorship.getDog().getName());
+
+        PaymentEntity payment = newPendingPayment(null, session.getId());
+        payment.setDogSponsorship(sponsorship);
+        paymentRepository.save(payment);
+
+        return new SponsorshipCheckoutResult(sponsorship, session.getUrl());
+    }
+
+    // Anulimi: mbyllet sesioni ne stripe qe mos me mujt me u pagu ma vone
+    // nese stripe deshton, rollback dhe donacioni mbetet PENDING
+    @Transactional
+    public DonationEntity cancelDonation(Long userId, Long donationId) {
+        DonationEntity donation = donationService.cancelMyDonation(userId, donationId);
+
+        PaymentEntity payment = paymentRepository.findFirstByDonation_IdOrderByIdDesc(donationId).orElse(null);
+        if (payment == null || !PaymentStatusEnum.PENDING.name().equals(payment.getStatus())) {
+            return donation;
         }
 
-        DonationEntity donation = donationRepository.findById(donationId)
-                .orElseThrow(() -> new IllegalArgumentException("Donacioni nuk u gjet."));
+        Session session = stripeGateway.retrieveSession(payment.getTransactionId());
+        if ("paid".equals(session.getPaymentStatus())) {
+            throw new IllegalStateException("Donacioni eshte paguar tashme, nuk mund te anulohet.");
+        }
+        if ("open".equals(session.getStatus())) {
+            stripeGateway.expireSession(session);
+        }
 
-        Payment domainPayment = new Payment(null, donationId, transactionId, paymentMethod);
+        payment.setStatus(PaymentStatusEnum.FAILED.name());
+        paymentRepository.save(payment);
+        return donation;
+    }
+
+    private PaymentEntity newPendingPayment(Long donationId, String sessionId) {
+        Payment domainPayment = new Payment(null, donationId, sessionId, STRIPE_PAYMENT_METHOD);
 
         PaymentEntity entity = new PaymentEntity();
-        entity.setDonation(donation);
         entity.setTransactionId(domainPayment.getTransactionId());
         entity.setPaymentMethod(domainPayment.getPaymentMethod());
         entity.setStatus(PaymentStatusEnum.PENDING.name());
         entity.setPaymentDate(domainPayment.getPaymentDate());
-
-        return paymentRepository.save(entity);
+        return entity;
     }
 
-    // Workflow 4: Webhook nga Stripe - e vetmja menyre qe nje donacion behet COMPLETED.
+    // Workflow 4: Webhook nga Stripe - e vetmja menyre qe nje donacion/sponsorizim behet i kryer.
     // Idempotent: nese Stripe e dergon te njejtin event dy here, hera e dyte nuk ndryshon asgje.
     @Transactional
     public void handleStripeEvent(Event event) {
@@ -113,14 +144,24 @@ public class PaymentService {
         payment.setStripePaymentIntentId(session.getPaymentIntent());
         paymentRepository.save(payment);
 
-        DonationEntity donation = payment.getDonation();
-        warnIfAmountDiffers(donation, session);
-
-        if (DonationStatusEnum.PENDING.name().equals(donation.getStatus())) {
-            donationService.completeDonationAfterPayment(donation.getId());
-        } else {
-            log.warn("Pagesa {} u krye, por donacioni {} ka statusin {}.",
-                    sessionId, donation.getId(), donation.getStatus());
+        if (payment.getDonation() != null) {
+            DonationEntity donation = payment.getDonation();
+            warnIfAmountDiffers("donacionin " + donation.getId(), donation.getAmount(), session);
+            if (DonationStatusEnum.PENDING.name().equals(donation.getStatus())) {
+                donationService.completeDonationAfterPayment(donation.getId());
+            } else {
+                log.warn("Pagesa {} u krye, por donacioni {} ka statusin {}.",
+                        sessionId, donation.getId(), donation.getStatus());
+            }
+        } else if (payment.getDogSponsorship() != null) {
+            DogSponsorshipEntity sponsorship = payment.getDogSponsorship();
+            warnIfAmountDiffers("sponsorizimin " + sponsorship.getId(), sponsorship.getMonthlyAmount(), session);
+            if (DogSponsorshipStatusEnum.PENDING.name().equals(sponsorship.getStatus())) {
+                sponsorshipService.activateAfterPayment(sponsorship.getId());
+            } else {
+                log.warn("Pagesa {} u krye, por sponsorizimi {} ka statusin {}.",
+                        sessionId, sponsorship.getId(), sponsorship.getStatus());
+            }
         }
     }
 
@@ -140,8 +181,12 @@ public class PaymentService {
         paymentRepository.save(payment);
 
         DonationEntity donation = payment.getDonation();
-        if (DonationStatusEnum.PENDING.name().equals(donation.getStatus())) {
+        if (donation != null && DonationStatusEnum.PENDING.name().equals(donation.getStatus())) {
             donationService.failDonationAfterPayment(donation.getId());
+        }
+        DogSponsorshipEntity sponsorship = payment.getDogSponsorship();
+        if (sponsorship != null && DogSponsorshipStatusEnum.PENDING.name().equals(sponsorship.getStatus())) {
+            sponsorshipService.failAfterPayment(sponsorship.getId());
         }
     }
 
@@ -160,17 +205,21 @@ public class PaymentService {
     }
 
     // Verifikimi i dyte: shuma e paguar ne Stripe duhet te jete e njejte me shumen ne DB
-    private void warnIfAmountDiffers(DonationEntity donation, Session session) {
-        long expectedCents = donation.getAmount().movePointRight(2).longValueExact();
+    private void warnIfAmountDiffers(String what, BigDecimal expectedAmount, Session session) {
+        long expectedCents = toCents(expectedAmount);
         Long paidCents = session.getAmountTotal();
         boolean sameCurrency = StripeGateway.CURRENCY.equalsIgnoreCase(session.getCurrency());
         if (paidCents == null || paidCents != expectedCents || !sameCurrency) {
-            log.warn("Shuma nuk perputhet per donacionin {}: pritej {} cent EUR, u pagua {} cent {}.",
-                    donation.getId(), expectedCents, paidCents, session.getCurrency());
+            log.warn("Shuma nuk perputhet per {}: pritej {} cent EUR, u pagua {} cent {}.",
+                    what, expectedCents, paidCents, session.getCurrency());
         }
     }
 
+    private static long toCents(BigDecimal amount) {
+        return amount.movePointRight(2).longValueExact();
+    }
+
     public List<PaymentEntity> getAllPayments() {
-        return paymentRepository.findAll();
+        return paymentRepository.findAllByOrderByIdDesc();
     }
 }

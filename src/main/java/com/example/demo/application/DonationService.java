@@ -79,14 +79,16 @@ public class DonationService {
         return donationRepository.save(entity);
     }
 
-    // Workflow 3: Anulimi i nje donacioni qe ende nuk eshte kompletuar
+    // Workflow 3: qytetari anulon donacionin e vet, vetem kur eshte PENDING
+    // sesionin ne stripe e mbyll PaymentService
     @Transactional
-    public DonationEntity cancelDonation(Long donationId) {
-        DonationEntity entity = donationRepository.findById(donationId)
-                .orElseThrow(() -> new IllegalArgumentException("Donacioni nuk u gjet."));
+    public DonationEntity cancelMyDonation(Long userId, Long donationId) {
+        DonationEntity entity = getMyDonation(userId, donationId);
 
-        if (DonationStatusEnum.COMPLETED.name().equals(entity.getStatus())) {
-            throw new IllegalStateException("Nuk mund te anulohet nje donacion i kompletuar.");
+        if (!DonationStatusEnum.PENDING.name().equals(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Donacioni nuk mund te anulohet. Statusi aktual eshte: " + entity.getStatus()
+            );
         }
 
         entity.setStatus(DonationStatusEnum.CANCELLED.name());
@@ -118,22 +120,22 @@ public class DonationService {
         return donationRepository.findAllByOrderByIdDesc();
     }
 
-    // verifikimi i dyfishte i shumes
-    private BigDecimal validateAmount(BigDecimal amount, BigDecimal confirmAmount) {
+    // verifikimi i dyfishte i shumes, perdoret edhe te sponsorizimi
+    static BigDecimal validateAmount(BigDecimal amount, BigDecimal confirmAmount) {
         if (amount == null || confirmAmount == null) {
             throw new IllegalArgumentException("Shuma dhe konfirmimi i shumes jane te detyrueshme.");
         }
         if (amount.compareTo(confirmAmount) != 0) {
-            throw new IllegalArgumentException("Shuma e konfirmuar nuk perputhet me shumen e donacionit.");
+            throw new IllegalArgumentException("Shuma e konfirmuar nuk perputhet me shumen.");
         }
         if (amount.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("Shuma mund te kete me se shumti 2 shifra pas presjes.");
         }
         if (amount.compareTo(MIN_AMOUNT) < 0) {
-            throw new IllegalArgumentException("Shuma minimale e donacionit eshte 0.50 EUR.");
+            throw new IllegalArgumentException("Shuma minimale eshte 0.50 EUR.");
         }
         if (amount.compareTo(MAX_AMOUNT) > 0) {
-            throw new IllegalArgumentException("Shuma maksimale e donacionit eshte 999999.99 EUR.");
+            throw new IllegalArgumentException("Shuma maksimale eshte 999999.99 EUR.");
         }
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }

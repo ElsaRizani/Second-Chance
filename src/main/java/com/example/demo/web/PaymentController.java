@@ -1,10 +1,10 @@
 package com.example.demo.web;
 
 import com.example.demo.application.PaymentService;
-import com.example.demo.infrastructure.PaymentEntity;
 import com.example.demo.infrastructure.StripeGateway;
 import com.stripe.model.Event;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,8 +34,11 @@ public class PaymentController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @GetMapping
-    public List<PaymentEntity> getAllPayments() {
-        return paymentService.getAllPayments();
+    public List<PaymentResponse> getAllPayments() {
+        return paymentService.getAllPayments().stream()
+                .map(PaymentResponse::from)
+                .toList();
     }
 }
