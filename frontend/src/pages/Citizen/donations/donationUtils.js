@@ -20,7 +20,9 @@ export const euro = (value) => (value == null ? "—" : `${Number(value).toFixed
 export function formatDate(value) {
   if (!value) return "—";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("sq-AL");
+  if (Number.isNaN(d.getTime())) return value;
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
 
 export const STATUS = {

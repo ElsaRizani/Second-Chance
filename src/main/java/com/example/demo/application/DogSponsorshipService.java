@@ -26,13 +26,16 @@ public class DogSponsorshipService {
     private final DogSponsorshipRepository sponsorshipRepository;
     private final DogRepository dogRepository;
     private final AccessControlService accessControl;
+    private final NotificationService notificationService;
 
     public DogSponsorshipService(DogSponsorshipRepository sponsorshipRepository,
                                  DogRepository dogRepository,
-                                 AccessControlService accessControl) {
+                                 AccessControlService accessControl,
+                                 NotificationService notificationService) {
         this.sponsorshipRepository = sponsorshipRepository;
         this.dogRepository = dogRepository;
         this.accessControl = accessControl;
+        this.notificationService = notificationService;
     }
 
     // Workflow 1: krijohet si PENDING, behet ACTIVE vetem pasi webhook-u konfirmon pagesen
@@ -72,7 +75,13 @@ public class DogSponsorshipService {
         DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
         requireStatus(entity, PENDING, "aktivizohet");
         entity.setStatus(ACTIVE);
-        return sponsorshipRepository.save(entity);
+        DogSponsorshipEntity saved = sponsorshipRepository.save(entity);
+
+        notificationService.notify(entity.getCitizen().getUserid().getId(),
+                "Sponsorizimi u aktivizua",
+                "Tani je sponsor i " + entity.getDog().getName() + " me "
+                        + entity.getMonthlyAmount() + " € në muaj. Faleminderit!");
+        return saved;
     }
 
     // thirret nga webhook-u kur pagesa deshton ose sesioni skadon

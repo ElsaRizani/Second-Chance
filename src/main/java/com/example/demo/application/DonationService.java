@@ -22,11 +22,14 @@ public class DonationService {
 
     private final DonationRepository donationRepository;
     private final AccessControlService accessControl;
+    private final NotificationService notificationService;
 
     public DonationService(DonationRepository donationRepository,
-                           AccessControlService accessControl) {
+                           AccessControlService accessControl,
+                           NotificationService notificationService) {
         this.donationRepository = donationRepository;
         this.accessControl = accessControl;
+        this.notificationService = notificationService;
     }
 
     // Workflow 1: Krijimi i nje donacioni fillestar (ne statusin PENDING)
@@ -60,7 +63,12 @@ public class DonationService {
         }
 
         entity.setStatus(DonationStatusEnum.COMPLETED.name());
-        return donationRepository.save(entity);
+        DonationEntity saved = donationRepository.save(entity);
+
+        notificationService.notify(entity.getCitizen().getUserid().getId(),
+                "Donacioni u krye",
+                "Donacioni prej " + entity.getAmount() + " € u pranua me sukses. Faleminderit për ndihmën!");
+        return saved;
     }
 
     // Donacioni behet FAILED kur pagesa deshton ose sesioni i Stripe skadon
