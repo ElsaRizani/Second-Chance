@@ -1,64 +1,64 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
-import { AdminTable } from "./UI";
-import { filterData } from "./Utils";
-
-const applicationColumns = [
-  { key: "id", label: "#", render: (a) => <span className="text-gray-400">#{a.id}</span> },
-  { key: "applicant", label: "Aplikuesi", render: (a) => <span className="font-medium text-gray-900">{a.applicant}</span> },
-  { key: "dog", label: "Qeni" },
-  { key: "date", label: "Data" },
-  { key: "status", label: "Statusi" },
-];
-
-const contractColumns = [
-  { key: "id", label: "#", render: (c) => <span className="text-gray-400">#{c.id}</span> },
-  { key: "applicant", label: "Adoptuesi", render: (c) => <span className="font-medium text-gray-900">{c.applicant}</span> },
-  { key: "dog", label: "Qeni" },
-  { key: "date", label: "Data" },
-  { key: "status", label: "Statusi" },
-];
-
-const mockApplications = [
-  { id: 2, applicant: "Blerim Rexhepi", dog: "Luna", date: "06.12.2026", status: "DOREZUAR" },
-  { id: 1, applicant: "Drita Gashi", dog: "Bobi", date: "25.11.2026", status: "PRANUAR" },
-];
-
-const mockContracts = [
-  { id: 1, applicant: "Drita Gashi", dog: "Bobi", date: "27.11.2026", status: "FINALIZED" },
-];
+import DataTable from "../../components/common/Tables/DataTable";
+import api from "../../services/api";
 
 export default function Adoptions() {
-  const [tab, setTab] = useState("APPLICATIONS");
-  const [search, setSearch] = useState("");
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const isApplications = tab === "APPLICATIONS";
-  const source = isApplications ? mockApplications : mockContracts;
+  const fetchData = () => {
+    setLoading(true);
+    api.get("/adoptions/applications")
+      .then((res) => { setApplications(res.data); setLoading(false); })
+      .catch((err) => { console.error(err); setLoading(false); });
+  };
 
-  const rows = filterData(source, search, "ALL", "", "");
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-  const tabs = [
-    { key: "APPLICATIONS", label: "Aplikimet", count: mockApplications.length },
-    { key: "CONTRACTS", label: "Kontratat", count: mockContracts.length },
+  const handleApprove = async (id) => {
+    if (!window.confirm("Aprovo këtë aplikim?")) return;
+    try {
+      await api.post("/adoptions/approve", { applicationId: id, feePaid: true });
+      alert("Aplikimi u aprovua!");
+      fetchData();
+    } catch (err) {
+      alert("Gabim: " + err.message);
+    }
+  };
+
+  const handleReject = async (id) => {
+    if (!window.confirm("Refuzo këtë aplikim?")) return;
+    try {
+      await api.post(`/adoptions/${id}/reject`);
+      alert("Aplikimi u refuzua.");
+      fetchData();
+    } catch (err) {
+      alert("Gabim: " + err.message);
+    }
+  };
+
+  const columns = [
+    { key: "id", label: "#", render: (id) => <span className="text-gray-400">#{id}</span> },
+    { key: "applicationDate", label: "Data" },
+    { key: "status", label: "Statusi" },
+    {
+      key: "actions",
+      label: "Veprime",
+      render: (_, row) => (
+        <div className="flex gap-3">
+          <button onClick={() => handleApprove(row.id)} className="text-green-600 font-medium hover:underline">Aprovo</button>
+          <button onClick={() => handleReject(row.id)} className="text-red-600 font-medium hover:underline">Refuzo</button>
+        </div>
+      )
+    },
   ];
 
   return (
-    <PageContainer
-      title="Adoptimet"
-      subtitle="Menaxho aplikimet për adoptim dhe kontratat."
-      searchTerm={search}
-      onSearchChange={setSearch}
-      searchPlaceholder="Kërko sipas personit ose qenit..."
-      tabs={tabs}
-      activeTab={tab}
-      onTabChange={setTab}
-    >
-      <AdminTable
-        key={tab + search}
-        columns={isApplications ? applicationColumns : contractColumns}
-        rows={rows}
-        empty="Nuk u gjet asnjë rezultat."
-      />
+    <PageContainer title="Adoptimet" subtitle="Menaxho aplikimet.">
+      <DataTable columns={columns} data={applications} loading={loading} error={null} />
     </PageContainer>
   );
 }

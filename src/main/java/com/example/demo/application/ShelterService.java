@@ -85,7 +85,8 @@ public class ShelterService {
         shelterRepository.save(entity);
     }
 
-    // Perditesimi i shelter-it (vetem ADMIN; kapaciteti lejohet vetem te rritet ose te mbetet i njejte)
+    // Perditesimi i shelter-it (vetem ADMIN; kapaciteti lejohet vetem te rritet ose
+    // te mbetet i njejte)
     @Transactional
     public void updateShelter(
             Long shelterId,
@@ -213,5 +214,14 @@ public class ShelterService {
         if (user.getRole() != RoleEnum.ADMIN) {
             throw new SecurityException("Vetëm ADMIN ka të drejtë të kryejë këtë veprim mbi shelter-at.");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public String getShelterNameById(Long shelterId) {
+        if (shelterId == null)
+            return "Pa strehimore";
+        return shelterRepository.findById(shelterId)
+                .map(ShelterEntity::getName)
+                .orElse("E panjohur");
     }
 }

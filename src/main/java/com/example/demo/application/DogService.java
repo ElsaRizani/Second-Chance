@@ -2,6 +2,7 @@ package com.example.demo.application;
 
 import com.example.demo.domain.Dog;
 import com.example.demo.domain.DogStatusEnum;
+import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,17 +17,21 @@ public class DogService {
     private final SurrenderRecordRepository surrenderRecordRepository;
     private final ShelterService shelterService;
 
+    private final UserRepository userRepository;
+    private final ShelterRepository shelterRepository;
+
     public DogService(DogRepository dogRepository, DogPhotoRepository dogPhotoRepository,
             CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository,
-            ShelterService shelterService) {
+            ShelterService shelterService, UserRepository userRepository, ShelterRepository shelterRepository) {
         this.dogRepository = dogRepository;
         this.dogPhotoRepository = dogPhotoRepository;
         this.captureRecordRepository = captureRecordRepository;
         this.surrenderRecordRepository = surrenderRecordRepository;
         this.shelterService = shelterService;
+        this.userRepository = userRepository;
+        this.shelterRepository = shelterRepository;
     }
 
-    // regjistrimi i nje qeni te ri ne strehe nga capture
     @Transactional
     public Long registerDogFromCapture(String name, String breed, int estimatedAge, String healthCondition,
             Long shelterId, Long captureId) {
@@ -49,10 +54,8 @@ public class DogService {
         entity.setCaptureRecord(capture);
 
         return dogRepository.save(entity).getId();
-
     }
 
-    // regjistrimi i nje qeni nga surrenderRecords
     @Transactional
     public Long registerDogFromSurrender(String name, String breed, int estimatedAge, String healthCondition,
             Long shelterId, Long surrenderId) {
@@ -77,7 +80,6 @@ public class DogService {
         return dogRepository.save(entity).getId();
     }
 
-    //shtimi i nje fotoje per nje qen
     @Transactional
     public void addPhoto(Long dogId, String url, boolean primary) {
         DogEntity dog = dogRepository.findById(dogId)
@@ -100,7 +102,6 @@ public class DogService {
         dogPhotoRepository.save(photo);
     }
 
-    // Leximi i qenve qe shfaqen publikisht (ne strehe ose ne proces adoptimi)
     @Transactional(readOnly = true)
     public List<DogEntity> getPublicDogs() {
         return dogRepository.findAll().stream()
@@ -109,19 +110,16 @@ public class DogService {
                 .toList();
     }
 
-    // Te gjithe qente e strehimores se menaxherit te kycur
     @Transactional(readOnly = true)
     public List<DogEntity> getDogsOfMyShelter(Long currentUserId) {
         ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
         return dogRepository.findByShelterId(shelter.getId());
     }
 
-    // Menaxheri regjistron ne strehimoren e tij nje qen te kapur
     @Transactional
     public Long registerCapturedDogInMyShelter(Long currentUserId, String name, String breed,
             int estimatedAge, String healthCondition, Long captureId) {
 
-        // Strehimorja merret nga menaxheri i kycur, jo nga klienti
         ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
 
         if (captureId == null) {
@@ -158,5 +156,50 @@ public class DogService {
         }
 
         return registerDogFromSurrender(name, breed, estimatedAge, healthCondition, shelter.getId(), surrenderId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.example.demo.application.dto.DogResponse> getAllDogsForFrontend() {
+        return dogRepository.findAll().stream().map(dog -> {
+            String shelterName = "Pa strehimore";
+            if (dog.getShelterId() != null) {
+                shelterName = shelterService.getShelterNameById(dog.getShelterId());
+            }
+            return new com.example.demo.application.dto.DogResponse(
+                    dog.getId(),
+                    dog.getName(),
+                    dog.getBreed(),
+                    dog.getEstimatedAge(),
+                    dog.getHealthCondition(),
+                    dog.getStatus().toString(),
+                    dog.getShelterId(),
+                    shelterName);
+        }).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Transactional
+    public Long createDogByAdmin(Long currentUserId, String name, String breed, int estimatedAge,
+            String healthCondition, Long shelterId) {
+        UserEntity user = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new IllegalArgumentException("User nuk u gjet."));
+
+        if (user.getRole() != RoleEnum.ADMIN) {
+            throw new SecurityException("Vetëm Admini mund të kryejë këtë veprim.");
+        }
+
+        ShelterEntity shelter = shelterRepository.findById(shelterId)
+                .orElseThrow(() -> new IllegalArgumentException("Strehimorja nuk u gjet."));
+
+        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.IN_SHELTER, healthCondition, shelterId);
+
+        DogEntity entity = new DogEntity();
+        entity.setName(dog.getName());
+        entity.setBreed(dog.getBreed());
+        entity.setEstimatedAge(dog.getEstimatedAge());
+        entity.setStatus(dog.getStatus());
+        entity.setHealthCondition(dog.getHealthCondition());
+        entity.setShelterId(dog.getShelterId());
+
+        return dogRepository.save(entity).getId();
     }
 }

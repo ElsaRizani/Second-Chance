@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getDogs } from "../services/dogService";
+import { getItems } from "../services/api";
 import { useAuth } from "../useAuth";
 
 function formatAge(age) {
@@ -18,8 +18,11 @@ export default function Dogs() {
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   useEffect(() => {
-    getDogs()
-      .then(setDogs)
+    getItems("/dogs")
+      .then((data) => {
+        const visibleDogs = data.filter(dog => dog.status !== "STRAY");
+        setDogs(visibleDogs);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -54,8 +57,11 @@ export default function Dogs() {
 
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
         {dogs.map((dog) => (
-          <div key={dog.id} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
-            {/* Foto */}
+          <div
+            key={dog.id}
+            onClick={() => navigate(`/qente/${dog.id}`)}
+            className="cursor-pointer flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-md transition-shadow"
+          >
             <div className="h-48 bg-[#F3ECDF] flex items-center justify-center">
               {dog.photoUrl ? (
                 <img src={dog.photoUrl} alt={dog.name} className="h-full w-full object-cover" />
@@ -78,21 +84,22 @@ export default function Dogs() {
                 </p>
               )}
 
-              <div className="mt-auto pt-5">
-                {dog.adoptable ? (
-                  <button
-                    type="button"
-                    onClick={() => handleAdopt(dog)}
-                    className="w-full rounded-lg bg-[#C8AD7F] py-2.5 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] active:scale-[0.99] transition"
-                  >
-                    Adopto
-                  </button>
-                ) : (
-                  <span className="block w-full rounded-lg bg-[#F3ECDF] py-2.5 text-center text-sm font-medium text-[#6B5738]">
-                    Në proces adoptimi
-                  </span>
-                )}
-              </div>
+              {dog.status === "IN_SHELTER" ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAdopt(dog);
+                  }}
+                  className="w-full rounded-lg bg-[#C8AD7F] py-2.5 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] active:scale-[0.99] transition"
+                >
+                  Apliko për Adoptim
+                </button>
+              ) : (
+                <span className="block w-full rounded-lg bg-[#F3ECDF] py-2.5 text-center text-sm font-medium text-[#6B5738]">
+                  Në proces adoptimi
+                </span>
+              )}
             </div>
           </div>
         ))}
@@ -109,13 +116,13 @@ export default function Dogs() {
           >
             <h2 className="text-lg font-semibold text-[#6B5738]">Kërkohet llogari</h2>
             <p className="mt-2 text-gray-600">
-              Ju duhet të keni llogari për të adoptuar një qen.
+              Ju duhet të keni llogari për të aplikuar për adoptim.
             </p>
 
             <div className="mt-6 flex flex-col gap-2">
               <Link
                 to="/Login"
-                state={{ from: "/Qente" }}
+                state={{ from: "/kerko-qen" }}
                 className="rounded-lg bg-[#C8AD7F] py-2.5 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] transition"
               >
                 Kyçu

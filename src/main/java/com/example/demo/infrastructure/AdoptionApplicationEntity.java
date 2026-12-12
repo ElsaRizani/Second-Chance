@@ -38,6 +38,34 @@ public class AdoptionApplicationEntity {
     @JoinColumn(name = "contract_id")
     private AdoptionContractEntity contract;
 
+    private String reason;
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
+    }
+
+    public Boolean getHasYard() {
+        return hasYard;
+    }
+
+public void setHasYard(Boolean hasYard) {
+        this.hasYard = hasYard;
+    }
+
+    public Boolean getHasOtherPets() {
+        return hasOtherPets;
+    }
+
+    public void setHasOtherPets(Boolean hasOtherPets) {
+        this.hasOtherPets = hasOtherPets;
+    }
+
+    private Boolean hasYard;
+    private Boolean hasOtherPets;
+
     public Long getId() {
         return id;
     }
