@@ -7,8 +7,9 @@ const Sidebar = () => {
 
   if (!user || !INTERNAL_ROLES.includes(user.role)) return null;
 
-  const allowedPages = INTERNAL_PAGES.filter(page => page.roles.includes(user.role));
-
+  const allowedPages = INTERNAL_PAGES.filter(page =>
+    page.roles && page.roles.includes(user.role) && page.name
+  );
   return (
     <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
       <div className="flex h-20 items-center px-6">

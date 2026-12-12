@@ -24,3 +24,6 @@ export { default as Adoption } from "./Citizen/Adoption";
 export { default as MyApplications } from "./Citizen/MyApplications";
 export { default as ApplicationDetails } from "./Citizen/ApplicationDetails";
 export { default as Surrenders } from "./Staff/Surrenders";
+export { default as UserDetails } from "./Staff/UserDetails";
+export { default as DetailsPage } from "./Staff/DetailsPage";
+export { default as DogDetailsStaff } from "./Staff/DogDetails";

@@ -1,9 +1,15 @@
 import React from "react";
 import * as Pages from "../pages";
+import DogDetailsPublic from "../pages/DogDetails";
+import DogDetailsStaff from "../pages/Staff/DogDetails";
 
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
 export const PUBLIC_PAGES = [
+  {
+    path: "/qente/:id",
+    element: <DogDetailsPublic />
+  },
   {
     path: "/aplikimet-e-mia/:id",
     element: <Pages.ApplicationDetails />,
@@ -75,7 +81,6 @@ export const PUBLIC_PAGES = [
     hidden: true,
   },
 ];
-
 export const INTERNAL_PAGES = [
   {
     path: "/dashboard",
@@ -90,15 +95,35 @@ export const INTERNAL_PAGES = [
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
+    path: "/perdoruesit/:id",
+    element: <Pages.UserDetails />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
     path: "/qente",
     name: "Qentë",
     element: <Pages.Dogs />,
     roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
   },
   {
+    path: "/qente-staf/:id",
+    element: <Pages.DetailsPage endpoint="/dogs" title="Detajet e Qenit" listPath="/qente" />,
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
+  },
+  {
     path: "/strehimoret",
     name: "Strehimoret",
     element: <Pages.Shelters />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/strehimoret/:id",
+    element: <Pages.DetailsPage endpoint="/shelters" title="Detajet e Strehimores" listPath="/strehimoret" />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/mjetet/:id",
+    element: <Pages.DetailsPage endpoint="/tools" title="Detajet e Mjetit" listPath="/strehimoret" />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
@@ -117,7 +142,7 @@ export const INTERNAL_PAGES = [
     path: "/dorezimet",
     name: "Dorëzimet",
     element: <Pages.Surrenders />,
-    roles: ["ADMIN", "SHELTER_MANAGER"]
+    roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
     path: "/financat",
@@ -125,11 +150,15 @@ export const INTERNAL_PAGES = [
     element: <Pages.Finance />,
     roles: ["ADMIN"],
   },
-
   {
     path: "/veterinari",
     name: "Veterinari",
     element: <Pages.Veterinary />,
     roles: ["ADMIN", "STAFF"],
+  },
+  {
+    path: "/adoptimet/:id",
+    element: <Pages.ApplicationDetails />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
   },
 ];
