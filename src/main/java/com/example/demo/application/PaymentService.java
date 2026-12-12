@@ -82,15 +82,28 @@ public class PaymentService {
     @Transactional
     public DonationEntity cancelDonation(Long userId, Long donationId) {
         DonationEntity donation = donationService.cancelMyDonation(userId, donationId);
+        closePendingPayment(paymentRepository.findFirstByDonation_IdOrderByIdDesc(donationId).orElse(null),
+                "Donacioni eshte paguar tashme, nuk mund te anulohet.");
+        return donation;
+    }
 
-        PaymentEntity payment = paymentRepository.findFirstByDonation_IdOrderByIdDesc(donationId).orElse(null);
+    // njejt per sponsorizimin, nese ende s'osht pagu muaji i pare
+    @Transactional
+    public DogSponsorshipEntity cancelSponsorship(Long userId, Long sponsorshipId) {
+        DogSponsorshipEntity sponsorship = sponsorshipService.cancelSponsorship(userId, sponsorshipId);
+        closePendingPayment(paymentRepository.findFirstByDogSponsorship_IdOrderByIdDesc(sponsorshipId).orElse(null),
+                "Muaji i pare eshte paguar tashme, provo perseri pas pak.");
+        return sponsorship;
+    }
+
+    private void closePendingPayment(PaymentEntity payment, String alreadyPaidMessage) {
         if (payment == null || !PaymentStatusEnum.PENDING.name().equals(payment.getStatus())) {
-            return donation;
+            return;
         }
 
         Session session = stripeGateway.retrieveSession(payment.getTransactionId());
         if ("paid".equals(session.getPaymentStatus())) {
-            throw new IllegalStateException("Donacioni eshte paguar tashme, nuk mund te anulohet.");
+            throw new IllegalStateException(alreadyPaidMessage);
         }
         if ("open".equals(session.getStatus())) {
             stripeGateway.expireSession(session);
@@ -98,7 +111,6 @@ public class PaymentService {
 
         payment.setStatus(PaymentStatusEnum.FAILED.name());
         paymentRepository.save(payment);
-        return donation;
     }
 
     private PaymentEntity newPendingPayment(Long donationId, String sessionId) {

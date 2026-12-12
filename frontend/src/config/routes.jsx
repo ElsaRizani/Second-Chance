@@ -74,6 +74,20 @@ export const PUBLIC_PAGES = [
     protected: true,
     hidden: true,
   },
+  {
+    path: "/sponsorships/success",
+    name: "Sponsorizimi u krye",
+    element: <Pages.DonationSuccess />,
+    protected: true,
+    hidden: true,
+  },
+  {
+    path: "/sponsorships/cancelled",
+    name: "Sponsorizimi u anulua",
+    element: <Pages.DonationCancelled />,
+    protected: true,
+    hidden: true,
+  },
 ];
 
 export const INTERNAL_PAGES = [

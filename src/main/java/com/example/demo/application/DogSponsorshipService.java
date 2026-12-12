@@ -102,11 +102,11 @@ public class DogSponsorshipService {
         return sponsorshipRepository.save(entity);
     }
 
-    // Workflow 4: Anulimi - PENDING nuk anulohet ketu, ate e mbyll webhook-u kur skadon pagesa
+    // Workflow 4: Anulimi, edhe PENDING (sesionin ne stripe e mbyll PaymentService)
     @Transactional
     public DogSponsorshipEntity cancelSponsorship(Long userId, Long sponsorshipId) {
         DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
-        if (!ACTIVE.equals(entity.getStatus()) && !PAUSED.equals(entity.getStatus())) {
+        if (CANCELLED.equals(entity.getStatus())) {
             throw new IllegalStateException(
                     "Sponsorizimi nuk mund te anulohet. Statusi aktual eshte: " + entity.getStatus());
         }

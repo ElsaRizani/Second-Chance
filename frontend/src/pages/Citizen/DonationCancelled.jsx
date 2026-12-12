@@ -1,15 +1,17 @@
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { cancelDonation } from "../../services/donationService";
+import { cancelDonation, changeSponsorship } from "../../services/donationService";
 
 export default function DonationCancelled() {
   const [params] = useSearchParams();
   const donationId = params.get("donationId");
+  const sponsorshipId = params.get("sponsorshipId");
 
   // u kthy pa pagu, anuloje qe mos me met pending
   useEffect(() => {
     if (donationId) cancelDonation(donationId).catch(() => {});
-  }, [donationId]);
+    else if (sponsorshipId) changeSponsorship(sponsorshipId, "cancel").catch(() => {});
+  }, [donationId, sponsorshipId]);
 
   return (
     <div className="max-w-xl mx-auto px-4 py-16">
@@ -24,7 +26,7 @@ export default function DonationCancelled() {
 
         <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
           <Link
-            to="/donacionet-publike"
+            to={sponsorshipId ? "/donacionet-publike?tab=sponsorizo" : "/donacionet-publike"}
             className="rounded-lg bg-[#C8AD7F] px-5 py-2.5 font-semibold text-[#4A3C27] hover:bg-[#B89A6A]"
           >
             Provo përsëri

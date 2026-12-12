@@ -57,7 +57,7 @@ public class DogSponsorshipController {
 
     @PatchMapping("/{id}/cancel")
     public SponsorshipResponse cancel(Authentication authentication, @PathVariable Long id) {
-        return SponsorshipResponse.from(sponsorshipService.cancelSponsorship(accessControl.currentUserId(authentication), id));
+        return SponsorshipResponse.from(paymentService.cancelSponsorship(accessControl.currentUserId(authentication), id));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
