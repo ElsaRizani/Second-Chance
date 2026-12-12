@@ -64,7 +64,6 @@ class AdoptionServiceTest {
         application.setDog(dog);
         application.setCitizen(citizen);
         application.setStatus(ApplicationStatusEnum.DOREZUAR);
-
     }
 
     @Test
@@ -90,7 +89,7 @@ class AdoptionServiceTest {
         when(applicationRepository.existsByDogIdAndCitizenIdAndStatus(
                 10L, 21L, ApplicationStatusEnum.DOREZUAR)).thenReturn(false);
 
-        adoptionService.submitApplication(10L, 21L);
+        adoptionService.submitApplication(10L, 21L, "Test reason", false, false);
 
         ArgumentCaptor<AdoptionApplicationEntity> applicationCaptor = ArgumentCaptor
                 .forClass(AdoptionApplicationEntity.class);
@@ -106,8 +105,7 @@ class AdoptionServiceTest {
         when(dogRepository.findById(10L)).thenReturn(Optional.of(dog));
 
         assertThrows(IllegalStateException.class,
-                () -> adoptionService.submitApplication(10L, 21L));
-
+                () -> adoptionService.submitApplication(1L, 1L, "Test reason", false, false));
         verify(applicationRepository, never()).save(any());
         verify(dogRepository, never()).save(any());
     }
@@ -181,5 +179,4 @@ class AdoptionServiceTest {
         verify(applicationRepository).save(application);
         verify(dogRepository).save(dog);
     }
-
 }

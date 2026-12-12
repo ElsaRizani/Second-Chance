@@ -16,8 +16,11 @@ export default function ProtectedRoute({ roles, children }) {
     return <Navigate to="/Login" replace />;
   }
 
-  // if user role is not in the allowed roles, redirect to home
+  // if user role is not in the allowed roles, redirect to dashboard (for staff) or home (for citizens)
   if (roles && !roles.includes(user.role)) {
+    if (["ADMIN", "SHELTER_MANAGER", "STAFF"].includes(user.role)) {
+      return <Navigate to="/dashboard" replace />;
+    }
     return <Navigate to="/Home" replace />;
   }
 
@@ -25,7 +28,7 @@ export default function ProtectedRoute({ roles, children }) {
   const isStaff = ["ADMIN", "SHELTER_MANAGER", "STAFF"].includes(user.role);
 
   const isPublicPage =
-    !roles || roles.includes("CITIZEN") || roles.includes("GUEST");
+    !roles || roles.includes("CITIZEN") || roles.includes("GUESTS"); // Ndonjehere GUEST eshte GUESTS, kontrollo
 
   if (isStaff && isPublicPage) {
     return <Navigate to="/dashboard" replace />;

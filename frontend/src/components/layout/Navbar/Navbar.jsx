@@ -14,6 +14,7 @@ export default function Navbar() {
     if (link.hidden) return false;
     if (loading) return !link.protected;
 
+    if (loading) return !link.protected;
     if (!user) return !link.protected;
 
     return true;
@@ -36,10 +37,9 @@ export default function Navbar() {
               <NavLink
                 to={link.path}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm ${
-                    isActive
-                      ? "bg-[#F3ECDF] text-[#6B5738]"
-                      : "text-gray-600 hover:bg-[#F3ECDF]"
+                  `rounded-lg px-3 py-2 text-sm ${isActive
+                    ? "bg-[#F3ECDF] text-[#6B5738]"
+                    : "text-gray-600 hover:bg-[#F3ECDF]"
                   }`
                 }
               >

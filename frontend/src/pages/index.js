@@ -19,3 +19,8 @@ export { default as Veterinary } from "./Staff/Veterinary";
 export { default as Login } from "./Login";
 export { default as Register } from "./Register";
 export { default as DogsPublic } from "./Dogs";
+export { default as DogDetails } from "./DogDetails";
+export { default as Adoption } from "./Citizen/Adoption";
+export { default as MyApplications } from "./Citizen/MyApplications";
+export { default as ApplicationDetails } from "./Citizen/ApplicationDetails";
+export { default as Surrenders } from "./Staff/Surrenders";

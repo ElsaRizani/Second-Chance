@@ -1,36 +1,45 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
-
-const mockShelters = [
-  { id: 1, name: "Strehimorja Prishtinë", municipality: "Prishtinë", manager: "Arben Krasniqi", capacity: 30, dogCount: 27 },
-  { id: 2, name: "Strehimorja Prizren", municipality: "Prizren", manager: "Vlora Hoxha", capacity: 20, dogCount: 8 },
-];
-
-const mockTools = [
-  { id: 1, type: "Kafaz", stock: 5, inShelters: 10 },
-  { id: 2, type: "Qafore", stock: 20, inShelters: 30 },
-];
+import FormModal from "../../components/common/Dialogs/FormModal";
+import { getItems, createItem } from "../../services/api";
 
 export default function Shelters() {
   const [tab, setTab] = useState("SHELTERS");
   const [search, setSearch] = useState("");
+  const [shelters, setShelters] = useState([]);
+  const [tools, setTools] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const fetchData = () => {
+    setLoading(true);
+    Promise.all([getItems("/shelters"), getItems("/tools")])
+      .then(([shelterData, toolData]) => {
+        setShelters(shelterData);
+        setTools(toolData);
+        setLoading(false);
+      })
+      .catch((err) => { console.error(err); setLoading(false); });
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const isShelters = tab === "SHELTERS";
-
-  const source = isShelters ? mockShelters : mockTools;
+  const source = isShelters ? shelters : tools;
 
   const columns = isShelters
     ? [
       { key: "name", label: "Strehimorja", render: (name) => <span className="font-medium text-gray-900">{name}</span> },
       { key: "municipality", label: "Komuna" },
-      { key: "manager", label: "Menaxheri" },
-      { key: "dogCount", label: "Qen", render: (count, row) => `${count} / ${row.capacity}` },
+      { key: "managerName", label: "Menaxheri" },
+      { key: "capacity", label: "Kapaciteti" },
     ]
     : [
       { key: "type", label: "Mjeti", render: (type) => <span className="font-medium text-gray-900">{type}</span> },
       { key: "stock", label: "Në stok" },
-      { key: "inShelters", label: "Në strehimore" },
     ];
 
   const rows = source.filter(item =>
@@ -38,9 +47,27 @@ export default function Shelters() {
   );
 
   const tabs = [
-    { key: "SHELTERS", label: "Strehimoret", count: mockShelters.length },
-    { key: "TOOLS", label: "Mjetet", count: mockTools.length },
+    { key: "SHELTERS", label: "Strehimoret", count: shelters.length },
+    { key: "TOOLS", label: "Mjetet", count: tools.length },
   ];
+
+  const shelterFields = [
+    { key: "name", label: "Emri i Strehëtores" },
+    { key: "municipality", label: "Komuna" },
+    { key: "capacity", label: "Kapaciteti", type: "number" },
+  ];
+
+  const toolFields = [
+    { key: "type", label: "Lloji i Mjetit" },
+    { key: "stock", label: "Sasia në stok", type: "number" },
+  ];
+
+  const handleCreate = (data) => {
+    const endpoint = isShelters ? "/shelters" : "/tools";
+    createItem(endpoint, data)
+      .then(() => { setIsModalOpen(false); fetchData(); })
+      .catch((err) => alert("Gabim: " + err.message));
+  };
 
   return (
     <PageContainer
@@ -52,8 +79,20 @@ export default function Shelters() {
       tabs={tabs}
       activeTab={tab}
       onTabChange={setTab}
+      onAdd={() => setIsModalOpen(true)}
+      addButtonText={isShelters ? "Shto Strehimore" : "Shto Mjet"}
     >
-      <DataTable columns={columns} data={rows} loading={false} error={null} />
+      <DataTable columns={columns} data={rows} loading={loading} error={null} />
+
+      {isModalOpen && (
+        <FormModal
+          title={isShelters ? "Shto Strehimore të Re" : "Shto Mjet të Re"}
+          fields={isShelters ? shelterFields : toolFields}
+          initial={isShelters ? { name: "", municipality: "", capacity: "" } : { type: "", stock: "" }}
+          onSave={handleCreate}
+          onClose={() => setIsModalOpen(false)}
+        />
+      )}
     </PageContainer>
   );
 }

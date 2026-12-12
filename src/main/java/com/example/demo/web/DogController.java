@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestController// i tregon spring boot se kjo klase merret me web requests dhe kthen text ose
+@RestController // i tregon spring boot se kjo klase merret me web requests dhe kthen text ose
                 // JSON files
-@RequestMapping("/dogs")
+@RequestMapping("/api/dogs")
 public class DogController {
 
     private final DogService dogService;
@@ -47,12 +47,11 @@ public class DogController {
                 request.breed(),
                 request.age(),
                 request.health(),
-                request.captureId()
-        );
+                request.captureId());
         return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
     }
 
-    //  Menaxheri regjistron ne strehimoren e tij nje qen te dorezuar
+    // Menaxheri regjistron ne strehimoren e tij nje qen te dorezuar
     @PostMapping("/my-shelter/surrender")
     public ResponseEntity<Long> registerSurrenderedDog(
             @RequestHeader("X-User-Id") Long currentUserId,
@@ -63,8 +62,7 @@ public class DogController {
                 request.breed(),
                 request.age(),
                 request.health(),
-                request.surrenderId()
-        );
+                request.surrenderId());
         return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
     }
 
@@ -76,8 +74,7 @@ public class DogController {
                 request.age(),
                 request.health(),
                 request.shelterId(),
-                request.captureId()
-        );
+                request.captureId());
     }
 
     @PostMapping("/surrender")
@@ -88,8 +85,7 @@ public class DogController {
                 request.age(),
                 request.health(),
                 request.shelterId(),
-                request.surrenderId()
-        );
+                request.surrenderId());
     }
 
     @PostMapping("/{dogId}/photo")
@@ -98,5 +94,19 @@ public class DogController {
             @RequestBody DogPhotoRequest request) {
         dogService.addPhoto(dogId, request.url(), request.isPrimary());
         return "Foto u shtua me sukses per qenin me ID: " + dogId;
+    }
+
+    @PostMapping
+    public ResponseEntity<Long> createDogByAdmin(
+            @RequestHeader("X-User-Id") Long currentUserId,
+            @RequestBody AdminCreateDogRequest request) {
+        Long dogId = dogService.createDogByAdmin(
+                currentUserId,
+                request.name(),
+                request.breed(),
+                request.age(),
+                request.health(),
+                request.shelterId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
     }
 }
