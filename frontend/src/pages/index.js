@@ -3,6 +3,8 @@ export { default as Report } from "./Citizen/Report";
 export { default as MyReports } from "./Citizen/MyReports";
 export { default as Profile } from "./Citizen/Profile";
 export { default as CitizenDonations } from "./Citizen/Donations";
+export { default as DonationSuccess } from "./Citizen/DonationSuccess";
+export { default as DonationCancelled } from "./Citizen/DonationCancelled";
 export { default as Surrender } from "./Citizen/Surrender";
 
 export { default as Dashboard } from "./Staff/Dashboard";

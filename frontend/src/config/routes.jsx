@@ -59,6 +59,21 @@ export const PUBLIC_PAGES = [
     element: <Pages.CitizenDonations />,
     protected: true,
   },
+  // stripe kthen ktu, hidden qe mos me dal ne navbar
+  {
+    path: "/donations/success",
+    name: "Pagesa u krye",
+    element: <Pages.DonationSuccess />,
+    protected: true,
+    hidden: true,
+  },
+  {
+    path: "/donations/cancelled",
+    name: "Pagesa u anulua",
+    element: <Pages.DonationCancelled />,
+    protected: true,
+    hidden: true,
+  },
 ];
 
 export const INTERNAL_PAGES = [
