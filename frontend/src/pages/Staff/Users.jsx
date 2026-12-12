@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
+import UniversalForm from "../../components/common/Dialogs/UniversalForm";
 import { getItems, deleteItem, createItem } from "../../services/api";
 import { filterData, generateUserTabs } from "./Utils";
 import { getUserColumns } from "../../components/common/Tables/TableColumns";
-import FormModal from "../../components/common/Dialogs/FormModal";
 import { useAuth } from "../../useAuth";
 
 export default function Users() {
@@ -20,11 +20,26 @@ export default function Users() {
     setLoading(true);
     getItems("/users")
       .then((data) => {
-        setUsers(data);
+        let parsedData = data;
+        if (typeof data === "string") {
+          try {
+            parsedData = JSON.parse(data);
+          } catch (e) {
+            console.error("Gabim gjatë konvertimit të JSON:", e);
+          }
+        }
+
+        if (Array.isArray(parsedData)) {
+          setUsers(parsedData);
+        } else {
+          setUsers([]);
+        }
+
         setLoading(false);
       })
       .catch((err) => {
-        setError("Nuk mund të merren përdoruesit.");
+        console.error("Gabim te /users:", err);
+        setUsers([]);
         setLoading(false);
       });
   };
@@ -40,12 +55,13 @@ export default function Users() {
         .catch(() => alert("Nuk mund ta fshish përdoruesin."));
     }
   };
+
   const handleCreateStaff = (formData) => {
     const payload = {
       email: formData.email,
       passwordHash: formData.passwordHash,
       fullName: formData.fullName,
-      jobTitle: formData.jobTitle === "Veteriner" ? "VETERINARIAN" : "SHELTER_MANAGER",
+      jobTitle: formData.jobTitle,
       licenseNumber: null,
       clinicId: null
     };
@@ -71,6 +87,7 @@ export default function Users() {
     {
       key: "jobTitle",
       label: "Pozita",
+      type: "select",
       options: [
         { value: "SHELTER_MANAGER", label: "Menaxher Strehimoreje" },
         { value: "VETERINARIAN", label: "Veteriner" }
@@ -84,21 +101,13 @@ export default function Users() {
       subtitle="Menaxho qytetarët dhe stafin."
       searchTerm={search}
       onSearchChange={setSearch}
+      searchPlaceholder="Kërko sipas emrit ose email-it..."
       tabs={tabs}
       activeTab={tab}
       onTabChange={setTab}
+      onAdd={canModify ? () => setIsModalOpen(true) : null}
+      addButtonText="Shto Staf"
     >
-      {canModify && (
-        <div className="mb-4 flex justify-end">
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="bg-[#C8AD7F] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b59b6f] transition-colors"
-          >
-            + Shto Staf
-          </button>
-        </div>
-      )}
-
       <DataTable
         columns={columns}
         data={filteredUsers}
@@ -107,11 +116,10 @@ export default function Users() {
       />
 
       {isModalOpen && (
-        <FormModal
+        <UniversalForm
           title="Shto Staf të Ri"
           fields={staffFields}
-          initial={{ fullName: "", email: "", passwordHash: "", jobTitle: "SHELTER_MANAGER" }}
-          onSave={handleCreateStaff}
+          onSubmit={handleCreateStaff}
           onClose={() => setIsModalOpen(false)}
         />
       )}

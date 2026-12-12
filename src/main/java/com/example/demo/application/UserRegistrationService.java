@@ -226,4 +226,30 @@ public class UserRegistrationService {
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
+
+    @Transactional(readOnly = true)
+    public List<com.example.demo.application.dto.UserResponse> getAllUsersForFrontend(Long requesterUserId) {
+        requireAdmin(requesterUserId);
+
+        return userRepository.findAll().stream().map(user -> {
+            String jobTitle = null;
+            if (user.getStaffProfile() != null && user.getStaffProfile().getJobTitle() != null) {
+                jobTitle = user.getStaffProfile().getJobTitle().toString();
+            }
+
+            return new com.example.demo.application.dto.UserResponse(
+                    user.getId(),
+                    user.getFullName(),
+                    user.getEmail(),
+                    user.getRole().toString(),
+                    jobTitle);
+        }).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public UserEntity getUserById(Long targetUserId, Long requesterUserId) {
+        requireAdmin(requesterUserId);
+        return userRepository.findById(targetUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Përdoruesi nuk u gjet."));
+    }
 }
