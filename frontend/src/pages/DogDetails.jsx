@@ -14,25 +14,15 @@ export default function DogDetails() {
         getItems("/dogs")
             .then((data) => {
                 const foundDog = data.find(d => String(d.id) === String(id));
-
                 if (foundDog) {
                     setDog(foundDog);
                     if (foundDog.photos && foundDog.photos.length > 0) {
                         setMainPhoto(foundDog.photos[0].url);
                     }
-                    setLoading(false);
                 } else {
-                    getItems(`/dogs/${id}`)
-                        .then(res => {
-                            setDog(res);
-                            if (res.photos && res.photos.length > 0) setMainPhoto(res.photos[0].url);
-                            setLoading(false);
-                        })
-                        .catch(() => {
-                            setError("Qeni nuk u gjet në listë.");
-                            setLoading(false);
-                        });
+                    setError("Qeni nuk u gjet në listë.");
                 }
+                setLoading(false);
             })
             .catch((err) => {
                 setError("Nuk mund të merren të dhënat.");
@@ -51,38 +41,18 @@ export default function DogDetails() {
             </button>
 
             <div className="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col">
-
                 <div className="w-full h-64 md:h-80 bg-[#F3ECDF] relative flex items-center justify-center">
                     {mainPhoto ? (
                         <img src={mainPhoto} alt={dog.name} className="w-full h-full object-cover" />
                     ) : (
                         <div className="text-center">
-                            <svg className="mx-auto h-16 w-16 text-[#C8AD7F] mb-2 opacity-50" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5M8 14v.5M16 14v.5M11.25 16.25h1.5L12 17l-.75-.75ZM4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.702 11.702 0 0 0-.493-3.309" />
-                            </svg>
                             <span className="text-[#C8AD7F] font-medium">Fotoja nuk është shtuar ende</span>
                         </div>
                     )}
-
                     <div className="absolute top-4 right-4 bg-white/90 backdrop-blur px-4 py-2 rounded-full shadow-sm text-sm font-bold text-[#6B5738]">
                         {dog.status === 'IN_SHELTER' ? 'Në Strehimore' : 'Në Proces Adoptimi'}
                     </div>
                 </div>
-
-                {dog.photos && dog.photos.length > 1 && (
-                    <div className="flex gap-3 p-4 bg-gray-50 overflow-x-auto">
-                        {dog.photos.map((photo) => (
-                            <img
-                                key={photo.id}
-                                src={photo.url}
-                                alt="Foto e qenit"
-                                onClick={() => setMainPhoto(photo.url)}
-                                className={`h-20 w-28 object-cover rounded-lg cursor-pointer border-2 transition-all ${mainPhoto === photo.url ? "border-[#C8AD7F] opacity-100" : "border-transparent opacity-60 hover:opacity-100"
-                                    }`}
-                            />
-                        ))}
-                    </div>
-                )}
 
                 <div className="p-8 md:p-12">
                     <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4">
@@ -90,11 +60,6 @@ export default function DogDetails() {
                             <h1 className="text-4xl font-extrabold text-[#6B5738]">{dog.name}</h1>
                             <p className="text-lg text-gray-500 mt-2 font-medium">
                                 {dog.breed} · {dog.estimatedAge} vjeç
-                                {dog.applicantsCount > 0 && (
-                                    <span className="ml-3 text-sm text-orange-600 font-bold bg-orange-50 px-2 py-1 rounded-md">
-                                        {dog.applicantsCount} aplikime
-                                    </span>
-                                )}
                             </p>
                         </div>
 

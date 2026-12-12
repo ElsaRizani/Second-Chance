@@ -84,7 +84,7 @@ export default function Surrenders() {
 
     return (
         <PageContainer
-            title="Dorëzimet (Surrenders)"
+            title="Dorëzimet"
             subtitle="Aplikimet e qytetarëve për të dorëzuar qentë."
         >
             <DataTable columns={columns} data={surrenders} loading={loading} error={null} />

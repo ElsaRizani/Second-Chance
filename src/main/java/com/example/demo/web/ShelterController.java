@@ -1,5 +1,6 @@
 package com.example.demo.web;
 
+import com.example.demo.application.dto.ShelterResponse;
 import com.example.demo.application.ShelterService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ public class ShelterController {
     public ShelterController(ShelterService shelterService) {
         this.shelterService = shelterService;
     }
+
     // Strehimorja e menaxherit te kycur
     @GetMapping("/my")
     public ResponseEntity<MyShelterResponse> getMyShelter(
@@ -24,7 +26,7 @@ public class ShelterController {
         long dogCount = shelterService.countDogsInShelter(shelter.getId());
         return ResponseEntity.ok(MyShelterResponse.fromEntity(shelter, dogCount));
     }
-    
+
     @PostMapping
     public ResponseEntity<String> createShelter(
             @RequestHeader("X-User-Id") Long currentUserId,
@@ -34,8 +36,7 @@ public class ShelterController {
                 request.name(),
                 request.municipality(),
                 request.capacity(),
-                request.managerId()
-        );
+                request.managerId());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body("Shelter-i u krijua me sukses.");
     }
@@ -51,8 +52,7 @@ public class ShelterController {
                 request.name(),
                 request.municipality(),
                 request.capacity(),
-                request.managerId()
-        );
+                request.managerId());
         return ResponseEntity.ok("Shelter-i u përditësua me sukses.");
     }
 
@@ -67,10 +67,7 @@ public class ShelterController {
     @GetMapping
     public ResponseEntity<List<ShelterResponse>> getAllShelters(
             @RequestHeader("X-User-Id") Long currentUserId) {
-        List<ShelterResponse> responses = shelterService.getAllShelters(currentUserId)
-                .stream()
-                .map(ShelterResponse::fromEntity)
-                .toList();
+        List<ShelterResponse> responses = shelterService.getAllSheltersForFrontend();
         return ResponseEntity.ok(responses);
     }
 
@@ -78,9 +75,22 @@ public class ShelterController {
     public ResponseEntity<ShelterResponse> getShelterById(
             @RequestHeader("X-User-Id") Long currentUserId,
             @PathVariable Long id) {
-        ShelterResponse response = ShelterResponse.fromEntity(
-                shelterService.getShelterById(id, currentUserId)
-        );
+
+        var shelter = shelterService.getShelterById(id, currentUserId);
+
+        String managerName = "Pa menaxher";
+        if (shelter.getManager() != null && shelter.getManager().getUser() != null) {
+            managerName = shelter.getManager().getUser().getFullName();
+        }
+
+        ShelterResponse response = new ShelterResponse(
+                shelter.getId(),
+                shelter.getName(),
+                shelter.getMunicipality(),
+                shelter.getCapacity(),
+                managerName,
+                shelterService.countDogsInShelter(shelter.getId()));
+
         return ResponseEntity.ok(response);
     }
 }
