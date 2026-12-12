@@ -11,6 +11,7 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   const visiblePages = PUBLIC_PAGES.filter((link) => {
+    if (link.hidden) return false;
     if (loading) return !link.protected;
 
     if (!user) return !link.protected;
