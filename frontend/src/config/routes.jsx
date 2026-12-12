@@ -4,7 +4,26 @@ import * as Pages from "../pages";
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
 export const PUBLIC_PAGES = [
-  { path: "/Home", name: "Ballina", element: <Pages.Home />, protected: false },
+  {
+    path: "/aplikimet-e-mia/:id",
+    element: <Pages.ApplicationDetails />,
+    protected: true
+  },
+  {
+    path: "/qente/:id",
+    element: <Pages.DogDetails />
+  },
+  {
+    path: "/Adoption",
+    element: <Pages.Adoption />,
+    protected: true
+  },
+  {
+    path: "/Home",
+    name: "Ballina",
+    element: <Pages.Home />,
+    protected: false
+  },
   {
     path: "/kerko-qen",
     name: "Qentë",
@@ -24,8 +43,13 @@ export const PUBLIC_PAGES = [
     protected: true,
   },
   {
+    path: "/aplikimet-e-mia",
+    name: "Aplikimet e Mia",
+    element: <Pages.MyApplications />,
+    protected: true
+  },
+  {
     path: "/profili",
-    name: "Profili im",
     element: <Pages.Profile />,
     protected: true,
   },
@@ -69,17 +93,24 @@ export const INTERNAL_PAGES = [
     roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
   },
   {
-    path: "/financat",
-    name: "Financat",
-    element: <Pages.Finance />,
-    roles: ["ADMIN"],
-  },
-  {
     path: "/adoptimet",
     name: "Adoptimet",
     element: <Pages.Adoptions />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
+  {
+    path: "/dorezimet",
+    name: "Dorëzimet",
+    element: <Pages.Surrenders />,
+    roles: ["ADMIN", "SHELTER_MANAGER"]
+  },
+  {
+    path: "/financat",
+    name: "Financat",
+    element: <Pages.Finance />,
+    roles: ["ADMIN"],
+  },
+
   {
     path: "/veterinari",
     name: "Veterinari",

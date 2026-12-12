@@ -7,6 +7,8 @@ export default function PageContainer({
     tabs,
     activeTab,
     onTabChange,
+    onAdd,
+    addButtonText,
     children
 }) {
     return (
@@ -28,6 +30,14 @@ export default function PageContainer({
                     />
                 )}
             </div>
+            {onAdd && (
+                <button
+                    onClick={onAdd}
+                    className="whitespace-nowrap bg-[#C8AD7F] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b59b6f] transition-colors"
+                >
+                    + {addButtonText || " + Shto"}
+                </button>
+            )}
 
             {tabs && (
                 <div className="flex flex-wrap gap-2 mb-6">
@@ -36,8 +46,8 @@ export default function PageContainer({
                             key={tab.key}
                             onClick={() => onTabChange(tab.key)}
                             className={`rounded-full px-4 py-2 text-sm font-medium transition ${activeTab === tab.key
-                                    ? "bg-[#C8AD7F] text-[#4A3C27]"
-                                    : "bg-white text-gray-600 shadow-sm hover:bg-[#F3ECDF]"
+                                ? "bg-[#C8AD7F] text-[#4A3C27]"
+                                : "bg-white text-gray-600 shadow-sm hover:bg-[#F3ECDF]"
                                 }`}
                         >
                             {tab.label}
@@ -47,7 +57,6 @@ export default function PageContainer({
                 </div>
             )}
 
-            {/* Trupi i faqes */}
             <div>
                 {children}
             </div>
