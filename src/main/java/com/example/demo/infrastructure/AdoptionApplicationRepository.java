@@ -8,13 +8,18 @@ import com.example.demo.domain.ApplicationStatusEnum;
 import java.util.List;
 
 @Repository
-//the @ declares an -Annotation/or it acts as a sticky note and combined with the Repository it tells us that its a tool to command the database
+// the @ declares an -Annotation/or it acts as a sticky note and combined with
+// the Repository it tells us that its a tool to command the database
 
-//JpaRepository means it inherits all the database powers.
-//Long is the long numer of the ID and manages the AdoptionApplicationEntity table
+// JpaRepository means it inherits all the database powers.
+// Long is the long numer of the ID and manages the AdoptionApplicationEntity
+// table
 //
 public interface AdoptionApplicationRepository extends JpaRepository<AdoptionApplicationEntity, Long> {
     boolean existsByDogIdAndCitizenIdAndStatus(Long dogId, Long citizenId, ApplicationStatusEnum status);
+
+    boolean existsByDogId(Long dogId);
+
     List<AdoptionApplicationEntity> findByDog_IdAndStatusAndIdNot(
             Long dogId,
             ApplicationStatusEnum status,
