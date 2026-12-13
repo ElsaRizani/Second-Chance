@@ -10,7 +10,7 @@ import { getItems } from "../../services/api";
 export default function Shelters() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
-  const isManager = user?.role === "SHELTER_MANAGER" || user?.jobTitle === "SHELTER_MANAGER";
+  const isManager = user?.jobTitle === "SHELTER_MANAGER" || user?.role === "SHELTER_MANAGER";
 
   const [search, setSearch] = useState("");
   const [shelters, setShelters] = useState([]);

@@ -13,12 +13,12 @@ import {
   ClipboardDocumentCheckIcon,
   ArrowDownOnSquareIcon,
 } from "@heroicons/react/24/outline";
+
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
 export const PUBLIC_PAGES = [
   { path: "/qente/:id", element: <DogDetailsPublic /> },
   { path: "/aplikimet-e-mia/:id", element: <Pages.ApplicationDetails />, protected: true },
-  { path: "/qente/:id", element: <Pages.DogDetails /> },
   { path: "/Adoption", element: <Pages.Adoption />, protected: true },
   { path: "/Home", name: "Ballina", element: <Pages.Home />, protected: false },
   { path: "/kerko-qen", name: "Qentë", element: <Pages.DogsPublic />, protected: false, },
@@ -58,27 +58,28 @@ export const PUBLIC_PAGES = [
     hidden: true,
   },
 ];
+
 export const INTERNAL_PAGES = [
   {
     path: "/dashboard",
     name: "Dashboard",
     icon: Squares2X2Icon,
     element: <Pages.Dashboard />,
-    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"],
   },
   {
     path: "/perdoruesit",
     name: "Përdoruesit",
     icon: UsersIcon,
     element: <Pages.Users />,
-    roles: ["ADMIN", "SHELTER_MANAGER"],
+    roles: ["ADMIN"],
   },
   {
     path: "/qente",
     name: "Qentë",
     icon: HeartIcon,
     element: <Pages.Dogs />,
-    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"],
   },
   {
     path: "/strehimoret",
@@ -92,7 +93,7 @@ export const INTERNAL_PAGES = [
     name: "Raportimet",
     icon: MapPinIcon,
     element: <Pages.Reports />,
-    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"],
   },
   {
     path: "/adoptimet",
@@ -113,13 +114,13 @@ export const INTERNAL_PAGES = [
     name: "Financat",
     icon: CurrencyEuroIcon,
     element: <Pages.Finance />,
-    roles: ["ADMIN"],
+    roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
     path: "/veterinari",
     name: "Veterinari",
     icon: ClipboardDocumentListIcon,
     element: <Pages.Veterinary />,
-    roles: ["ADMIN", "STAFF"],
+    roles: ["ADMIN", "SHELTER_MANAGER", "VETERINARIAN"],
   },
 ];

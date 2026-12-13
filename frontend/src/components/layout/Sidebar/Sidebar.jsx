@@ -12,13 +12,30 @@ const Sidebar = () => {
 
   if (!user || !INTERNAL_ROLES.includes(user.role)) return null;
 
-  const allowedPages = INTERNAL_PAGES.filter(
-    (page) => page.roles && page.roles.includes(user.role) && page.name,
-  );
+  const isManager = user.jobTitle === "SHELTER_MANAGER";
+
+  const allowedPages = INTERNAL_PAGES.filter((page) => {
+    if (!page.roles || !page.name) return false;
+
+    if (isManager) {
+      const managerPages = [
+        "/dashboard",
+        "/qente",
+        "/raportimet",
+        "/adoptimet",
+        "/dorezimet",
+        "/strehimoret",
+        "/financat",
+        "/veterinari"
+      ];
+      return managerPages.includes(page.path);
+    }
+
+    return page.roles.includes(user.role);
+  });
 
   async function handleSignOut() {
     setLogoutError("");
-
     try {
       await signOut();
       clearStoredUser();

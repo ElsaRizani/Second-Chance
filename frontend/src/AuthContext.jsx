@@ -12,7 +12,16 @@ export function AuthProvider({ children }) {
 
         getCurrentUser()
             .then((currentUser) => {
-                if (active) setUser(currentUser);
+                if (active) {
+                    const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+
+                    const safeUser = {
+                        ...currentUser,
+                        jobTitle: currentUser.jobTitle || savedUser.jobTitle
+                    };
+
+                    setUser(safeUser);
+                }
             })
             .catch((loadError) => {
                 if (active) setError(loadError);

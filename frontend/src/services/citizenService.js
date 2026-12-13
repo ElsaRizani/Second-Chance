@@ -17,7 +17,7 @@ export async function registerCitizen(form) {
   try {
     await refreshCsrfToken();
 
-    const response = await api.post("/api/citizens/register", {
+    const response = await api.post("/citizens/register", {
       email: form.email.trim(),
       password: form.password,
       fullName: form.name.trim(),
