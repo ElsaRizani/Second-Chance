@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import ConfirmDialog from "../../../components/common/Dialogs/ConfirmDialog";
 import {
   cancelDonation,
   cancelInKindDonation,
   changeSponsorship,
   getMyDonations,
+  getMyInvoices,
   getMyInKindDonations,
   getMySponsorships,
 } from "../../../services/donationService";
@@ -40,7 +42,7 @@ function Row({ main, sub, status, children }) {
 }
 
 export default function MyDonations() {
-  const [data, setData] = useState({ donations: [], sponsorships: [], inKind: [] });
+  const [data, setData] = useState({ donations: [], sponsorships: [], inKind: [], invoices: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,9 +50,9 @@ export default function MyDonations() {
 
   const load = useCallback(
     () =>
-      Promise.all([getMyDonations(), getMySponsorships(), getMyInKindDonations()])
-        .then(([donations, sponsorships, inKind]) => {
-          setData({ donations, sponsorships, inKind });
+      Promise.all([getMyDonations(), getMySponsorships(), getMyInKindDonations(), getMyInvoices()])
+        .then(([donations, sponsorships, inKind, invoices]) => {
+          setData({ donations, sponsorships, inKind, invoices });
           setError("");
         })
         .catch((err) => setError(err.message))
@@ -81,7 +83,7 @@ export default function MyDonations() {
 
   if (loading) return <p className="py-10 text-center text-gray-500">Duke u ngarkuar...</p>;
 
-  const { donations, sponsorships, inKind } = data;
+  const { donations, sponsorships, inKind, invoices } = data;
 
   return (
     <div className="space-y-6">
@@ -129,6 +131,19 @@ export default function MyDonations() {
                 Anulo
               </SmallButton>
             )}
+          </Row>
+        ))}
+      </Section>
+
+      <Section title="Faturat e mia" empty="S'ke ende asnjë pagesë të kryer." items={invoices}>
+        {invoices.map((i) => (
+          <Row key={i.paymentId} main={`${i.description} · ${euro(i.amount)}`} sub={`Nr. ${i.number} · ${formatDate(i.paymentDate)}`} status="SUCCESSFUL">
+            <Link
+              to={`/faturat/${i.paymentId}`}
+              className="rounded-lg border border-[#DCC6A0] px-3 py-1 text-sm text-[#6B5738] hover:bg-[#F5EFE6]"
+            >
+              Fatura
+            </Link>
           </Row>
         ))}
       </Section>

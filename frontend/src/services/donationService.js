@@ -49,7 +49,10 @@ export const getMyInKindDonations = () =>
 export const cancelInKindDonation = (id) =>
   send("patch", `/in-kind-donations/${id}/cancel`, undefined, "Donacioni nuk mund të anulohej.");
 
-export const getDogs = () => send("get", "/dogs", undefined, "Qentë nuk u ngarkuan.");
+// faturat (vetem pagesat e kryera te qytetarit)
+export const getMyInvoices = () => send("get", "/payments/my", undefined, "Faturat nuk u ngarkuan.");
+
+export const getDogs =() => send("get", "/dogs", undefined, "Qentë nuk u ngarkuan.");
 
 // per stafin/adminin
 export const getAllDonations = () => send("get", "/donations", undefined, "Donacionet nuk u ngarkuan.");
