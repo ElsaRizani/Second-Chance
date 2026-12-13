@@ -12,6 +12,7 @@ import {
   MapPinIcon,
   ClipboardDocumentCheckIcon,
   ArrowDownOnSquareIcon,
+  MegaphoneIcon,
 } from "@heroicons/react/24/outline";
 
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
@@ -123,6 +124,13 @@ export const INTERNAL_PAGES = [
     icon: CurrencyEuroIcon,
     element: <Pages.Finance />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/njoftimet",
+    name: "Njoftimet",
+    icon: MegaphoneIcon,
+    element: <Pages.Announcements />,
+    roles: ["ADMIN"],
   },
   {
     path: "/veterinari",
