@@ -25,6 +25,7 @@ export const PUBLIC_PAGES = [
   { path: "/Raporto", name: "Raporto", element: <Pages.Report />, protected: false, },
   { path: "/raportimet-e-mia", name: "Raportimet e mia", element: <Pages.MyReports />, protected: true, },
   { path: "/aplikimet-e-mia", name: "Aplikimet e Mia", element: <Pages.MyApplications />, protected: true },
+  { path: "/dorezo-qenin", name: "Dorëzo Qen", element: <Pages.Surrender />, protected: true },
   { path: "/profili", element: <Pages.Profile />, protected: true, },
   { path: "/donacionet-publike", name: "Donacionet", element: <Pages.CitizenDonations />, protected: true, },
 

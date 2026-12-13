@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
 import { getAllReports } from "../../services/strayReportService";
+import { useAuth } from "../../useAuth";
+import { createCaptureRecord } from "../../services/captureService";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -15,6 +17,7 @@ export default function Reports() {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { user } = useAuth();
 
   useEffect(() => {
     getAllReports()
@@ -24,22 +27,69 @@ export default function Reports() {
   }, []);
 
   const columns = [
-    { key: "id", label: "#", render: (id) => <span className="text-gray-400">#{id}</span> },
-    { key: "location", label: "Vendndodhja", render: (loc) => <span className="font-medium text-gray-900">{loc}</span> },
-    { key: "description", label: "Përshkrimi" },
-    { key: "color", label: "Ngjyra" },
-    { key: "captureDate", label: "Data", render: (date) => formatDate(date) },
+    {
+      key: "id",
+      label: "#",
+      render: (id) => <span className="text-gray-400">#{id}</span>
+    },
+    {
+      key: "location",
+      label: "Vendndodhja",
+      render: (loc) => <span className="font-medium text-gray-900">{loc}</span>
+    },
+    {
+      key: "description",
+      label: "Përshkrimi"
+    },
+    {
+      key: "color",
+      label: "Ngjyra"
+    },
+    {
+      key: "captureDate",
+      label: "Data",
+      render: (date) => formatDate(date)
+    },
     {
       key: "status",
       label: "Statusi",
-      render: (status) => (
-        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${status === "OPEN" || !status ? "bg-yellow-100 text-yellow-800" :
-            status === "CAPTURED" ? "bg-green-100 text-green-800" : "bg-gray-100"
-          }`}>
-          {status || "OPEN"}
-        </span>
-      )
+      render: (status) => {
+        const currentStatus = status || "OPEN";
+        return (
+          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${currentStatus === "OPEN" ? "bg-yellow-100 text-yellow-800" :
+              currentStatus === "CAPTURED" ? "bg-green-100 text-green-800" : "bg-gray-100"
+            }`}>
+            {currentStatus}
+          </span>
+        );
+      }
     },
+    {
+      key: "actions",
+      label: "Veprime",
+      render: (_, row) => {
+        if (row.status === "CAPTURED") {
+          return <span className="text-green-600 text-xs font-semibold">E kapur</span>;
+        }
+
+        return (
+          <button
+            onClick={async () => {
+              try {
+                await createCaptureRecord(user.id, row.id, new Date().toISOString().split('T')[0]);
+                alert("Ekipi u dërgua! Raportimi kaloi te 'Qentë e Kapur'.");
+                window.location.reload();
+              } catch (err) {
+                alert("Gabim: " + err.message);
+              }
+            }}
+            className="bg-[#C8AD7F] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-[#b59b6f] transition whitespace-nowrap"
+          >
+            Dërgo ekipin
+          </button>
+        );
+      }
+    }
   ];
 
   const filteredRows = reports.filter((r) => {

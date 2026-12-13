@@ -7,6 +7,7 @@ import { useAuth } from "../../useAuth";
 import { getDogColumns } from "../../components/common/Tables/TableColumns";
 import { getCaptureRecords } from "../../services/captureService";
 import { getMyShelterDogs, registerCapturedDog } from "../../services/dogService";
+import { getMyShelter } from "../../services/shelterService";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -64,17 +65,30 @@ export default function Dogs() {
         ? getMyShelterDogs(user.id).catch(() => [])
         : Promise.resolve([]);
 
+    const myShelterRequest =
+      isManager && user?.id
+        ? getMyShelter(user.id).catch(() => null)
+        : Promise.resolve(null);
+
     Promise.all([
       getItems("/dogs"),
       getItems("/shelters").catch(() => []),
       capturesRequest,
       myShelterDogsRequest,
+      myShelterRequest,
     ])
-      .then(([dogsData, sheltersData, capturesData, myShelterDogs]) => {
+      .then(([dogsData, sheltersData, capturesData, myShelterDogs, myShelter]) => {
         const sheltersArr = Array.isArray(sheltersData) ? sheltersData : [];
         const shelterById = new Map(sheltersArr.map((s) => [Number(s.id), s.name]));
 
-        const normalizedDogs = (Array.isArray(dogsData) ? dogsData : []).map((d) => ({
+        let filteredDogsData = Array.isArray(dogsData) ? dogsData : [];
+        if (isManager && myShelter) {
+          filteredDogsData = filteredDogsData.filter(
+            (d) => Number(d.shelterId) === Number(myShelter.id)
+          );
+        }
+
+        const normalizedDogs = filteredDogsData.map((d) => ({
           ...d,
           shelterName:
             d.shelterName ||
@@ -183,10 +197,12 @@ export default function Dogs() {
       key: "captureId",
       label: "Zgjidh Kapjen",
       type: "select",
-      options: captures.map((c) => ({
-        value: c.id,
-        label: `Kapja #${c.id} - ${c.strayReport?.location || c.strayReportLocation || c.location || "Pa lokacion"}`,
-      })),
+      options: captures
+        .filter(c => !registeredCaptureIds.has(c.id))
+        .map((c) => ({
+          value: c.id,
+          label: `Kapja #${c.id} - ${c.strayReport?.location || c.strayReportLocation || c.location || "Pa lokacion"}`,
+        })),
     },
   ];
 
@@ -266,7 +282,7 @@ export default function Dogs() {
       tabs={tabs}
       activeTab={tab}
       onTabChange={setTab}
-      onAdd={tab === "ALL_DOGS" ? () => setIsModalOpen(true) : null}
+      onAdd={tab === "ALL_DOGS" && isAdmin ? () => setIsModalOpen(true) : null}
       addButtonText="Shto Qen"
     >
       {tab === "ALL_DOGS" && (

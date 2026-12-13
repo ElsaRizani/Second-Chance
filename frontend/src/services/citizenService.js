@@ -33,7 +33,7 @@ export async function registerCitizen(form) {
 
 export async function getMyProfile(userId) {
   try {
-    const response = await api.get("/api/citizens/me", {
+    const response = await api.get("/citizens/me", {
       headers: { "X-User-Id": userId },
     });
     return response.data;
@@ -45,7 +45,7 @@ export async function getMyProfile(userId) {
 export async function updateMyProfile(userId, profileId, form) {
   try {
     const response = await api.put(
-      `/api/citizens/${profileId}`,
+      `/citizens/${profileId}`,
       {
         fullName: form.fullName.trim(),
         address: form.address.trim(),

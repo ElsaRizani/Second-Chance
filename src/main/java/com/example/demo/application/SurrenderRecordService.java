@@ -21,22 +21,23 @@ import java.util.List;
 @Service
 public class SurrenderRecordService {
 
-    //  Dorezimi bashke me qenin qe u regjistrua prej tij (dog = null kur eshte ende ne pritje)
+    // Dorezimi bashke me qenin qe u regjistrua prej tij (dog = null kur eshte ende
+    // ne pritje)
     public record SurrenderWithStatus(SurrenderRecordEntity record, DogEntity dog, String shelterName) {
     }
 
     private final SurrenderRecordRepository surrenderRecordRepository;
     private final CitizenProfileRepository citizenProfileRepository;
     private final UserRepository userRepository;
-    private final DogRepository dogRepository;       
-    private final ShelterRepository shelterRepository; 
+    private final DogRepository dogRepository;
+    private final ShelterRepository shelterRepository;
 
     public SurrenderRecordService(
             SurrenderRecordRepository surrenderRecordRepository,
             CitizenProfileRepository citizenProfileRepository,
             UserRepository userRepository,
-            DogRepository dogRepository,          
-            ShelterRepository shelterRepository) { 
+            DogRepository dogRepository,
+            ShelterRepository shelterRepository) {
         this.surrenderRecordRepository = surrenderRecordRepository;
         this.citizenProfileRepository = citizenProfileRepository;
         this.userRepository = userRepository;
@@ -80,7 +81,8 @@ public class SurrenderRecordService {
         surrenderRecordRepository.save(entity);
     }
 
-    // workflow 2: Perditesimi i te dhenave te dorezimit (pronari CITIZEN ose ADMIN / STAFF)
+    // workflow 2: Perditesimi i te dhenave te dorezimit (pronari CITIZEN ose ADMIN
+    // / STAFF)
     @Transactional
     public void updateSurrenderRecord(
             Long recordId,
@@ -125,7 +127,8 @@ public class SurrenderRecordService {
         surrenderRecordRepository.save(entity);
     }
 
-    // workflow 3: Fshirja e regjistrimit te dorezimit (pronari CITIZEN ose ADMIN / STAFF)
+    // workflow 3: Fshirja e regjistrimit te dorezimit (pronari CITIZEN ose ADMIN /
+    // STAFF)
     @Transactional
     public void deleteSurrenderRecord(Long recordId, Long currentUserId) {
         UserEntity currentUser = getAuthorizedUser(currentUserId);
@@ -145,7 +148,8 @@ public class SurrenderRecordService {
         surrenderRecordRepository.delete(entity);
     }
 
-    // Leximi i regjistrimeve: ADMIN dhe STAFF shohin te gjitha; CITIZEN sheh vetem te vetat
+    // Leximi i regjistrimeve: ADMIN dhe STAFF shohin te gjitha; CITIZEN sheh vetem
+    // te vetat
     @Transactional(readOnly = true)
     public List<SurrenderRecordEntity> getAllSurrenderRecords(Long currentUserId) {
         UserEntity currentUser = getAuthorizedUser(currentUserId);
@@ -158,7 +162,8 @@ public class SurrenderRecordService {
         return surrenderRecordRepository.findByCitizen_Id(citizen.getId());
     }
 
-    // Leximi i regjistrimeve te qytetarit aktual (ose te gjitha nese eshte ADMIN / STAFF)
+    // Leximi i regjistrimeve te qytetarit aktual (ose te gjitha nese eshte ADMIN /
+    // STAFF)
     @Transactional(readOnly = true)
     public List<SurrenderRecordEntity> getSurrenderRecordsByCurrentUser(Long currentUserId) {
         UserEntity currentUser = getAuthorizedUser(currentUserId);
@@ -171,7 +176,8 @@ public class SurrenderRecordService {
         return surrenderRecordRepository.findByCitizen_Id(citizen.getId());
     }
 
-    // Dorezimet e qytetarit te kycur, bashke me statusin (ne pritje / pranuar ne strehimore)
+    // Dorezimet e qytetarit te kycur, bashke me statusin (ne pritje / pranuar ne
+    // strehimore)
     @Transactional(readOnly = true)
     public List<SurrenderWithStatus> getMySurrendersWithStatus(Long currentUserId) {
         UserEntity currentUser = getAuthorizedUser(currentUserId);
@@ -216,4 +222,28 @@ public class SurrenderRecordService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Përdoruesi me id " + currentUserId + " nuk ka profil qytetari."));
     }
+
+    @Transactional(readOnly = true)
+    public List<SurrenderWithStatus> getAllSurrendersWithStatus(Long currentUserId) {
+        UserEntity currentUser = getAuthorizedUser(currentUserId);
+        if (!isAdminOrStaff(currentUser)) {
+            throw new SecurityException("Vetëm ADMIN ose STAFF mund të shohin të gjitha dorëzimet.");
+        }
+
+        return surrenderRecordRepository.findAll()
+                .stream()
+                .map(record -> {
+                    DogEntity dog = dogRepository.findBySurrenderRecord_Id(record.getId())
+                            .orElse(null);
+                    String shelterName = null;
+                    if (dog != null && dog.getShelterId() != null) {
+                        shelterName = shelterRepository.findById(dog.getShelterId())
+                                .map(ShelterEntity::getName)
+                                .orElse(null);
+                    }
+                    return new SurrenderWithStatus(record, dog, shelterName);
+                })
+                .toList();
+    }
+
 }

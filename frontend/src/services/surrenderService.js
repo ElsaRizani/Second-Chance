@@ -2,14 +2,14 @@ import api from "./api";
 
 function toError(err, fallback) {
   if (!err.response) {
-    return new Error("Nuk u lidh me serverin. A është i ndezur backend-i?");
+    return new Error("Nuk mund te lidhemi me sherbimin tani. Provo perseri me vone.");
   }
   return new Error(err.response.data?.error || err.response.data?.message || fallback);
 }
 
 export async function getSurrenderRecords(userId) {
   try {
-    const response = await api.get("/api/surrender-records", {
+    const response = await api.get("/surrender-records", {
       headers: { "X-User-Id": userId },
     });
     return response.data; // [{ id, citizenId, userId, name, lastName, reason, surrenderDate }]
@@ -20,7 +20,7 @@ export async function getSurrenderRecords(userId) {
 
 export async function getMySurrenders(userId) {
   try {
-    const response = await api.get("/api/surrender-records/my/status", {
+    const response = await api.get("/surrender-records/my/status", {
       headers: { "X-User-Id": userId },
     });
     return response.data; // [{ id, reason, surrenderDate, accepted, dogName, shelterName }]
@@ -32,7 +32,7 @@ export async function getMySurrenders(userId) {
 export async function createSurrender(userId, form) {
   try {
     const response = await api.post(
-      "/api/surrender-records",
+      "/surrender-records",
       {
         name: form.name.trim(),
         lastName: form.lastName.trim(),

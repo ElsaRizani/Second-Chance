@@ -1,3 +1,5 @@
+package com.example.demo.application.dto;
+
 public record StrayReportResponse(
         Long id,
         String location,

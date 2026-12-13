@@ -8,6 +8,7 @@ export default function Surrenders() {
     const { user } = useAuth();
     const [surrenders, setSurrenders] = useState([]);
     const [shelters, setShelters] = useState([]);
+    const [registeredSurrenderIds, setRegisteredSurrenderIds] = useState(new Set());
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedSurrender, setSelectedSurrender] = useState(null);
@@ -16,11 +17,19 @@ export default function Surrenders() {
         setLoading(true);
         Promise.all([
             getItems("/surrender-records"),
-            getItems("/shelters")
+            getItems("/shelters"),
+            getItems("/dogs").catch(() => [])
         ])
-            .then(([surrendersData, sheltersData]) => {
-                setSurrenders(surrendersData);
-                setShelters(sheltersData);
+            .then(([surrendersData, sheltersData, dogsData]) => {
+                setSurrenders(Array.isArray(surrendersData) ? surrendersData : []);
+                setShelters(Array.isArray(sheltersData) ? sheltersData : []);
+
+                const regIds = new Set(
+                    (Array.isArray(dogsData) ? dogsData : [])
+                        .map((d) => d.surrenderRecordId)
+                        .filter(Boolean)
+                );
+                setRegisteredSurrenderIds(regIds);
                 setLoading(false);
             })
             .catch((err) => {
@@ -31,7 +40,7 @@ export default function Surrenders() {
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [user]);
 
     const handleRegisterDog = (surrender) => {
         setSelectedSurrender(surrender);
@@ -60,7 +69,15 @@ export default function Surrenders() {
                 setIsModalOpen(false);
                 fetchData();
             })
-            .catch((err) => alert("Gabim: " + err.message));
+            .catch((err) => {
+                if (err.response?.status === 409 || err.message.includes("409")) {
+                    alert("Ky dorëzim është regjistruar ma herët në një strehimore.");
+                    setIsModalOpen(false);
+                    fetchData();
+                } else {
+                    alert("Gabim: " + err.message);
+                }
+            });
     };
 
     const columns = [
@@ -71,14 +88,24 @@ export default function Surrenders() {
         {
             key: "actions",
             label: "Veprime",
-            render: (_, row) => (
-                <button
-                    onClick={() => handleRegisterDog(row)}
-                    className="text-[#6B5738] font-medium hover:underline"
-                >
-                    Regjistro Qenin →
-                </button>
-            )
+            render: (_, row) => {
+                if (registeredSurrenderIds.has(row.id)) {
+                    return (
+                        <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                            Në strehimore
+                        </span>
+                    );
+                }
+
+                return (
+                    <button
+                        onClick={() => handleRegisterDog(row)}
+                        className="text-[#6B5738] font-medium hover:underline whitespace-nowrap"
+                    >
+                        Regjistro Qenin →
+                    </button>
+                );
+            }
         },
     ];
 
