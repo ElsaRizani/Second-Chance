@@ -16,18 +16,20 @@ public class DogService {
     private final CaptureRecordRepository captureRecordRepository;
     private final SurrenderRecordRepository surrenderRecordRepository;
     private final ShelterService shelterService;
-
+    private final AdoptionApplicationRepository adoptionApplicationRepository;
     private final UserRepository userRepository;
     private final ShelterRepository shelterRepository;
 
     public DogService(DogRepository dogRepository, DogPhotoRepository dogPhotoRepository,
             CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository,
-            ShelterService shelterService, UserRepository userRepository, ShelterRepository shelterRepository) {
+            ShelterService shelterService, AdoptionApplicationRepository adoptionApplicationRepository,
+            UserRepository userRepository, ShelterRepository shelterRepository) {
         this.dogRepository = dogRepository;
         this.dogPhotoRepository = dogPhotoRepository;
         this.captureRecordRepository = captureRecordRepository;
         this.surrenderRecordRepository = surrenderRecordRepository;
         this.shelterService = shelterService;
+        this.adoptionApplicationRepository = adoptionApplicationRepository;
         this.userRepository = userRepository;
         this.shelterRepository = shelterRepository;
     }
@@ -201,5 +203,18 @@ public class DogService {
         entity.setShelterId(dog.getShelterId());
 
         return dogRepository.save(entity).getId();
+    }
+
+    @Transactional
+    public void deleteDog(Long id) {
+        DogEntity dog = dogRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Qeni me ID " + id + " nuk u gjet."));
+
+        if (adoptionApplicationRepository.existsByDogId(id)) {
+            throw new IllegalStateException("Ky qen ka aplikime për adoptim dhe nuk mund të fshihet.");
+        }
+
+        dogPhotoRepository.deleteAll(dogPhotoRepository.findByDogId(id));
+        dogRepository.delete(dog);
     }
 }

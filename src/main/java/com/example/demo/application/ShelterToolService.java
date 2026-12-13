@@ -1,5 +1,6 @@
 package com.example.demo.application;
 
+import com.example.demo.domain.RoleEnum;
 import com.example.demo.domain.Tools;
 import com.example.demo.infrastructure.ShelterEntity;
 import com.example.demo.infrastructure.ShelterRepository;
@@ -8,6 +9,8 @@ import com.example.demo.infrastructure.ShelterToolsRepository;
 import com.example.demo.infrastructure.StaffEntity;
 import com.example.demo.infrastructure.ToolsEntity;
 import com.example.demo.infrastructure.ToolsRepository;
+import com.example.demo.infrastructure.UserEntity;
+import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,36 +22,45 @@ public class ShelterToolService {
     private final ShelterRepository shelterRepository;
     private final ToolsRepository toolsRepository;
     private final ShelterToolsRepository shelterToolsRepository;
-    private final ShelterService shelterService; 
+    private final ShelterService shelterService;
+    private final UserRepository userRepository;
 
     public ShelterToolService(
             ShelterRepository shelterRepository,
             ToolsRepository toolsRepository,
             ShelterToolsRepository shelterToolsRepository,
-            ShelterService shelterService) { 
+            ShelterService shelterService,
+            UserRepository userRepository) {
         this.shelterRepository = shelterRepository;
         this.toolsRepository = toolsRepository;
         this.shelterToolsRepository = shelterToolsRepository;
-        this.shelterService = shelterService; 
+        this.shelterService = shelterService;
+        this.userRepository = userRepository;
     }
 
-    // workflow 1: Shtimi/alokimi i nje mjeti ne strehimore
     @Transactional
     public void addToolToShelter(
             Long shelterId,
             Long toolId,
             int requestedQuantity,
-            Long currentManagerId) {
+            Long currentUserId) {
 
         ShelterEntity shelterEntity = shelterRepository.findById(shelterId)
                 .orElseThrow(() -> new IllegalArgumentException("Strehimorja me id " + shelterId + " nuk u gjet."));
 
-        StaffEntity assignedManager = shelterEntity.getManager();
-        Long assignedManagerId = (assignedManager != null) ? assignedManager.getId() : null;
+        UserEntity currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Përdoruesi me id " + currentUserId + " nuk u gjet."));
 
-        if (assignedManagerId == null || !assignedManagerId.equals(currentManagerId)) {
-            throw new SecurityException(
-                    "Menaxheri me id " + currentManagerId + " nuk është i caktuar për këtë strehimore.");
+        boolean isAdmin = currentUser.getRole() == RoleEnum.ADMIN;
+
+        if (!isAdmin) {
+            StaffEntity assignedManager = shelterEntity.getManager();
+            Long assignedManagerId = (assignedManager != null) ? assignedManager.getId() : null;
+
+            if (assignedManagerId == null || !assignedManagerId.equals(currentUserId)) {
+                throw new SecurityException(
+                        "Menaxheri me id " + currentUserId + " nuk është i caktuar për këtë strehimore.");
+            }
         }
 
         ToolsEntity toolEntity = toolsRepository.findById(toolId)
@@ -85,7 +97,6 @@ public class ShelterToolService {
         shelterToolsRepository.save(allocation);
     }
 
-    // Leximi i mjeteve per nje strehimore
     @Transactional(readOnly = true)
     public List<ShelterToolsEntity> getToolsByShelter(Long shelterId) {
         if (!shelterRepository.existsById(shelterId)) {
@@ -94,18 +105,15 @@ public class ShelterToolService {
         return shelterToolsRepository.findByShelterId(shelterId);
     }
 
-    //  Mjetet qe ka aktualisht strehimorja e menaxherit te kycur
     @Transactional(readOnly = true)
     public List<ShelterToolsEntity> getToolsOfMyShelter(Long currentUserId) {
         ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
         return shelterToolsRepository.findByShelterId(shelter.getId());
     }
 
-    //  Menaxheri i kycur merr nje mjet per strehimoren e tij
-    // Strehimorja dhe id-ja e stafit merren nga backend-i, pastaj perdoret logjika ekzistuese
     @Transactional
     public void takeToolForMyShelter(Long currentUserId, Long toolId, int requestedQuantity) {
         ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
-        addToolToShelter(shelter.getId(), toolId, requestedQuantity, shelter.getManager().getId());
+        addToolToShelter(shelter.getId(), toolId, requestedQuantity, currentUserId);
     }
 }

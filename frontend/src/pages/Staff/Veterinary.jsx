@@ -1,86 +1,53 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
-
-const mockClinics = [
-  {
-    id: 1,
-    name: "Klinika Veterinare Prishtina",
-    municipality: "Prishtinë",
-    phone: "044 123 456",
-    address: "Prishtinë",
-  },
-  {
-    id: 2,
-    name: "Veterinary Center",
-    municipality: "Prizren",
-    phone: "045 234 567",
-    address: "Prizren",
-  },
-];
-
-const mockAppointments = [
-  {
-    id: 1,
-    dog: "Bubi",
-    clinic: "Klinika Veterinare Prishtina",
-    date: "2026-12-12",
-    time: "10:00",
-    status: "Në pritje",
-  },
-  {
-    id: 2,
-    dog: "Rex",
-    clinic: "Veterinary Center",
-    date: "2026-12-13",
-    time: "12:30",
-    status: "Konfirmuar",
-  },
-];
-
-const mockMedicalRecords = [
-  {
-    id: 1,
-    dog: "Bubi",
-    diagnosis: "Infeksion i veshit",
-    veterinarian: "Dr. Arben",
-    date: "2026-12-10",
-  },
-  {
-    id: 2,
-    dog: "Rex",
-    diagnosis: "Kontroll i përgjithshëm",
-    veterinarian: "Dr. Vlora",
-    date: "2026-12-09",
-  },
-];
-
-const mockVaccinations = [
-  {
-    id: 1,
-    dog: "Bubi",
-    vaccine: "Rabies",
-    date: "2026-12-01",
-    nextDate: "2027-12-01",
-  },
-  {
-    id: 2,
-    dog: "Rex",
-    vaccine: "DHPP",
-    date: "2026-11-15",
-    nextDate: "2027-11-15",
-  },
-];
+import { getItems } from "../../services/api";
 
 export default function Veterinary() {
+  const [clinics, setClinics] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [medicalRecords, setMedicalRecords] = useState([]);
+  const [vaccinations, setVaccinations] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchVeterinaryData = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const [clinicsData, appointmentsData, recordsData, vaccinationsData] =
+        await Promise.all([
+          getItems("/clinics"),
+          getItems("/appointments"),
+          getItems("/medical-records"),
+          getItems("/vaccinations"),
+        ]);
+
+      setClinics(clinicsData);
+      setAppointments(appointmentsData);
+      setMedicalRecords(recordsData);
+      setVaccinations(vaccinationsData);
+    } catch (err) {
+      setError(err.message || "Gabim gjatë marrjes së të dhënave.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVeterinaryData();
+  }, []);
+
   const [tab, setTab] = useState("CLINICS");
   const [search, setSearch] = useState("");
 
   const sources = {
-    CLINICS: mockClinics,
-    APPOINTMENTS: mockAppointments,
-    MEDICAL_RECORDS: mockMedicalRecords,
-    VACCINATIONS: mockVaccinations,
+    CLINICS: clinics,
+    APPOINTMENTS: appointments,
+    MEDICAL_RECORDS: medicalRecords,
+    VACCINATIONS: vaccinations,
   };
 
   const isClinics = tab === "CLINICS";
@@ -88,59 +55,41 @@ export default function Veterinary() {
   const isMedicalRecords = tab === "MEDICAL_RECORDS";
   const isVaccinations = tab === "VACCINATIONS";
 
-  const source = sources[tab];
+  const source = sources[tab] || [];
 
   const columns = isClinics
     ? [
-        {
-          key: "name",
-          label: "Klinika",
-          render: (name) => (
-            <span className="font-medium text-gray-900">{name}</span>
-          ),
-        },
-        { key: "municipality", label: "Komuna" },
-        { key: "phone", label: "Telefoni" },
+        { key: "name", label: "Klinika", render: (name) => (<span className="font-medium text-gray-900">{name}</span>), },
+        { key: "capacity", label: "Kapaciteti" },
+        { key: "numberOfDogs", label: "Numri i qenve" },
         { key: "address", label: "Adresa" },
+        { key: "contact", label: "Kontakti" },
       ]
     : isAppointments
       ? [
-          {
-            key: "dog",
-            label: "Qeni",
-            render: (dog) => (
-              <span className="font-medium text-gray-900">{dog}</span>
-            ),
-          },
-          { key: "clinic", label: "Klinika" },
-          { key: "date", label: "Data" },
-          { key: "time", label: "Ora" },
-          { key: "status", label: "Statusi" },
+          { key: "id", label: "ID" },
+          { key: "dogName", label: "Qeni", render: (dog) => (<span className="font-medium text-gray-900">{dog}</span>), },
+          { key: "veterinarianName", label: "Veterinari" },
+          { key: "clinicName", label: "Klinika" },
+          { key: "dateTime", label: "Data dhe Ora", render: (value) => (value ? value.replace("T", " ") : "-"), },
+          { key: "reason", label: "Arsyeja" },
+          { key: "status", label: "Status", render: (value) => (<span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700">{value}</span>), },
         ]
       : isMedicalRecords
         ? [
-            {
-              key: "dog",
-              label: "Qeni",
-              render: (dog) => (
-                <span className="font-medium text-gray-900">{dog}</span>
-              ),
-            },
+            { key: "id", label: "ID" },
+            { key: "dogName", label: "Qeni" },
+            { key: "veterinarianName", label: "Veterineri" },
+            { key: "vaccineName", label: "Vaksina" },
             { key: "diagnosis", label: "Diagnoza" },
-            { key: "veterinarian", label: "Veterineri" },
-            { key: "date", label: "Data" },
           ]
         : [
-            {
-              key: "dog",
-              label: "Qeni",
-              render: (dog) => (
-                <span className="font-medium text-gray-900">{dog}</span>
-              ),
-            },
-            { key: "vaccine", label: "Vaksina" },
-            { key: "date", label: "Data e vaksinimit" },
-            { key: "nextDate", label: "Vaksinimi i ardhshëm" },
+            { key: "id", label: "ID" },
+            { key: "dogName", label: "Qeni" },
+            { key: "vaccineName", label: "Vaksina" },
+            { key: "dose", label: "Dosa" },
+            { key: "lastDoseDate", label: "Last Dose", render: (value) => (value ? value.replace("T", " ") : "-"), },
+            { key: "nextDoseDate", label: "Next Dose", render: (value) => (value ? value.replace("T", " ") : "-"), },
           ];
 
   const rows = source.filter((item) =>
@@ -150,17 +99,17 @@ export default function Veterinary() {
   );
 
   const tabs = [
-    { key: "CLINICS", label: "Klinikat", count: mockClinics.length },
-    { key: "APPOINTMENTS", label: "Terminet", count: mockAppointments.length },
+    { key: "CLINICS", label: "Klinikat", count: clinics.length },
+    { key: "APPOINTMENTS", label: "Terminet", count: appointments.length },
     {
       key: "MEDICAL_RECORDS",
       label: "Kartelat mjekësore",
-      count: mockMedicalRecords.length,
+      count: medicalRecords.length,
     },
     {
       key: "VACCINATIONS",
       label: "Vaksinimet",
-      count: mockVaccinations.length,
+      count: vaccinations.length,
     },
   ];
 
@@ -175,7 +124,7 @@ export default function Veterinary() {
       activeTab={tab}
       onTabChange={setTab}
     >
-      <DataTable columns={columns} data={rows} loading={false} error={null} />
+      <DataTable columns={columns} data={rows} loading={loading} error={error} />
     </PageContainer>
   );
 }

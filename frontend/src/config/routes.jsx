@@ -1,64 +1,33 @@
 import React from "react";
 import * as Pages from "../pages";
-
+import DogDetailsPublic from "../pages/DogDetails";
+import DogDetailsStaff from "../pages/Staff/DogDetails";
+import {
+  Squares2X2Icon,
+  UsersIcon,
+  HeartIcon,
+  HomeIcon,
+  ClipboardDocumentListIcon,
+  CurrencyEuroIcon,
+  MapPinIcon,
+  ClipboardDocumentCheckIcon,
+  ArrowDownOnSquareIcon,
+} from "@heroicons/react/24/outline";
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
 export const PUBLIC_PAGES = [
-  {
-    path: "/aplikimet-e-mia/:id",
-    element: <Pages.ApplicationDetails />,
-    protected: true
-  },
-  {
-    path: "/qente/:id",
-    element: <Pages.DogDetails />
-  },
-  {
-    path: "/Adoption",
-    element: <Pages.Adoption />,
-    protected: true
-  },
-  {
-    path: "/Home",
-    name: "Ballina",
-    element: <Pages.Home />,
-    protected: false
-  },
-  {
-    path: "/kerko-qen",
-    name: "Qentë",
-    element: <Pages.DogsPublic />,
-    protected: false,
-  },
-  {
-    path: "/Raporto",
-    name: "Raporto",
-    element: <Pages.Report />,
-    protected: false,
-  },
-  {
-    path: "/raportimet-e-mia",
-    name: "Raportimet e mia",
-    element: <Pages.MyReports />,
-    protected: true,
-  },
-  {
-    path: "/aplikimet-e-mia",
-    name: "Aplikimet e Mia",
-    element: <Pages.MyApplications />,
-    protected: true
-  },
-  {
-    path: "/profili",
-    element: <Pages.Profile />,
-    protected: true,
-  },
-  {
-    path: "/donacionet-publike",
-    name: "Donacionet",
-    element: <Pages.CitizenDonations />,
-    protected: true,
-  },
+  { path: "/qente/:id", element: <DogDetailsPublic /> },
+  { path: "/aplikimet-e-mia/:id", element: <Pages.ApplicationDetails />, protected: true },
+  { path: "/qente/:id", element: <Pages.DogDetails /> },
+  { path: "/Adoption", element: <Pages.Adoption />, protected: true },
+  { path: "/Home", name: "Ballina", element: <Pages.Home />, protected: false },
+  { path: "/kerko-qen", name: "Qentë", element: <Pages.DogsPublic />, protected: false, },
+  { path: "/Raporto", name: "Raporto", element: <Pages.Report />, protected: false, },
+  { path: "/raportimet-e-mia", name: "Raportimet e mia", element: <Pages.MyReports />, protected: true, },
+  { path: "/aplikimet-e-mia", name: "Aplikimet e Mia", element: <Pages.MyApplications />, protected: true },
+  { path: "/profili", element: <Pages.Profile />, protected: true, },
+  { path: "/donacionet-publike", name: "Donacionet", element: <Pages.CitizenDonations />, protected: true, },
+
   // stripe kthen ktu, hidden qe mos me dal ne navbar
   {
     path: "/donations/success",
@@ -89,60 +58,67 @@ export const PUBLIC_PAGES = [
     hidden: true,
   },
 ];
-
 export const INTERNAL_PAGES = [
   {
     path: "/dashboard",
     name: "Dashboard",
+    icon: Squares2X2Icon,
     element: <Pages.Dashboard />,
     roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
   },
   {
     path: "/perdoruesit",
     name: "Përdoruesit",
+    icon: UsersIcon,
     element: <Pages.Users />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
     path: "/qente",
     name: "Qentë",
+    icon: HeartIcon,
     element: <Pages.Dogs />,
     roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
   },
   {
     path: "/strehimoret",
     name: "Strehimoret",
+    icon: HomeIcon,
     element: <Pages.Shelters />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
     path: "/raportimet",
     name: "Raportimet",
+    icon: MapPinIcon,
     element: <Pages.Reports />,
     roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
   },
   {
     path: "/adoptimet",
     name: "Adoptimet",
+    icon: ClipboardDocumentCheckIcon,
     element: <Pages.Adoptions />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
     path: "/dorezimet",
     name: "Dorëzimet",
+    icon: ArrowDownOnSquareIcon,
     element: <Pages.Surrenders />,
-    roles: ["ADMIN", "SHELTER_MANAGER"]
+    roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
     path: "/financat",
     name: "Financat",
+    icon: CurrencyEuroIcon,
     element: <Pages.Finance />,
     roles: ["ADMIN"],
   },
-
   {
     path: "/veterinari",
     name: "Veterinari",
+    icon: ClipboardDocumentListIcon,
     element: <Pages.Veterinary />,
     roles: ["ADMIN", "STAFF"],
   },

@@ -1,64 +1,84 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
 import api from "../../services/api";
 
 export default function Adoptions() {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const fetchData = () => {
-    setLoading(true);
-    api.get("/adoptions/applications")
-      .then((res) => { setApplications(res.data); setLoading(false); })
-      .catch((err) => { console.error(err); setLoading(false); });
-  };
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchData();
+    setLoading(true);
+    api.get("/adoptions/applications")
+      .then((res) => {
+        setApplications(Array.isArray(res.data) ? res.data : []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setError("Nuk mund të merren aplikimet.");
+        setLoading(false);
+      });
   }, []);
-
-  const handleApprove = async (id) => {
-    if (!window.confirm("Aprovo këtë aplikim?")) return;
-    try {
-      await api.post("/adoptions/approve", { applicationId: id, feePaid: true });
-      alert("Aplikimi u aprovua!");
-      fetchData();
-    } catch (err) {
-      alert("Gabim: " + err.message);
-    }
-  };
-
-  const handleReject = async (id) => {
-    if (!window.confirm("Refuzo këtë aplikim?")) return;
-    try {
-      await api.post(`/adoptions/${id}/reject`);
-      alert("Aplikimi u refuzua.");
-      fetchData();
-    } catch (err) {
-      alert("Gabim: " + err.message);
-    }
-  };
 
   const columns = [
     { key: "id", label: "#", render: (id) => <span className="text-gray-400">#{id}</span> },
+    { key: "dogName", label: "Qeni", render: (name) => <span className="font-medium text-gray-900">{name || "-"}</span> },
+    { key: "citizenName", label: "Aplikuesi" },
     { key: "applicationDate", label: "Data" },
-    { key: "status", label: "Statusi" },
+    {
+      key: "status",
+      label: "Statusi",
+      render: (status) => {
+        const label =
+          status === "DOREZUAR" ? "Në pritje" :
+            status === "PRANUAR" ? "Pranuar" :
+              status === "REFUZUAR" ? "Refuzuar" : status;
+        const badgeClass =
+          status === "DOREZUAR" ? "bg-yellow-100 text-yellow-800" :
+            status === "PRANUAR" ? "bg-green-100 text-green-800" :
+              "bg-red-100 text-red-800";
+        return (
+          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${badgeClass}`}>
+            {label}
+          </span>
+        );
+      },
+    },
     {
       key: "actions",
       label: "Veprime",
       render: (_, row) => (
-        <div className="flex gap-3">
-          <button onClick={() => handleApprove(row.id)} className="text-green-600 font-medium hover:underline">Aprovo</button>
-          <button onClick={() => handleReject(row.id)} className="text-red-600 font-medium hover:underline">Refuzo</button>
-        </div>
-      )
+        <button
+          type="button"
+          onClick={() => navigate(`/adoptimet/${row.id}`)}
+          className="text-[#6B5738] hover:text-[#4A3C27] font-medium text-xs hover:underline"
+        >
+          Shiko
+        </button>
+      ),
     },
   ];
 
+  const rows = applications.filter((item) =>
+    Object.values(item).some((val) =>
+      String(val ?? "").toLowerCase().includes(search.toLowerCase())
+    )
+  );
+
   return (
-    <PageContainer title="Adoptimet" subtitle="Menaxho aplikimet.">
-      <DataTable columns={columns} data={applications} loading={loading} error={null} />
+    <PageContainer
+      title="Adoptimet"
+      subtitle="Menaxho aplikimet."
+      searchTerm={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Kërko sipas qenit, aplikuesit ose statusit..."
+    >
+      <DataTable columns={columns} data={rows} loading={loading} error={error} />
     </PageContainer>
   );
 }

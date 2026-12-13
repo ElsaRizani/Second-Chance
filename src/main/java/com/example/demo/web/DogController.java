@@ -109,4 +109,14 @@ public class DogController {
                 request.shelterId());
         return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteDog(@PathVariable Long id) {
+        try {
+            dogService.deleteDog(id);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
 }

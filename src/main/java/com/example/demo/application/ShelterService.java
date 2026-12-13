@@ -1,5 +1,6 @@
 package com.example.demo.application;
 
+import com.example.demo.application.dto.ShelterResponse;
 import com.example.demo.domain.DogStatusEnum;
 import com.example.demo.domain.JobTitleEnum;
 import com.example.demo.domain.RoleEnum;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ShelterService {
@@ -63,7 +65,7 @@ public class ShelterService {
             if (shelterRepository.existsByManager_Id(managerId)) {
                 throw new IllegalArgumentException("Ky menaxher (staff) tashmë është caktuar në një shelter tjetër.");
             }
-            manager = staffRepository.findById(managerId)
+            manager = staffRepository.findByUser_Id(managerId)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Stafi me id " + managerId + " nuk u gjet."));
             domainManagerId = Math.toIntExact(manager.getId());
@@ -223,5 +225,23 @@ public class ShelterService {
         return shelterRepository.findById(shelterId)
                 .map(ShelterEntity::getName)
                 .orElse("E panjohur");
+    }
+
+    @Transactional(readOnly = true)
+    public List<ShelterResponse> getAllSheltersForFrontend() {
+        return shelterRepository.findAll().stream().map(shelter -> {
+            String managerName = "Pa menaxher";
+            if (shelter.getManager() != null && shelter.getManager().getUser() != null) {
+                managerName = shelter.getManager().getUser().getFullName();
+            }
+
+            return new ShelterResponse(
+                    shelter.getId(),
+                    shelter.getName(),
+                    shelter.getMunicipality(),
+                    shelter.getCapacity(),
+                    managerName,
+                    countDogsInShelter(shelter.getId()));
+        }).collect(Collectors.toList());
     }
 }

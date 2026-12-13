@@ -1,4 +1,3 @@
-// 1. Funksioni për kërkim
 export function matches(term, ...values) {
   const t = term.trim().toLowerCase();
   return !t || values.some((v) => String(v ?? "").toLowerCase().includes(t));
@@ -6,10 +5,13 @@ export function matches(term, ...values) {
 
 export const euro = (n) => `${Number(n).toFixed(2)} €`;
 
-//universal filtering tables 
 export function filterData(items, search, tab, tabValue, filterField) {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+
   const searched = items.filter(item => matches(search, ...Object.values(item)));
-  
+
   if (tab === "ALL" || !filterField) return searched;
   return searched.filter(item => item[filterField] === tabValue);
 }
