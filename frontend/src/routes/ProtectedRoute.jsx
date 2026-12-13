@@ -13,7 +13,7 @@ export default function ProtectedRoute({ roles, children }) {
       return children ? children : <Outlet />;
     }
 
-    return <Navigate to="/Login" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   // if user role is not in the allowed roles, redirect to dashboard (for staff) or home (for citizens)

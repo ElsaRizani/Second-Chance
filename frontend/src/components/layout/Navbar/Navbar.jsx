@@ -12,7 +12,6 @@ export default function Navbar() {
 
   const visiblePages = PUBLIC_PAGES.filter((link) => {
     if (link.hidden) return false;
-    if (loading) return !link.protected;
 
     if (loading) return !link.protected;
     if (!user) return !link.protected;
@@ -34,17 +33,7 @@ export default function Navbar() {
         <ul className="flex flex-wrap items-center gap-2">
           {visiblePages.map((link) => (
             <li key={link.path}>
-              <NavLink
-                to={link.path}
-                className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm ${isActive
-                    ? "bg-[#F3ECDF] text-[#6B5738]"
-                    : "text-gray-600 hover:bg-[#F3ECDF]"
-                  }`
-                }
-              >
-                {link.name}
-              </NavLink>
+              <NavLink to={link.path} className={({ isActive }) => `rounded-lg px-3 py-2 text-sm ${ isActive ? "bg-[#F3ECDF] text-[#6B5738]" : "text-gray-600 hover:bg-[#F3ECDF]" }`}>{link.name}</NavLink>
             </li>
           ))}
         </ul>

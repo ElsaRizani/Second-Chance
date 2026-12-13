@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/clinics")
+@RequestMapping("/api/clinics")
 public class ClinicController {
     private final VeterinaryService veterinaryService;
 

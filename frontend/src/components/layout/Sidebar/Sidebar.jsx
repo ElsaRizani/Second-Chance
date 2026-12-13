@@ -1,37 +1,69 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../useAuth";
 import { INTERNAL_PAGES, INTERNAL_ROLES } from "../../../config/routes";
+import { useState } from "react";
+import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/24/outline";
 
 const Sidebar = () => {
-  const { user } = useAuth();
+  const { user, signOut, clearStoredUser } = useAuth();
+  const navigate = useNavigate();
+
+  const [logoutError, setLogoutError] = useState("");
 
   if (!user || !INTERNAL_ROLES.includes(user.role)) return null;
 
-  const allowedPages = INTERNAL_PAGES.filter(page =>
-    page.roles && page.roles.includes(user.role) && page.name
+  const allowedPages = INTERNAL_PAGES.filter(
+    (page) => page.roles && page.roles.includes(user.role) && page.name,
   );
+
+  async function handleSignOut() {
+    setLogoutError("");
+
+    try {
+      await signOut();
+      clearStoredUser();
+      navigate("/Home", { replace: true });
+    } catch (error) {
+      setLogoutError(error.message);
+    }
+  }
+
   return (
     <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
       <div className="flex h-20 items-center px-6">
         <h1 className="text-2xl font-bold text-blue-500">Second Chance</h1>
       </div>
 
-      <nav className="flex-1 px-4 py-6">
+      <nav className="flex-1 px-4 py-6 flex flex-col justify-between">
         <div className="space-y-2">
-          {allowedPages.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              className={({ isActive }) =>
-                `block rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive
-                  ? "bg-blue-50 text-blue-600"
-                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                }`
-              }
-            >
-              {link.name}
-            </NavLink>
-          ))}
+          {allowedPages.map((link) => {
+            const Icon = link.icon;
+            return (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive ? "bg-blue-50 text-blue-600" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}>
+                {Icon && <Icon className="h-5 w-5 shrink-0" />}
+                <span>{link.name}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="rounded-lg border border-[#C8AD7F] px-4 py-2 text-sm font-semibold text-[#6B5738] transition hover:bg-[#FAF7F1] w-full flex gap-2 items-center justify-center"
+          >
+            <span>Logout</span>
+            <ArrowRightStartOnRectangleIcon className="h-6 w-6" />
+          </button>
+
+          {logoutError && (
+            <p className="mt-2 text-sm text-red-500">{logoutError}</p>
+          )}
         </div>
       </nav>
     </aside>
