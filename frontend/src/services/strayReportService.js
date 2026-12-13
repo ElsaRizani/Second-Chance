@@ -12,7 +12,7 @@ export async function createStrayReport(form) {
   try {
     await refreshCsrfToken();
     const response = await api.post(
-      "/api/stray-reports",
+      "/stray-reports",
       {
         location: form.location.trim(),
         description: form.description.trim(),
@@ -39,7 +39,7 @@ export async function getMyReports(userId) {
 
 export async function getAllReports() {
   try {
-    const response = await api.get("/api/stray-reports");
+    const response = await api.get("/stray-reports");
     return response.data;
   } catch (err) {
     throw toError(err, "Raportimet nuk u ngarkuan. Provo përsëri.");
@@ -48,7 +48,7 @@ export async function getAllReports() {
 
 export async function updateReportStatus(reportId, status) {
   try {
-    const response = await api.patch(`/api/stray-reports/${reportId}/status`, { status });
+    const response = await api.patch(`/stray-reports/${reportId}/status`, { status });
     return response.data;
   } catch (err) {
     throw toError(err, "Statusi nuk u ndryshua. Provo përsëri.");

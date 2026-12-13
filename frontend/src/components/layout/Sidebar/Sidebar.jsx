@@ -62,7 +62,11 @@ const Sidebar = () => {
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive ? "bg-blue-50 text-blue-600" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}>
                 {Icon && <Icon className="h-5 w-5 shrink-0" />}
-                <span>{link.name}</span>
+                <span>
+                  {link.path === "/strehimoret" && isManager
+                    ? "Inventari"
+                    : link.name}
+                </span>
               </NavLink>
             );
           })}

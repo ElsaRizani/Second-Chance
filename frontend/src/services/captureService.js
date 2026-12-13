@@ -16,7 +16,7 @@ function today() {
 export async function createCaptureRecord(userId, strayReportId) {
   try {
     const response = await api.post(
-      "/api/capture-records",
+      "/capture-records",
       { strayReportId, captureDate: today() },
       { headers: { "X-User-Id": userId } }
     );
@@ -28,7 +28,7 @@ export async function createCaptureRecord(userId, strayReportId) {
 
 export async function getCaptureRecords(userId) {
   try {
-    const response = await api.get("/api/capture-records", {
+    const response = await api.get("/capture-records", {
       headers: { "X-User-Id": userId },
     });
     return response.data;

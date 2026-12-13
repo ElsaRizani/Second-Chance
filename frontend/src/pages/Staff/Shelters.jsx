@@ -20,7 +20,7 @@ export default function Shelters() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [centralStock, setCentralStock] = useState([]);
-  const [tab, setTab] = useState("SHELTERS");
+  const [tab, setTab] = useState(isManager ? "TOOLS" : "SHELTERS");
   const [quantities, setQuantities] = useState({});
 
   const [isShelterModalOpen, setIsShelterModalOpen] = useState(false);
@@ -155,14 +155,30 @@ export default function Shelters() {
   return (
     <PageContainer
       title="Strehimoret & Mjetet"
-      subtitle={isManager ? "Menaxho strehëtoren dhe mjetet e tua." : "Menaxho të gjitha strehëtoret dhe stokun qendror."}
+      subtitle={
+        isManager ? (
+          myShelter ? (
+            <span>
+              Menaxhon strehimoren: <strong className="text-[#6B5738]">{myShelter.name}</strong> (Komuna: {myShelter.municipality})
+            </span>
+          ) : (
+            <span className="text-red-500 font-medium">Nuk ju është caktuar asnjë strehimore. Kontaktoni Adminin.</span>
+          )
+        ) : (
+          "Menaxho të gjitha strehimoret dhe stokun qendror."
+        )
+      }
       searchTerm={search}
       onSearchChange={setSearch}
       searchPlaceholder="Kërko..."
-      tabs={[
-        { key: "SHELTERS", label: "Strehimoret", count: shelters.length },
-        { key: "TOOLS", label: "Mjetet", count: tools.length },
-      ]}
+      tabs={
+        isManager
+          ? [{ key: "TOOLS", label: "Mjetet", count: tools.length }]
+          : [
+            { key: "SHELTERS", label: "Strehimoret", count: shelters.length },
+            { key: "TOOLS", label: "Mjetet", count: tools.length },
+          ]
+      }
       activeTab={tab}
       onTabChange={setTab}
       onAdd={

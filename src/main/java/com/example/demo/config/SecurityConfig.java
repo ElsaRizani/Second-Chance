@@ -27,37 +27,44 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            SecurityContextRepository securityContextRepository,
-            CsrfTokenRepository csrfTokenRepository,
-            SessionAuthenticationStrategy sessionAuthenticationStrategy) throws Exception {
-        http
-                .cors(cors -> {
-                })
-                // Webhook i stripe nuk ka token CSRF ,mbrohet me nenshkrimin e Stripe (StripeGateway.verifyWebhook)
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
-                        .ignoringRequestMatchers("/api/payments/stripe/webhook"))
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/citizens/register").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/dogs").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/stray-reports").permitAll()
-                // Stripe nuk logohet si user andaj i duhet ky nenshkrimi
-                        .requestMatchers(HttpMethod.POST, "/api/payments/stripe/webhook").permitAll()
-                        .anyRequest().authenticated())
-                .formLogin(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .securityContext(context -> context.securityContextRepository(securityContextRepository))
-                .sessionManagement(session -> session.sessionAuthenticationStrategy(sessionAuthenticationStrategy))
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, exception) -> response
-                                .sendError(HttpServletResponse.SC_UNAUTHORIZED)))
-                .logout(logout -> logout
-                        .logoutUrl("/api/auth/logout")
-                        .logoutSuccessHandler((request, response, authentication) -> response
-                                .setStatus(HttpServletResponse.SC_NO_CONTENT)));
+        @Bean
+        public SecurityFilterChain securityFilterChain(
+                        HttpSecurity http,
+                        SecurityContextRepository securityContextRepository,
+                        CsrfTokenRepository csrfTokenRepository,
+                        SessionAuthenticationStrategy sessionAuthenticationStrategy) throws Exception {
+                http
+                                .cors(cors -> {
+                                })
+                                // Webhook i stripe nuk ka token CSRF ,mbrohet me nenshkrimin e Stripe
+                                // (StripeGateway.verifyWebhook)
+                                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
+                                                .ignoringRequestMatchers("/api/payments/stripe/webhook"))
+                                .authorizeHttpRequests(authorize -> authorize
+                                                .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                                                .requestMatchers(HttpMethod.POST, "/api/auth/login",
+                                                                "/api/citizens/register")
+                                                .permitAll()
+                                                .requestMatchers(HttpMethod.GET, "/api/dogs", "/api/dogs/**")
+                                                .permitAll()
+                                                .requestMatchers(HttpMethod.POST, "/api/stray-reports").permitAll()
+                                                // Stripe nuk logohet si user andaj i duhet ky nenshkrimi
+                                                .requestMatchers(HttpMethod.POST, "/api/payments/stripe/webhook")
+                                                .permitAll()
+                                                .anyRequest().authenticated())
+                                .formLogin(AbstractHttpConfigurer::disable)
+                                .httpBasic(AbstractHttpConfigurer::disable)
+                                .securityContext(
+                                                context -> context.securityContextRepository(securityContextRepository))
+                                .sessionManagement(session -> session
+                                                .sessionAuthenticationStrategy(sessionAuthenticationStrategy))
+                                .exceptionHandling(exceptions -> exceptions
+                                                .authenticationEntryPoint((request, response, exception) -> response
+                                                                .sendError(HttpServletResponse.SC_UNAUTHORIZED)))
+                                .logout(logout -> logout
+                                                .logoutUrl("/api/auth/logout")
+                                                .logoutSuccessHandler((request, response, authentication) -> response
+                                                                .setStatus(HttpServletResponse.SC_NO_CONTENT)));
 
                 return http.build();
         }
