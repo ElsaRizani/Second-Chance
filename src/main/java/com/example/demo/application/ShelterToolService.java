@@ -7,6 +7,7 @@ import com.example.demo.infrastructure.ShelterRepository;
 import com.example.demo.infrastructure.ShelterToolsEntity;
 import com.example.demo.infrastructure.ShelterToolsRepository;
 import com.example.demo.infrastructure.StaffEntity;
+import com.example.demo.infrastructure.StaffRepository;
 import com.example.demo.infrastructure.ToolsEntity;
 import com.example.demo.infrastructure.ToolsRepository;
 import com.example.demo.infrastructure.UserEntity;
@@ -19,6 +20,7 @@ import java.util.List;
 @Service
 public class ShelterToolService {
 
+    private final StaffRepository staffRepository;
     private final ShelterRepository shelterRepository;
     private final ToolsRepository toolsRepository;
     private final ShelterToolsRepository shelterToolsRepository;
@@ -26,11 +28,13 @@ public class ShelterToolService {
     private final UserRepository userRepository;
 
     public ShelterToolService(
+            StaffRepository staffRepository,
             ShelterRepository shelterRepository,
             ToolsRepository toolsRepository,
             ShelterToolsRepository shelterToolsRepository,
             ShelterService shelterService,
             UserRepository userRepository) {
+        this.staffRepository = staffRepository;
         this.shelterRepository = shelterRepository;
         this.toolsRepository = toolsRepository;
         this.shelterToolsRepository = shelterToolsRepository;
@@ -52,12 +56,14 @@ public class ShelterToolService {
                 .orElseThrow(() -> new IllegalArgumentException("Përdoruesi me id " + currentUserId + " nuk u gjet."));
 
         boolean isAdmin = currentUser.getRole() == RoleEnum.ADMIN;
-
         if (!isAdmin) {
+            StaffEntity currentStaff = staffRepository.findByUser_Id(currentUserId)
+                    .orElseThrow(() -> new SecurityException("Profili i stafit nuk u gjet për këtë përdorues."));
+
             StaffEntity assignedManager = shelterEntity.getManager();
             Long assignedManagerId = (assignedManager != null) ? assignedManager.getId() : null;
 
-            if (assignedManagerId == null || !assignedManagerId.equals(currentUserId)) {
+            if (assignedManagerId == null || !assignedManagerId.equals(currentStaff.getId())) {
                 throw new SecurityException(
                         "Menaxheri me id " + currentUserId + " nuk është i caktuar për këtë strehimore.");
             }

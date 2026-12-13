@@ -11,10 +11,16 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const savedUser = localStorage.getItem("user");
   if (savedUser) {
-    const user = JSON.parse(savedUser);
-    if (user && user.id) {
-      config.headers["X-User-Id"] = user.id;
+    try {
+      const user = JSON.parse(savedUser);
+      if (user && user.id) {
+        config.headers["X-User-Id"] = user.id;
+      }
+    } catch (e) {
+      console.error("Error parsing user from localStorage:", e);
     }
+  } else {
+    delete config.headers["X-User-Id"];
   }
   return config;
 });

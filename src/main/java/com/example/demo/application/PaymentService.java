@@ -235,4 +235,9 @@ public class PaymentService {
     public List<PaymentEntity> getAllPayments() {
         return paymentRepository.findAllByOrderByIdDesc();
     }
+
+    // vetem pagesat e kryera kane fature
+    public List<PaymentEntity> getMyPaidPayments(Long userId) {
+        return paymentRepository.findByOwnerAndStatus(userId, PaymentStatusEnum.SUCCESSFUL.name());
+    }
 }
