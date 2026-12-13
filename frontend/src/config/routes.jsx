@@ -82,6 +82,11 @@ export const INTERNAL_PAGES = [
     roles: ["ADMIN"],
   },
   {
+    path: "/perdoruesit/:id",
+    element: <Pages.UserDetails />,
+    roles: ["ADMIN"],
+  },
+  {
     path: "/qente",
     name: "Qentë",
     icon: HeartIcon,
@@ -89,10 +94,25 @@ export const INTERNAL_PAGES = [
     roles: ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"],
   },
   {
+    path: "/qente-staf/:id",
+    element: <Pages.DetailsPage endpoint="/dogs" title="Detajet e Qenit" listPath="/qente" />,
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
+  },
+  {
     path: "/strehimoret",
     name: "Strehimoret",
     icon: HomeIcon,
     element: <Pages.Shelters />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/strehimoret/:id",
+    element: <Pages.DetailsPage endpoint="/shelters" title="Detajet e Strehimores" listPath="/strehimoret" />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/mjetet/:id",
+    element: <Pages.DetailsPage endpoint="/tools" title="Detajet e Mjetit" listPath="/strehimoret" />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
   {
@@ -129,5 +149,10 @@ export const INTERNAL_PAGES = [
     icon: ClipboardDocumentListIcon,
     element: <Pages.Veterinary />,
     roles: ["ADMIN", "SHELTER_MANAGER", "VETERINARIAN"],
+  },
+  {
+    path: "/adoptimet/:id",
+    element: <Pages.ApplicationDetails />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
   },
 ];
