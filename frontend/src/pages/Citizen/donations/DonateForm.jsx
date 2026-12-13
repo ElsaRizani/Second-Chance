@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { startDonationCheckout } from "../../../services/donationService";
-import { toNumber, validateAmount } from "./donationUtils";
+import { useNavigate } from "react-router-dom";
+import { cancelDonation, startDonationCheckout } from "../../../services/donationService";
+import { euro, toNumber, validateAmount } from "./donationUtils";
 import { AmountInputs, ErrorBox, SubmitButton } from "./DonationUI";
+import EmbeddedPayment from "./EmbeddedPayment";
 
 const amounts = [5, 10, 25, 50];
 
 export default function DonateForm() {
+  const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [confirmAmount, setConfirmAmount] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkout, setCheckout] = useState(null);
 
   const pickAmount = (value) => {
     setAmount(String(value));
@@ -26,12 +30,26 @@ export default function DonateForm() {
     setError("");
     try {
       const result = await startDonationCheckout(toNumber(amount), toNumber(confirmAmount));
-      window.location.href = result.checkoutUrl;
+      setCheckout({ id: result.donationId, amount: result.amount, clientSecret: result.clientSecret });
     } catch (err) {
       setError(err.message);
+    } finally {
       setLoading(false);
     }
   };
+
+  // pasi u kriju donacioni, shfaqet forma e stripe ne vend te formes tone
+  if (checkout) {
+    return (
+      <EmbeddedPayment
+        title={`Donacion ${euro(checkout.amount)}`}
+        clientSecret={checkout.clientSecret}
+        onCancel={() =>
+          cancelDonation(checkout.id).then(() => navigate(`/donations/cancelled?donationId=${checkout.id}`))
+        }
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="rounded-2xl bg-white p-6 md:p-8 shadow-sm">
@@ -63,7 +81,7 @@ export default function DonateForm() {
       />
 
       <ErrorBox message={error} />
-      <SubmitButton loading={loading} loadingText="Duke të dërguar te pagesa...">
+      <SubmitButton loading={loading} loadingText="Duke përgatitur pagesën...">
         Dhuro
       </SubmitButton>
 

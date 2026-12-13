@@ -67,8 +67,13 @@ public class InKindDonationService {
         entity.setUnit(domainDonation.getUnit());
         entity.setStatus(InKindDonationStatusEnum.PENDING.name());
         entity.setDonatedDate(domainDonation.getDonatedDate());
+        InKindDonationEntity saved = inKindDonationRepository.save(entity);
 
-        return inKindDonationRepository.save(entity);
+        // stafi duhet me dit qe me e pranu
+        notificationService.notifyStaff("Donacion i ri në natyrë",
+                citizen.getUserid().getFullName() + " dhuroi " + quantity + " " + unit + " " + itemName.trim()
+                        + " për " + dog.getName() + ". Shënoje si të pranuar kur të vijë.");
+        return saved;
     }
 
     // Workflow 2: Streha konfirmon se e ka pranuar donacionin material

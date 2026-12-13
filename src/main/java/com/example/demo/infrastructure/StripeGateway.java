@@ -17,7 +17,7 @@ import java.time.Instant;
 
 /**
  * I gjithe komunikimi me Stripe kalon nga kjo klase.
- * Perdorim Stripe Checkout: Stripe e mban faqen e pageses, ne nuk i prekim te dhenat e kartes.
+ * Perdorim Stripe Embedded Checkout: forma eshte brenda faqes tone, por te dhenat e kartes i mban Stripe.
  */
 @Component
 public class StripeGateway {
@@ -53,10 +53,11 @@ public class StripeGateway {
                                    String customerEmail, String productName) {
         String id = String.valueOf(refId);
 
+        // embedded: forma e stripe hapet brenda faqes tone, pas pageses kthehet te return url
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(frontendUrl + path + "/success?" + key + "=" + id)
-                .setCancelUrl(frontendUrl + path + "/cancelled?" + key + "=" + id)
+                .setUiMode(SessionCreateParams.UiMode.EMBEDDED_PAGE)
+                .setReturnUrl(frontendUrl + path + "/success?" + key + "=" + id)
                 .setCustomerEmail(customerEmail)
                 .setClientReferenceId(id)
                 .putMetadata(key, id)

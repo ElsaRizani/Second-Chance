@@ -89,6 +89,21 @@ export default function Finance() {
     ],
   }[tab];
 
+  // permbledhja: veq pagesat e kryera numrohen si para te mbledhura
+  const paid = (data.PAYMENTS || []).filter((p) => p.status === "SUCCESSFUL");
+  const now = new Date();
+  const thisMonth = paid.filter((p) => {
+    const d = new Date(p.paymentDate);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+  const sum = (list) => list.reduce((total, p) => total + Number(p.amount || 0), 0);
+  const summary = [
+    { label: "Mbledhur gjithsej", value: euro(sum(paid)) },
+    { label: "Mbledhur këtë muaj", value: euro(sum(thisMonth)) },
+    { label: "Sponsorizime aktive", value: (data.SPONSORSHIPS || []).filter((s) => s.status === "ACTIVE").length },
+    { label: "Në natyrë për t'u pranuar", value: (data.INKIND || []).filter((d) => d.status === "PENDING").length },
+  ];
+
   const source = data[tab] || [];
   const rows = source.filter((item) =>
     Object.values(item).some((val) => String(val ?? "").toLowerCase().includes(search.toLowerCase()))
@@ -105,6 +120,16 @@ export default function Finance() {
       activeTab={tab}
       onTabChange={setTab}
     >
+      {!loading && !error && (
+        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {summary.map((card) => (
+            <div key={card.label} className="rounded-2xl bg-white p-5 shadow-sm">
+              <p className="text-sm text-gray-500">{card.label}</p>
+              <p className="mt-1 text-2xl font-bold text-[#6B5738]">{card.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
       <DataTable columns={columns} data={rows} loading={loading} error={error} />
     </PageContainer>
   );

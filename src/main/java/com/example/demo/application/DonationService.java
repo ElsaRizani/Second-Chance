@@ -68,6 +68,8 @@ public class DonationService {
         notificationService.notify(entity.getCitizen().getUserid().getId(),
                 "Donacioni u krye",
                 "Donacioni prej " + entity.getAmount() + " € u pranua me sukses. Faleminderit për ndihmën!");
+        notificationService.notifyStaff("Donacion i ri",
+                entity.getCitizen().getUserid().getFullName() + " dhuroi " + entity.getAmount() + " €.");
         return saved;
     }
 

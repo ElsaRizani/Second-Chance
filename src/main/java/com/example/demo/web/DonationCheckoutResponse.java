@@ -7,5 +7,5 @@ public record DonationCheckoutResponse(
         BigDecimal amount,
         String currency,
         String status,
-        String checkoutUrl
+        String clientSecret
 ) {}

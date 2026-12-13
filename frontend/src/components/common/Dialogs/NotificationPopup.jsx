@@ -9,6 +9,8 @@ import {
 
 // sa shpesh kqyrim per njoftime te reja
 const CHECK_EVERY_MS = 30000;
+// sa njoftime te vogla shfaqen njeheresh (stafi/admini)
+const MAX_TOASTS = 3;
 
 // ngjyra sipas titullit: lajm i mire / i keq / neutral
 function kindOf(title = "") {
@@ -38,69 +40,27 @@ function formatTime(value) {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-export default function NotificationPopup() {
-  const { user } = useAuth();
-  const { pathname } = useLocation();
-  const [unread, setUnread] = useState([]);
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(
-    () =>
-      getMyNotifications()
-        // te vjetrat te parat, qe me i lexu sipas radhes
-        .then((list) => setUnread(list.filter((n) => !n.read).reverse()))
-        .catch(() => {}),
-    []
+function Icon({ kind, size }) {
+  return (
+    <svg className={size} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d={icons[kind]} />
+    </svg>
   );
+}
 
-  useEffect(() => {
-    if (!user) return;
-    load();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, CHECK_EVERY_MS);
-    return () => clearInterval(timer);
-  }, [user, load]);
-
+// qytetari: njoftim i madh ne mes, nje nga nje
+function BigPopup({ unread, onClose, onCloseAll }) {
   const current = unread[0];
-  const open = !!user && !!current && !pathname.toLowerCase().startsWith("/login");
-
-  const closeOne = useCallback(async () => {
-    if (!current || busy) return;
-    setBusy(true);
-    try {
-      await markNotificationRead(current.id);
-    } catch {
-      // edhe nese deshton, mos e blloko userin
-    }
-    setUnread((list) => list.slice(1));
-    setBusy(false);
-  }, [current, busy]);
-
-  const closeAll = async () => {
-    setBusy(true);
-    try {
-      await markAllNotificationsRead();
-      setUnread([]);
-    } catch {
-      setUnread((list) => list.slice(1));
-    }
-    setBusy(false);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => e.key === "Escape" && closeOne();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, closeOne]);
-
-  if (!open) return null;
-
   const kind = kindOf(current.title);
 
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose(current.id);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current.id, onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm" onClick={closeOne}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm" onClick={() => onClose(current.id)}>
       <div
         role="dialog"
         aria-modal="true"
@@ -109,9 +69,7 @@ export default function NotificationPopup() {
         className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl"
       >
         <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${styles[kind]}`}>
-          <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d={icons[kind]} />
-          </svg>
+          <Icon kind={kind} size="h-6 w-6" />
         </div>
 
         {unread.length > 1 && (
@@ -130,19 +88,17 @@ export default function NotificationPopup() {
           {unread.length > 1 && (
             <button
               type="button"
-              onClick={closeAll}
-              disabled={busy}
-              className="flex-1 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-60"
+              onClick={onCloseAll}
+              className="flex-1 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
             >
               Shëno krejt si të lexuara
             </button>
           )}
           <button
             type="button"
-            onClick={closeOne}
-            disabled={busy}
+            onClick={() => onClose(current.id)}
             autoFocus
-            className="flex-1 rounded-lg bg-[#C8AD7F] px-4 py-2.5 text-sm font-semibold text-[#4A3C27] transition hover:bg-[#D2BA8F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B5738]/40 disabled:opacity-60"
+            className="flex-1 rounded-lg bg-[#C8AD7F] px-4 py-2.5 text-sm font-semibold text-[#4A3C27] transition hover:bg-[#D2BA8F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B5738]/40"
           >
             {unread.length > 1 ? "Tjetri" : "Në rregull"}
           </button>
@@ -150,4 +106,89 @@ export default function NotificationPopup() {
       </div>
     </div>
   );
+}
+
+// stafi/admini: njoftime te vogla lart djathtas, secili me x
+function SmallToasts({ unread, onClose, onCloseAll }) {
+  const visible = unread.slice(0, MAX_TOASTS);
+  const hidden = unread.length - visible.length;
+
+  return (
+    <div className="fixed right-4 top-20 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3" aria-live="polite">
+      {visible.map((n) => {
+        const kind = kindOf(n.title);
+        return (
+          <div key={n.id} role="status" className="flex items-start gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-lg">
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${styles[kind]}`}>
+              <Icon kind={kind} size="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-gray-900">{n.title}</p>
+              <p className="mt-0.5 text-sm text-gray-500">{n.message}</p>
+              <p className="mt-1 text-xs text-gray-400">{formatTime(n.sentAt)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onClose(n.id)}
+              aria-label="Mbyll njoftimin"
+              className="-m-1 rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+            >
+              <Icon kind="bad" size="h-4 w-4" />
+            </button>
+          </div>
+        );
+      })}
+
+      {unread.length > 1 && (
+        <div className="flex items-center justify-end gap-3 text-xs">
+          {hidden > 0 && <span className="text-gray-500">+{hidden} të tjera</span>}
+          <button type="button" onClick={onCloseAll} className="font-semibold text-[#6B5738] hover:underline">
+            Mbyll krejt
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function NotificationPopup() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const [unread, setUnread] = useState([]);
+
+  const load = useCallback(
+    () =>
+      getMyNotifications()
+        .then((list) => setUnread(list.filter((n) => !n.read)))
+        .catch(() => {}),
+    []
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    load();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, CHECK_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [user, load]);
+
+  // hiqet menjeher nga ekrani, edhe nese backend deshton
+  const closeOne = useCallback((id) => {
+    setUnread((list) => list.filter((n) => n.id !== id));
+    markNotificationRead(id).catch(() => {});
+  }, []);
+
+  const closeAll = () => {
+    setUnread([]);
+    markAllNotificationsRead().catch(() => {});
+  };
+
+  if (!user || unread.length === 0 || pathname.toLowerCase().startsWith("/login")) return null;
+
+  if (user.role === "CITIZEN") {
+    // te vjetrat te parat, qe me i lexu sipas radhes
+    return <BigPopup unread={[...unread].reverse()} onClose={closeOne} onCloseAll={closeAll} />;
+  }
+  return <SmallToasts unread={unread} onClose={closeOne} onCloseAll={closeAll} />;
 }

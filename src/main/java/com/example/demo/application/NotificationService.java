@@ -1,8 +1,10 @@
 package com.example.demo.application;
 
 import com.example.demo.domain.Notification;
+import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.NotificationEntity;
 import com.example.demo.infrastructure.NotificationRepository;
+import com.example.demo.infrastructure.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +15,19 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
 
-    public NotificationService(NotificationRepository notificationRepository) {
+    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository) {
         this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
+    }
+
+    // i njejti njoftim per krejt adminat dhe stafin
+    @Transactional
+    public void notifyStaff(String title, String message) {
+        userRepository.findAll().stream()
+                .filter(u -> u.getRole() == RoleEnum.ADMIN || u.getRole() == RoleEnum.STAFF)
+                .forEach(u -> notify(u.getId(), title, message));
     }
 
     @Transactional

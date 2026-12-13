@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { getDogs, startSponsorshipCheckout } from "../../../services/donationService";
-import { inputClass, toNumber, validateAmount } from "./donationUtils";
+import { useNavigate } from "react-router-dom";
+import { changeSponsorship, getDogs, startSponsorshipCheckout } from "../../../services/donationService";
+import { euro, inputClass, toNumber, validateAmount } from "./donationUtils";
 import { AmountInputs, ErrorBox, Field, SubmitButton } from "./DonationUI";
+import EmbeddedPayment from "./EmbeddedPayment";
 
 export default function SponsorForm() {
+  const navigate = useNavigate();
+  const [checkout, setCheckout] = useState(null);
   const [dogs, setDogs] = useState([]);
   const [dogsError, setDogsError] = useState("");
   const [dogId, setDogId] = useState("");
@@ -29,12 +33,28 @@ export default function SponsorForm() {
     setError("");
     try {
       const result = await startSponsorshipCheckout(Number(dogId), toNumber(amount), toNumber(confirmAmount));
-      window.location.href = result.checkoutUrl;
+      const s = result.sponsorship;
+      setCheckout({ id: s.id, dogName: s.dogName, amount: s.monthlyAmount, clientSecret: result.clientSecret });
     } catch (err) {
       setError(err.message);
+    } finally {
       setLoading(false);
     }
   };
+
+  if (checkout) {
+    return (
+      <EmbeddedPayment
+        title={`Sponsorizimi${checkout.dogName ? ` i ${checkout.dogName}` : ""} · ${euro(checkout.amount)} / muaj`}
+        clientSecret={checkout.clientSecret}
+        onCancel={() =>
+          changeSponsorship(checkout.id, "cancel").then(() =>
+            navigate(`/sponsorships/cancelled?sponsorshipId=${checkout.id}`)
+          )
+        }
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="rounded-2xl bg-white p-6 md:p-8 shadow-sm">
@@ -71,7 +91,7 @@ export default function SponsorForm() {
       />
 
       <ErrorBox message={error} />
-      <SubmitButton loading={loading} loadingText="Duke të dërguar te pagesa...">
+      <SubmitButton loading={loading} loadingText="Duke përgatitur pagesën...">
         Sponsorizo
       </SubmitButton>
     </form>

@@ -36,7 +36,7 @@ public class DogSponsorshipController {
         var result = paymentService.startSponsorshipCheckout(
                 userId, request.dogId(), request.monthlyAmount(), request.confirmAmount());
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                new SponsorshipCheckoutResponse(SponsorshipResponse.from(result.sponsorship()), result.checkoutUrl()));
+                new SponsorshipCheckoutResponse(SponsorshipResponse.from(result.sponsorship()), result.clientSecret()));
     }
 
     @GetMapping("/my")

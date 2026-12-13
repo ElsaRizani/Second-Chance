@@ -81,6 +81,9 @@ public class DogSponsorshipService {
                 "Sponsorizimi u aktivizua",
                 "Tani je sponsor i " + entity.getDog().getName() + " me "
                         + entity.getMonthlyAmount() + " € në muaj. Faleminderit!");
+        notificationService.notifyStaff("Sponsorizim i ri",
+                entity.getCitizen().getUserid().getFullName() + " po e sponsorizon " + entity.getDog().getName()
+                        + " me " + entity.getMonthlyAmount() + " € në muaj.");
         return saved;
     }
 

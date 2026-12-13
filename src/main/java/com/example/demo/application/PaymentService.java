@@ -25,9 +25,10 @@ public class PaymentService {
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
     private static final String STRIPE_PAYMENT_METHOD = "STRIPE_CHECKOUT";
 
-    public record CheckoutResult(DonationEntity donation, String checkoutUrl) {}
+    // clientSecret i duhet frontendit me e hap formen e stripe brenda faqes
+    public record CheckoutResult(DonationEntity donation, String clientSecret) {}
 
-    public record SponsorshipCheckoutResult(DogSponsorshipEntity sponsorship, String checkoutUrl) {}
+    public record SponsorshipCheckoutResult(DogSponsorshipEntity sponsorship, String clientSecret) {}
 
     private final PaymentRepository paymentRepository;
     private final DonationService donationService;
@@ -57,7 +58,7 @@ public class PaymentService {
         payment.setDonation(donation);
         paymentRepository.save(payment);
 
-        return new CheckoutResult(donation, session.getUrl());
+        return new CheckoutResult(donation, session.getClientSecret());
     }
 
     // Sponsorizimi: qytetari paguan muajin e pare, webhook-u e ben ACTIVE
@@ -74,7 +75,7 @@ public class PaymentService {
         payment.setDogSponsorship(sponsorship);
         paymentRepository.save(payment);
 
-        return new SponsorshipCheckoutResult(sponsorship, session.getUrl());
+        return new SponsorshipCheckoutResult(sponsorship, session.getClientSecret());
     }
 
     // Anulimi: mbyllet sesioni ne stripe qe mos me mujt me u pagu ma vone
