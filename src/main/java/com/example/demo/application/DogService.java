@@ -19,11 +19,14 @@ public class DogService {
     private final AdoptionApplicationRepository adoptionApplicationRepository;
     private final UserRepository userRepository;
     private final ShelterRepository shelterRepository;
+    private final NotificationService notificationService;
 
     public DogService(DogRepository dogRepository, DogPhotoRepository dogPhotoRepository,
             CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository,
             ShelterService shelterService, AdoptionApplicationRepository adoptionApplicationRepository,
-            UserRepository userRepository, ShelterRepository shelterRepository) {
+            UserRepository userRepository, ShelterRepository shelterRepository,
+            NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.dogRepository = dogRepository;
         this.dogPhotoRepository = dogPhotoRepository;
         this.captureRecordRepository = captureRecordRepository;
@@ -79,7 +82,16 @@ public class DogService {
         entity.setShelterId(dog.getShelterId());
         entity.setSurrenderRecord(surrender);
 
-        return dogRepository.save(entity).getId();
+        Long dogId = dogRepository.save(entity).getId();
+
+        // njofton qytetarin qe e dorezoi qenin
+        if (surrender.getCitizen() != null && surrender.getCitizen().getUserid() != null) {
+            notificationService.notify(surrender.getCitizen().getUserid().getId(),
+                    "Dorëzimi u pranua",
+                    "Qeni që dorëzuat u pranua në strehimore me emrin " + dog.getName() + ". Faleminderit!");
+        }
+
+        return dogId;
     }
 
     @Transactional

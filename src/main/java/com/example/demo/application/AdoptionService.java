@@ -20,15 +20,25 @@ public class AdoptionService {
     private final AdoptionContractRepository contractRepository;
     private final DogRepository dogRepository;
     private final CitizenProfileRepository citizenRepository;
+    private final NotificationService notificationService;
 
     public AdoptionService(AdoptionApplicationRepository applicationRepository,
                            AdoptionContractRepository contractRepository,
                            DogRepository dogRepository,
-                           CitizenProfileRepository citizenRepository) {
+                           CitizenProfileRepository citizenRepository,
+                           NotificationService notificationService) {
         this.applicationRepository = applicationRepository;
         this.contractRepository = contractRepository;
         this.dogRepository = dogRepository;
         this.citizenRepository = citizenRepository;
+        this.notificationService = notificationService;
+    }
+
+    // njofton qytetarin qe ka aplikuar
+    private void notifyApplicant(AdoptionApplicationEntity application, String title, String message) {
+        CitizenProfileEntity citizen = application.getCitizen();
+        if (citizen == null || citizen.getUserid() == null) return;
+        notificationService.notify(citizen.getUserid().getId(), title, message);
     }
 
     // workflow 1: e bejme submit nje aplikacion per adoptim te nje qeni
@@ -109,10 +119,15 @@ public class AdoptionService {
             otherApp.reject();
             otherApplication.setStatus(otherApp.getStatus());
             applicationRepository.save(otherApplication);
+            notifyApplicant(otherApplication, "Aplikimi u refuzua",
+                    dog.getName() + " u adoptua nga një familje tjetër. Faleminderit për interesimin!");
         }
 
         dog.setStatus(DogStatusEnum.ADOPTED);
         dogRepository.save(dog);
+
+        notifyApplicant(entity, "Aplikimi u aprovua",
+                "Aplikimi juaj për adoptimin e " + dog.getName() + " u aprovua. Urime!");
     }
 
     // workflow 3: e refuzojme aplikimin dhe nese nuk ka aplikime te tjera, e kthejme qenin ne strehimore
@@ -140,6 +155,9 @@ public class AdoptionService {
             dog.setStatus(DogStatusEnum.IN_SHELTER);
             dogRepository.save(dog);
         }
+
+        notifyApplicant(entity, "Aplikimi u refuzua",
+                "Aplikimi juaj për adoptimin e " + dog.getName() + " nuk u aprovua.");
     }
     public List<AdoptionApplicationResponse> getAllApplicationsForFrontend() {
         return applicationRepository.findAll().stream().map(app -> new AdoptionApplicationResponse(
