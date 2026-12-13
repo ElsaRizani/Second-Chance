@@ -26,13 +26,16 @@ public class DogSponsorshipService {
     private final DogSponsorshipRepository sponsorshipRepository;
     private final DogRepository dogRepository;
     private final AccessControlService accessControl;
+    private final NotificationService notificationService;
 
     public DogSponsorshipService(DogSponsorshipRepository sponsorshipRepository,
                                  DogRepository dogRepository,
-                                 AccessControlService accessControl) {
+                                 AccessControlService accessControl,
+                                 NotificationService notificationService) {
         this.sponsorshipRepository = sponsorshipRepository;
         this.dogRepository = dogRepository;
         this.accessControl = accessControl;
+        this.notificationService = notificationService;
     }
 
     // Workflow 1: krijohet si PENDING, behet ACTIVE vetem pasi webhook-u konfirmon pagesen
@@ -72,7 +75,16 @@ public class DogSponsorshipService {
         DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
         requireStatus(entity, PENDING, "aktivizohet");
         entity.setStatus(ACTIVE);
-        return sponsorshipRepository.save(entity);
+        DogSponsorshipEntity saved = sponsorshipRepository.save(entity);
+
+        notificationService.notify(entity.getCitizen().getUserid().getId(),
+                "Sponsorizimi u aktivizua",
+                "Tani je sponsor i " + entity.getDog().getName() + " me "
+                        + entity.getMonthlyAmount() + " € në muaj. Faleminderit!");
+        notificationService.notifyStaff("Sponsorizim i ri",
+                entity.getCitizen().getUserid().getFullName() + " po e sponsorizon " + entity.getDog().getName()
+                        + " me " + entity.getMonthlyAmount() + " € në muaj.");
+        return saved;
     }
 
     // thirret nga webhook-u kur pagesa deshton ose sesioni skadon
@@ -102,11 +114,11 @@ public class DogSponsorshipService {
         return sponsorshipRepository.save(entity);
     }
 
-    // Workflow 4: Anulimi - PENDING nuk anulohet ketu, ate e mbyll webhook-u kur skadon pagesa
+    // Workflow 4: Anulimi, edhe PENDING (sesionin ne stripe e mbyll PaymentService)
     @Transactional
     public DogSponsorshipEntity cancelSponsorship(Long userId, Long sponsorshipId) {
         DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
-        if (!ACTIVE.equals(entity.getStatus()) && !PAUSED.equals(entity.getStatus())) {
+        if (CANCELLED.equals(entity.getStatus())) {
             throw new IllegalStateException(
                     "Sponsorizimi nuk mund te anulohet. Statusi aktual eshte: " + entity.getStatus());
         }

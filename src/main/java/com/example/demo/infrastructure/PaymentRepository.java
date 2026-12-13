@@ -13,5 +13,7 @@ public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
 
     Optional<PaymentEntity> findFirstByDonation_IdOrderByIdDesc(Long donationId);
 
+    Optional<PaymentEntity> findFirstByDogSponsorship_IdOrderByIdDesc(Long sponsorshipId);
+
     List<PaymentEntity> findAllByOrderByIdDesc();
 }

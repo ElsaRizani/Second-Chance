@@ -25,9 +25,10 @@ public class PaymentService {
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
     private static final String STRIPE_PAYMENT_METHOD = "STRIPE_CHECKOUT";
 
-    public record CheckoutResult(DonationEntity donation, String checkoutUrl) {}
+    // clientSecret i duhet frontendit me e hap formen e stripe brenda faqes
+    public record CheckoutResult(DonationEntity donation, String clientSecret) {}
 
-    public record SponsorshipCheckoutResult(DogSponsorshipEntity sponsorship, String checkoutUrl) {}
+    public record SponsorshipCheckoutResult(DogSponsorshipEntity sponsorship, String clientSecret) {}
 
     private final PaymentRepository paymentRepository;
     private final DonationService donationService;
@@ -57,7 +58,7 @@ public class PaymentService {
         payment.setDonation(donation);
         paymentRepository.save(payment);
 
-        return new CheckoutResult(donation, session.getUrl());
+        return new CheckoutResult(donation, session.getClientSecret());
     }
 
     // Sponsorizimi: qytetari paguan muajin e pare, webhook-u e ben ACTIVE
@@ -74,7 +75,7 @@ public class PaymentService {
         payment.setDogSponsorship(sponsorship);
         paymentRepository.save(payment);
 
-        return new SponsorshipCheckoutResult(sponsorship, session.getUrl());
+        return new SponsorshipCheckoutResult(sponsorship, session.getClientSecret());
     }
 
     // Anulimi: mbyllet sesioni ne stripe qe mos me mujt me u pagu ma vone
@@ -82,15 +83,28 @@ public class PaymentService {
     @Transactional
     public DonationEntity cancelDonation(Long userId, Long donationId) {
         DonationEntity donation = donationService.cancelMyDonation(userId, donationId);
+        closePendingPayment(paymentRepository.findFirstByDonation_IdOrderByIdDesc(donationId).orElse(null),
+                "Donacioni eshte paguar tashme, nuk mund te anulohet.");
+        return donation;
+    }
 
-        PaymentEntity payment = paymentRepository.findFirstByDonation_IdOrderByIdDesc(donationId).orElse(null);
+    // njejt per sponsorizimin, nese ende s'osht pagu muaji i pare
+    @Transactional
+    public DogSponsorshipEntity cancelSponsorship(Long userId, Long sponsorshipId) {
+        DogSponsorshipEntity sponsorship = sponsorshipService.cancelSponsorship(userId, sponsorshipId);
+        closePendingPayment(paymentRepository.findFirstByDogSponsorship_IdOrderByIdDesc(sponsorshipId).orElse(null),
+                "Muaji i pare eshte paguar tashme, provo perseri pas pak.");
+        return sponsorship;
+    }
+
+    private void closePendingPayment(PaymentEntity payment, String alreadyPaidMessage) {
         if (payment == null || !PaymentStatusEnum.PENDING.name().equals(payment.getStatus())) {
-            return donation;
+            return;
         }
 
         Session session = stripeGateway.retrieveSession(payment.getTransactionId());
         if ("paid".equals(session.getPaymentStatus())) {
-            throw new IllegalStateException("Donacioni eshte paguar tashme, nuk mund te anulohet.");
+            throw new IllegalStateException(alreadyPaidMessage);
         }
         if ("open".equals(session.getStatus())) {
             stripeGateway.expireSession(session);
@@ -98,7 +112,6 @@ public class PaymentService {
 
         payment.setStatus(PaymentStatusEnum.FAILED.name());
         paymentRepository.save(payment);
-        return donation;
     }
 
     private PaymentEntity newPendingPayment(Long donationId, String sessionId) {

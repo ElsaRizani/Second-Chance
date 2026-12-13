@@ -1,29 +1,42 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getMyDonation } from "../../services/donationService";
+import { getMyDonation, getMySponsorships } from "../../services/donationService";
 
 // webhooku vonon pak ndonjeher, kontrollo disa her
 const CHECK_EVERY_MS = 2000;
 const MAX_CHECKS = 15;
 
+// e njejta faqe per donacion (?donationId) edhe sponsorizim (?sponsorshipId)
+async function loadPayment(donationId, sponsorshipId) {
+  if (donationId) {
+    const d = await getMyDonation(donationId);
+    return { status: d.status, done: d.status === "COMPLETED", amount: d.amount };
+  }
+  const s = (await getMySponsorships()).find((x) => String(x.id) === sponsorshipId);
+  if (!s) throw new Error("Sponsorizimi nuk u gjet.");
+  return { status: s.status, done: s.status === "ACTIVE" || s.status === "PAUSED", amount: s.monthlyAmount, dogName: s.dogName };
+}
+
 export default function DonationSuccess() {
   const [params] = useSearchParams();
   const donationId = params.get("donationId");
-  const [donation, setDonation] = useState(null);
-  const [error, setError] = useState(donationId ? "" : "Mungon numri i donacionit.");
+  const sponsorshipId = params.get("sponsorshipId");
+  const isSponsorship = !donationId && !!sponsorshipId;
+  const [payment, setPayment] = useState(null);
+  const [error, setError] = useState(donationId || sponsorshipId ? "" : "Mungon numri i pagesës.");
   const [gaveUp, setGaveUp] = useState(false);
 
   useEffect(() => {
-    if (!donationId) return;
+    if (!donationId && !sponsorshipId) return;
     let checks = 0;
     let timer;
     let stopped = false;
 
     const check = async () => {
       try {
-        const data = await getMyDonation(donationId);
+        const data = await loadPayment(donationId, sponsorshipId);
         if (stopped) return;
-        setDonation(data);
+        setPayment(data);
         checks += 1;
         if (data.status === "PENDING") {
           if (checks < MAX_CHECKS) timer = setTimeout(check, CHECK_EVERY_MS);
@@ -39,25 +52,28 @@ export default function DonationSuccess() {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [donationId]);
+  }, [donationId, sponsorshipId]);
 
   let title = "Duke e kontrolluar pagesën...";
   let text = "Prit pak, po e konfirmojmë pagesën me Stripe.";
   let ok = false;
+  const amount = payment ? Number(payment.amount).toFixed(2) : "";
 
   if (error) {
     title = "Diçka shkoi keq";
     text = error;
-  } else if (donation?.status === "COMPLETED") {
-    title = "Faleminderit për donacionin!";
-    text = `Donacioni prej ${Number(donation.amount).toFixed(2)} € u krye me sukses. Ndihma jote shkon direkt te qentë.`;
+  } else if (payment?.done) {
     ok = true;
-  } else if (donation?.status === "FAILED" || donation?.status === "CANCELLED") {
+    title = isSponsorship ? "Faleminderit për sponsorizimin!" : "Faleminderit për donacionin!";
+    text = isSponsorship
+      ? `Tani je sponsor i ${payment.dogName} me ${amount} € në muaj. Muaji i parë u pagua me sukses.`
+      : `Donacioni prej ${amount} € u krye me sukses. Ndihma jote shkon direkt te qentë.`;
+  } else if (payment?.status === "FAILED" || payment?.status === "CANCELLED") {
     title = "Pagesa nuk u krye";
     text = "Nuk u tërhoq asnjë shumë. Mund të provosh përsëri.";
   } else if (gaveUp) {
     title = "Pagesa po përpunohet";
-    text = "Konfirmimi po vonon pak. Kontrollo statusin më vonë te donacionet e tua.";
+    text = "Konfirmimi po vonon pak. Kontrollo statusin më vonë te \"Të miat\".";
   }
 
   return (
@@ -75,10 +91,10 @@ export default function DonationSuccess() {
 
         <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
           <Link
-            to="/donacionet-publike"
+            to="/donacionet-publike?tab=te-miat"
             className="rounded-lg border border-[#DCC6A0] px-5 py-2.5 font-semibold text-[#6B5738] hover:bg-[#FAF7F1]"
           >
-            Kthehu te donacionet
+            Shiko të miat
           </Link>
           <Link
             to="/Home"

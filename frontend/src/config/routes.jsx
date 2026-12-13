@@ -29,8 +29,34 @@ export const PUBLIC_PAGES = [
   { path: "/donacionet-publike", name: "Donacionet", element: <Pages.CitizenDonations />, protected: true, },
 
   // stripe kthen ktu, hidden qe mos me dal ne navbar
-  { path: "/donations/success", name: "Pagesa u krye", element: <Pages.DonationSuccess />, protected: true, hidden: true, },
-  { path: "/donations/cancelled", name: "Pagesa u anulua", element: <Pages.DonationCancelled />, protected: true, hidden: true, },
+  {
+    path: "/donations/success",
+    name: "Pagesa u krye",
+    element: <Pages.DonationSuccess />,
+    protected: true,
+    hidden: true,
+  },
+  {
+    path: "/donations/cancelled",
+    name: "Pagesa u anulua",
+    element: <Pages.DonationCancelled />,
+    protected: true,
+    hidden: true,
+  },
+  {
+    path: "/sponsorships/success",
+    name: "Sponsorizimi u krye",
+    element: <Pages.DonationSuccess />,
+    protected: true,
+    hidden: true,
+  },
+  {
+    path: "/sponsorships/cancelled",
+    name: "Sponsorizimi u anulua",
+    element: <Pages.DonationCancelled />,
+    protected: true,
+    hidden: true,
+  },
 ];
 export const INTERNAL_PAGES = [
   {

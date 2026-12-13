@@ -36,7 +36,7 @@ public class DogSponsorshipController {
         var result = paymentService.startSponsorshipCheckout(
                 userId, request.dogId(), request.monthlyAmount(), request.confirmAmount());
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                new SponsorshipCheckoutResponse(SponsorshipResponse.from(result.sponsorship()), result.checkoutUrl()));
+                new SponsorshipCheckoutResponse(SponsorshipResponse.from(result.sponsorship()), result.clientSecret()));
     }
 
     @GetMapping("/my")
@@ -57,7 +57,7 @@ public class DogSponsorshipController {
 
     @PatchMapping("/{id}/cancel")
     public SponsorshipResponse cancel(Authentication authentication, @PathVariable Long id) {
-        return SponsorshipResponse.from(sponsorshipService.cancelSponsorship(accessControl.currentUserId(authentication), id));
+        return SponsorshipResponse.from(paymentService.cancelSponsorship(accessControl.currentUserId(authentication), id));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','STAFF')")

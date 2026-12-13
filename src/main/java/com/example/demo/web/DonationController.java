@@ -43,7 +43,7 @@ public class DonationController {
                 donation.getAmount(),
                 donation.getCurrency(),
                 donation.getStatus(),
-                result.checkoutUrl()));
+                result.clientSecret()));
     }
 
     // Donacionet e qytetarit te kycur

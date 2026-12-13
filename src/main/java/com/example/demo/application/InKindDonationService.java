@@ -21,13 +21,16 @@ public class InKindDonationService {
     private final InKindDonationRepository inKindDonationRepository;
     private final DogRepository dogRepository;
     private final AccessControlService accessControl;
+    private final NotificationService notificationService;
 
     public InKindDonationService(InKindDonationRepository inKindDonationRepository,
                                  DogRepository dogRepository,
-                                 AccessControlService accessControl) {
+                                 AccessControlService accessControl,
+                                 NotificationService notificationService) {
         this.inKindDonationRepository = inKindDonationRepository;
         this.dogRepository = dogRepository;
         this.accessControl = accessControl;
+        this.notificationService = notificationService;
     }
 
     // Workflow 1: Dorëzimi i një donacioni në natyrë (ushqim, batanije, barna, etj.) per nje qen ne gjendje kritike
@@ -64,8 +67,13 @@ public class InKindDonationService {
         entity.setUnit(domainDonation.getUnit());
         entity.setStatus(InKindDonationStatusEnum.PENDING.name());
         entity.setDonatedDate(domainDonation.getDonatedDate());
+        InKindDonationEntity saved = inKindDonationRepository.save(entity);
 
-        return inKindDonationRepository.save(entity);
+        // stafi duhet me dit qe me e pranu
+        notificationService.notifyStaff("Donacion i ri në natyrë",
+                citizen.getUserid().getFullName() + " dhuroi " + quantity + " " + unit + " " + itemName.trim()
+                        + " për " + dog.getName() + ". Shënoje si të pranuar kur të vijë.");
+        return saved;
     }
 
     // Workflow 2: Streha konfirmon se e ka pranuar donacionin material
@@ -81,7 +89,13 @@ public class InKindDonationService {
         }
 
         entity.setStatus(InKindDonationStatusEnum.RECEIVED.name());
-        return inKindDonationRepository.save(entity);
+        InKindDonationEntity saved = inKindDonationRepository.save(entity);
+
+        notificationService.notify(entity.getCitizen().getUserid().getId(),
+                "Donacioni në natyrë u pranua",
+                "Strehimorja i pranoi " + entity.getQuantity() + " " + entity.getUnit() + " " + entity.getItemName()
+                        + " për " + entity.getDog().getName() + ". Faleminderit!");
+        return saved;
     }
 
     // Workflow 3: Qytetari anulon donacionin e vet, vetem para se ta pranoje stafi
