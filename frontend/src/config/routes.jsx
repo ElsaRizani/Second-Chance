@@ -57,6 +57,13 @@ export const PUBLIC_PAGES = [
     protected: true,
     hidden: true,
   },
+  {
+    path: "/faturat/:paymentId",
+    name: "Fatura",
+    element: <Pages.Invoice />,
+    protected: true,
+    hidden: true,
+  },
 ];
 
 export const INTERNAL_PAGES = [
