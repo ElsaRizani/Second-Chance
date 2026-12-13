@@ -43,7 +43,7 @@ export default function Users() {
     try {
       const payload = {
         email: formData.email,
-        password: formData.password,
+        passwordHash: formData.password,
         fullName: formData.fullName,
         jobTitle: formData.jobTitle,
         licenseNumber: null,
@@ -128,7 +128,8 @@ export default function Users() {
     { key: "fullName", label: "Emri i plotë" },
     { key: "email", label: "Email", type: "email" },
     { key: "password", label: "Fjalëkalimi", type: "password", required: formMode === "CREATE", },
-    { key: "jobTitle", label: "Pozita", type: "select",
+    {
+      key: "jobTitle", label: "Pozita", type: "select",
       options: [
         { value: "SHELTER_MANAGER", label: "Menaxher Strehimoreje", },
         { value: "VETERINARIAN", label: "Veteriner", },
@@ -149,10 +150,10 @@ export default function Users() {
       onAdd={
         canModify
           ? () => {
-              setFormMode("CREATE");
-              setSelectedUser(null);
-              setIsModalOpen(true);
-            }
+            setFormMode("CREATE");
+            setSelectedUser(null);
+            setIsModalOpen(true);
+          }
           : null
       }
       onEdit={canModify ? handleEdit : null}

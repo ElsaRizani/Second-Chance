@@ -9,11 +9,33 @@ function toError(err, fallback) {
 
 export async function getMyShelter(userId) {
   try {
-    const response = await api.get("/api/shelters/my", {
+    const response = await api.get("/shelters/my", {
       headers: { "X-User-Id": userId },
     });
     return response.data; // { id, name, municipality, capacity, dogCount }
   } catch (err) {
     throw toError(err, "Strehimorja nuk u ngarkua. Provo përsëri.");
+  }
+}
+
+export async function getAllShelters(userId) {
+  try {
+    const response = await api.get("/shelters", {
+      headers: { "X-User-Id": userId },
+    });
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Strehimoret nuk u ngarkuan. Provo përsëri.");
+  }
+}
+
+export async function createShelter(userId, payload) {
+  try {
+    const response = await api.post("/shelters", payload, {
+      headers: { "X-User-Id": userId },
+    });
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Strehimorja nuk u krijua. Provo përsëri.");
   }
 }

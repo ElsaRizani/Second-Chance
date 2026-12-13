@@ -1,5 +1,14 @@
 import api from "./api";
 
+export const TOOL_TYPES = [
+  "Ushqim për qen",
+  "Furnizime mjekësore",
+  "Rripa dhe jakë",
+  "Furnizime pastrimi",
+  "Lodra",
+  "Shtretër dhe batanije",
+];
+
 function toError(err, fallback) {
   if (!err.response) {
     return new Error("Nuk u lidh me serverin. A është i ndezur backend-i?");
