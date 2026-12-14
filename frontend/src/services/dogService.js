@@ -72,3 +72,11 @@ export async function registerSurrenderedDog(userId, surrenderId, form) {
     throw toError(err, "Qeni nuk u regjistrua. Provo përsëri.");
   }
 }
+export async function getDogPhotos(dogId) {
+  try {
+    const response = await api.get(`/dogs/${dogId}/photos`);
+    return Array.isArray(response.data) ? response.data : [];
+  } catch {
+    return [];
+  }
+}

@@ -8,18 +8,19 @@ function toError(err, fallback) {
   return new Error(err.response.data?.error || err.response.data?.message || fallback);
 }
 
-export async function createStrayReport(form) {
+export async function createStrayReport(form, photoFile) {
   try {
     await refreshCsrfToken();
-    const response = await api.post(
-      "/stray-reports",
-      {
-        location: form.location.trim(),
-        description: form.description.trim(),
-        color: form.color,
-        photoURL: form.photoURL.trim() || null,
-      },
-    );
+
+    const data = new FormData();
+    data.append("location", form.location.trim());
+    data.append("description", form.description.trim());
+    data.append("color", form.color);
+    if (photoFile) data.append("photo", photoFile);
+
+    const response = await api.post("/stray-reports/with-photo", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return response.data;
   } catch (err) {
     throw toError(err, "Ndodhi një gabim. Provo përsëri.");
@@ -28,7 +29,7 @@ export async function createStrayReport(form) {
 
 export async function getMyReports(userId) {
   try {
-    const response = await api.get("/api/stray-reports/my", {
+    const response = await api.get("/stray-reports/my", {
       headers: { "X-User-Id": userId },
     });
     return response.data;

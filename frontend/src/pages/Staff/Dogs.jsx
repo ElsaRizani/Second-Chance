@@ -8,6 +8,7 @@ import { getDogColumns } from "../../components/common/Tables/TableColumns";
 import { getCaptureRecords } from "../../services/captureService";
 import { getMyShelterDogs, registerCapturedDog } from "../../services/dogService";
 import { getMyShelter } from "../../services/shelterService";
+import { photoSrc } from "../../services/photoUrl";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -361,7 +362,7 @@ export default function Dogs() {
                         <td className="px-5 py-4">
                           {photo ? (
                             <img
-                              src={photo}
+                              src={photoSrc(photo)}
                               alt="Qeni"
                               className="h-12 w-12 rounded-lg object-cover"
                             />

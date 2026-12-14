@@ -1,9 +1,12 @@
 package com.example.demo.web;
 
 import com.example.demo.application.StrayReportService;
+import com.example.demo.infrastructure.PhotoStorage;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import com.example.demo.infrastructure.UserEntity;
 import com.example.demo.infrastructure.UserRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -19,11 +22,15 @@ public class StrayReportController {
 
         private final UserRepository userRepository;
 
+        private final PhotoStorage photoStorage;
+
         public StrayReportController(
                         StrayReportService strayReportService,
-                        UserRepository userRepository) {
+                        UserRepository userRepository,
+                        PhotoStorage photoStorage) {
                 this.strayReportService = strayReportService;
                 this.userRepository = userRepository;
+                this.photoStorage = photoStorage;
         }
 
         @PostMapping
@@ -46,6 +53,36 @@ public class StrayReportController {
                                 request.description(),
                                 request.color(),
                                 request.photoURL());
+
+                return ResponseEntity.status(HttpStatus.CREATED)
+                                .body("Raportimi per qenin endacak u krijua me sukses.");
+        }
+
+        @PostMapping(value = "/with-photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ResponseEntity<String> createStrayReportWithPhoto(
+                        Authentication authentication,
+                        @RequestParam("location") String location,
+                        @RequestParam("description") String description,
+                        @RequestParam("color") String color,
+                        @RequestPart(value = "photo", required = false) MultipartFile photo) {
+
+                Long currentUserId = authentication == null
+                                || !authentication.isAuthenticated()
+                                || authentication instanceof AnonymousAuthenticationToken
+                                                ? null
+                                                : userRepository.findByEmail(authentication.getName())
+                                                                .map(UserEntity::getId)
+                                                                .orElseThrow(() -> new IllegalStateException(
+                                                                                "Authenticated user no longer exists."));
+
+                String photoURL = photoStorage.saveStrayPhoto(photo);
+
+                strayReportService.createStrayReport(
+                                currentUserId,
+                                location,
+                                description,
+                                color,
+                                photoURL);
 
                 return ResponseEntity.status(HttpStatus.CREATED)
                                 .body("Raportimi per qenin endacak u krijua me sukses.");
