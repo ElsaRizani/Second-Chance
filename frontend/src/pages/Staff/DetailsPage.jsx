@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getItems } from "../../services/api";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
 const FIELD_LABELS = {
     id: "ID",
@@ -105,7 +106,7 @@ export default function DetailsPage({ endpoint, title, listPath }) {
                 onClick={handleBack}
                 className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2 font-medium"
             >
-                <span>←</span> Kthehu mbrapa
+                <ChevronLeftIcon width={30}/> Kthehu mbrapa
             </button>
 
             <div className="bg-white rounded-3xl shadow-sm border border-[#F3ECDF] overflow-hidden">
