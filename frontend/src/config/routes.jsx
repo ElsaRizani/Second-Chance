@@ -18,16 +18,16 @@ import {
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
 export const PUBLIC_PAGES = [
-  { path: "/qente/:id", element: <DogDetailsPublic /> },
-  { path: "/aplikimet-e-mia/:id", element: <Pages.ApplicationDetails />, protected: true },
-  { path: "/Adoption", element: <Pages.Adoption />, protected: true },
+  { path: "/qente/:id", element: <DogDetailsPublic />, hidden: true, },
+  { path: "/aplikimet-e-mia/:id", element: <Pages.ApplicationDetails />, protected: true,  hidden: true, },
+  { path: "/Adoption", element: <Pages.Adoption />, protected: true, hidden: true, },
   { path: "/Home", name: "Ballina", element: <Pages.Home />, protected: false },
   { path: "/kerko-qen", name: "Qentë", element: <Pages.DogsPublic />, protected: false, },
   { path: "/Raporto", name: "Raporto", element: <Pages.Report />, protected: false, },
   { path: "/raportimet-e-mia", name: "Raportimet e mia", element: <Pages.MyReports />, protected: true, },
-  { path: "/aplikimet-e-mia", name: "Aplikimet e Mia", element: <Pages.MyApplications />, protected: true },
+  { path: "/aplikimet-e-mia", name: "Aplikimet e Mia", element: <Pages.MyApplications />, protected: true, },
   { path: "/dorezo-qenin", name: "Dorëzo Qen", element: <Pages.Surrender />, protected: true },
-  { path: "/profili", element: <Pages.Profile />, protected: true, },
+  { path: "/profili", element: <Pages.Profile />, protected: true, hidden: true, },
   { path: "/donacionet-publike", name: "Donacionet", element: <Pages.CitizenDonations />, protected: true, },
 
   // stripe kthen ktu, hidden qe mos me dal ne navbar
