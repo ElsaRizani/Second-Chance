@@ -39,6 +39,8 @@ class AdoptionServiceTest {
     private DogRepository dogRepository;
     @Mock
     private CitizenProfileRepository citizenRepository;
+    @Mock
+    private NotificationService notificationService;
 
     private AdoptionService adoptionService;
     private AdoptionApplicationEntity application;
@@ -50,7 +52,8 @@ class AdoptionServiceTest {
                 applicationRepository,
                 contractRepository,
                 dogRepository,
-                citizenRepository);
+                citizenRepository,
+                notificationService);
 
         dog = new DogEntity();
         dog.setId(10L);
