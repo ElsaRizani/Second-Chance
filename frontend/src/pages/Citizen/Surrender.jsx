@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getStoredUser } from "../../services/authService";
 import { createSurrender, getMySurrenders } from "../../services/surrenderService";
+import { getItems } from "../../services/api";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -34,11 +35,21 @@ export default function Surrender() {
   const [success, setSuccess] = useState(false);
 
   const [records, setRecords] = useState([]);
+  const [allDogs, setAllDogs] = useState([]);
+  const [shelters, setShelters] = useState([]);
   const [loading, setLoading] = useState(Boolean(user));
   const [loadError, setLoadError] = useState("");
 
   const loadRecords = () =>
-    getMySurrenders(user.id).then((data) => setRecords([...data].sort((a, b) => b.id - a.id)));
+    Promise.all([
+      getMySurrenders(user.id),
+      getItems("/dogs").catch(() => []),
+      getItems("/shelters").catch(() => []),
+    ]).then(([data, dogsData, sheltersData]) => {
+      setRecords([...(Array.isArray(data) ? data : [])].sort((a, b) => b.id - a.id));
+      setAllDogs(Array.isArray(dogsData) ? dogsData : []);
+      setShelters(Array.isArray(sheltersData) ? sheltersData : []);
+    });
 
   useEffect(() => {
     if (!user) return;
@@ -68,7 +79,7 @@ export default function Surrender() {
     try {
       await createSurrender(user.id, form);
       setSuccess(true);
-      setForm({ ...form, reason: "" }); // emri dhe mbiemri mbeten
+      setForm({ ...form, reason: "" });
       await loadRecords();
     } catch (err) {
       setSaveError(err.message);
@@ -78,10 +89,9 @@ export default function Surrender() {
   };
 
   const inputClass = (field) =>
-    `w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${
-      errors[field]
-        ? "border-red-400 focus:ring-red-200"
-        : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
+    `w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${errors[field]
+      ? "border-red-400 focus:ring-red-200"
+      : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
     }`;
 
   if (!user) {
@@ -185,39 +195,67 @@ export default function Surrender() {
         )}
 
         <div className="mt-4 space-y-4">
-          {records.map((r) => (
-            <div key={r.id} className="rounded-2xl bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium text-gray-900">Dorëzimi #{r.id}</span>
-                  {r.accepted ? (
-                    <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                      Pranuar në strehimore
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
-                      Në pritje
-                    </span>
-                  )}
+          {records.map((r) => {
+            const matchedDog = allDogs.find((d) => {
+              const linkedId =
+                d.surrenderRecordId ??
+                d.surrenderId ??
+                d.surrender_record_id ??
+                d.surrender_id;
+              return linkedId != null && Number(linkedId) === Number(r.id);
+            });
+
+            const isAccepted =
+              Boolean(r.accepted) ||
+              Boolean(matchedDog) ||
+              ["ACCEPTED", "APPROVED", "IN_SHELTER"].includes(
+                String(r.status || "").toUpperCase()
+              );
+
+            const resolvedDogName = r.dogName || matchedDog?.name || "Qeni";
+            const matchedShelter = shelters.find(
+              (s) => Number(s.id) === Number(matchedDog?.shelterId ?? r.shelterId)
+            );
+            const resolvedShelterName =
+              r.shelterName ||
+              matchedDog?.shelterName ||
+              matchedDog?.shelter?.name ||
+              matchedShelter?.name;
+
+            return (
+              <div key={r.id} className="rounded-2xl bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-medium text-gray-900">Dorëzimi #{r.id}</span>
+                    {isAccepted ? (
+                      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                        Pranuar në strehimore
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
+                        Në pritje
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-sm text-gray-500">{formatDate(r.surrenderDate)}</span>
                 </div>
-                <span className="text-sm text-gray-500">{formatDate(r.surrenderDate)}</span>
+
+                <p className="mt-2 text-sm text-gray-600">{r.reason}</p>
+
+                {isAccepted && (
+                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+                    <svg className="h-4 w-4 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <span>
+                      <strong>{resolvedDogName}</strong> u pranua
+                      {resolvedShelterName ? <> në <strong>{resolvedShelterName}</strong></> : " në strehimore"}.
+                    </span>
+                  </div>
+                )}
               </div>
-
-              <p className="mt-2 text-sm text-gray-600">{r.reason}</p>
-
-              {r.accepted && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-                  <svg className="h-4 w-4 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                  </svg>
-                  <span>
-                    <strong>{r.dogName}</strong> u pranua
-                    {r.shelterName ? <> në <strong>{r.shelterName}</strong></> : " në strehimore"}.
-                  </span>
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     </div>

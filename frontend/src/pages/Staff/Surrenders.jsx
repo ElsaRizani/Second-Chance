@@ -26,10 +26,21 @@ export default function Surrenders() {
 
                 const regIds = new Set(
                     (Array.isArray(dogsData) ? dogsData : [])
-                        .map((d) => d.surrenderRecordId)
+                        .map((d) =>
+                            d.surrenderRecordId ??
+                            d.surrenderId ??
+                            d.surrender_record_id ??
+                            d.surrender_id
+                        )
                         .filter(Boolean)
+                        .map(Number)
                 );
-                setRegisteredSurrenderIds(regIds);
+
+                setRegisteredSurrenderIds((prev) => {
+                    const merged = new Set(prev);
+                    regIds.forEach((id) => merged.add(id));
+                    return merged;
+                });
                 setLoading(false);
             })
             .catch((err) => {
@@ -65,17 +76,39 @@ export default function Surrenders() {
 
         createItem(endpoint, dogData)
             .then(() => {
+                setRegisteredSurrenderIds((prev) => {
+                    const next = new Set(prev);
+                    next.add(Number(selectedSurrender.id));
+                    return next;
+                });
                 alert("Qeni u regjistrua me sukses në strehimore!");
                 setIsModalOpen(false);
                 fetchData();
             })
             .catch((err) => {
-                if (err.response?.status === 409 || err.message.includes("409")) {
-                    alert("Ky dorëzim është regjistruar ma herët në një strehimore.");
+                const status = err.response?.status;
+                const backendError =
+                    err.response?.data?.error ||
+                    err.response?.data?.message ||
+                    err.message ||
+                    "";
+
+                const alreadyExists =
+                    status === 409 ||
+                    err.message.includes("409") ||
+                    backendError.toLowerCase().includes("ekziston");
+
+                if (alreadyExists) {
+                    setRegisteredSurrenderIds((prev) => {
+                        const next = new Set(prev);
+                        next.add(Number(selectedSurrender.id));
+                        return next;
+                    });
+                    alert("Ky dorëzim është regjistruar tashmë në një strehimore.");
                     setIsModalOpen(false);
                     fetchData();
                 } else {
-                    alert("Gabim: " + err.message);
+                    alert("Gabim: " + (backendError || err.message));
                 }
             });
     };
@@ -89,7 +122,7 @@ export default function Surrenders() {
             key: "actions",
             label: "Veprime",
             render: (_, row) => {
-                if (registeredSurrenderIds.has(row.id)) {
+                if (registeredSurrenderIds.has(Number(row.id))) {
                     return (
                         <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
                             Në strehimore
