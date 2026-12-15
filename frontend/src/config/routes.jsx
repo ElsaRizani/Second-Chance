@@ -2,6 +2,7 @@ import React from "react";
 import * as Pages from "../pages";
 import DogDetailsPublic from "../pages/DogDetails";
 import DogDetailsStaff from "../pages/Staff/DogDetails";
+import AdoptionContractPage from "../pages/Staff/AdoptionContractPage";
 import {
   Squares2X2Icon,
   UsersIcon,
@@ -97,8 +98,8 @@ export const INTERNAL_PAGES = [
   },
   {
     path: "/qente-staf/:id",
-    element: <Pages.DetailsPage endpoint="/dogs" title="Detajet e Qenit" listPath="/qente" />,
-    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF"],
+    element: <DogDetailsStaff />,
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"],
   },
   {
     path: "/strehimoret",
@@ -131,6 +132,7 @@ export const INTERNAL_PAGES = [
     element: <Pages.Adoptions />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
+
   {
     path: "/dorezimet",
     name: "Dorëzimet",
@@ -162,6 +164,11 @@ export const INTERNAL_PAGES = [
   {
     path: "/adoptimet/:id",
     element: <Pages.ApplicationDetails />,
+    roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/adoptimet/:id/kontrata",
+    element: <AdoptionContractPage />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
   },
 ];

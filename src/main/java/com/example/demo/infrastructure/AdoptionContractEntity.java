@@ -25,6 +25,9 @@ public class AdoptionContractEntity {
         return id;
     }
 
+    @Column(length = 1000)
+    private String notes;
+
     public void setId(Long id) {
         this.id = id;
     }
@@ -59,6 +62,14 @@ public class AdoptionContractEntity {
 
     public void setApplication(AdoptionApplicationEntity application) {
         this.application = application;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
     }
 
 }

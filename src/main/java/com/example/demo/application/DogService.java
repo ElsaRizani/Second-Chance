@@ -1,13 +1,14 @@
 package com.example.demo.application;
 
+import com.example.demo.application.dto.DogResponse;
 import com.example.demo.domain.Dog;
 import com.example.demo.domain.DogStatusEnum;
 import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.*;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 public class DogService {
@@ -37,6 +38,17 @@ public class DogService {
         this.shelterRepository = shelterRepository;
     }
 
+    @Transactional(readOnly = true)
+    public DogEntity getDogById(Long id) {
+        return dogRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Qeni me ID " + id + " nuk u gjet."));
+    }
+
+    @Transactional(readOnly = true)
+    public DogResponse getDogResponseById(Long id) {
+        return toDogResponse(getDogById(id));
+    }
+
     @Transactional
     public Long registerDogFromCapture(String name, String breed, int estimatedAge, String healthCondition,
             Long shelterId, Long captureId) {
@@ -57,6 +69,9 @@ public class DogService {
         entity.setHealthCondition(dog.getHealthCondition());
         entity.setShelterId(dog.getShelterId());
         entity.setCaptureRecord(capture);
+        entity.setOriginType("CAPTURE");
+        entity.setOriginNotes("Regjistruar nga kapja #" + capture.getId());
+        entity.setIntakeDate(LocalDate.now());
 
         return dogRepository.save(entity).getId();
     }
@@ -81,6 +96,9 @@ public class DogService {
         entity.setHealthCondition(dog.getHealthCondition());
         entity.setShelterId(dog.getShelterId());
         entity.setSurrenderRecord(surrender);
+        entity.setOriginType("SURRENDER");
+        entity.setOriginNotes("Regjistruar nga dorezimi #" + surrender.getId());
+        entity.setIntakeDate(LocalDate.now());
 
         Long dogId = dogRepository.save(entity).getId();
 
@@ -118,10 +136,7 @@ public class DogService {
 
     @Transactional(readOnly = true)
     public List<DogEntity> getPublicDogs() {
-        return dogRepository.findAll().stream()
-                .filter(d -> d.getStatus() == DogStatusEnum.IN_SHELTER
-                        || d.getStatus() == DogStatusEnum.PENDING_ADOPTION)
-                .toList();
+        return dogRepository.findAll();
     }
 
     @Transactional(readOnly = true)
@@ -173,22 +188,10 @@ public class DogService {
     }
 
     @Transactional(readOnly = true)
-    public List<com.example.demo.application.dto.DogResponse> getAllDogsForFrontend() {
-        return dogRepository.findAll().stream().map(dog -> {
-            String shelterName = "Pa strehimore";
-            if (dog.getShelterId() != null) {
-                shelterName = shelterService.getShelterNameById(dog.getShelterId());
-            }
-            return new com.example.demo.application.dto.DogResponse(
-                    dog.getId(),
-                    dog.getName(),
-                    dog.getBreed(),
-                    dog.getEstimatedAge(),
-                    dog.getHealthCondition(),
-                    dog.getStatus().toString(),
-                    dog.getShelterId(),
-                    shelterName);
-        }).collect(java.util.stream.Collectors.toList());
+    public List<DogResponse> getAllDogsForFrontend() {
+        return dogRepository.findAll().stream()
+                .map(this::toDogResponse)
+                .collect(java.util.stream.Collectors.toList());
     }
 
     @Transactional
@@ -213,6 +216,9 @@ public class DogService {
         entity.setStatus(dog.getStatus());
         entity.setHealthCondition(dog.getHealthCondition());
         entity.setShelterId(dog.getShelterId());
+        entity.setOriginType("ADMIN_MANUAL");
+        entity.setOriginNotes("Regjistruar direkt nga administratori");
+        entity.setIntakeDate(LocalDate.now());
 
         return dogRepository.save(entity).getId();
     }
@@ -228,5 +234,39 @@ public class DogService {
 
         dogPhotoRepository.deleteAll(dogPhotoRepository.findByDogId(id));
         dogRepository.delete(dog);
+    }
+
+    private DogResponse toDogResponse(DogEntity dog) {
+        String shelterName = "Pa strehimore";
+        if (dog.getShelterId() != null) {
+            shelterName = shelterService.getShelterNameById(dog.getShelterId());
+        }
+
+        Long captureRecordId = dog.getCaptureRecord() != null ? dog.getCaptureRecord().getId() : null;
+        Long surrenderRecordId = dog.getSurrenderRecord() != null ? dog.getSurrenderRecord().getId() : null;
+
+        String resolvedOriginType = dog.getOriginType();
+        if (resolvedOriginType == null || resolvedOriginType.isBlank()) {
+            if (captureRecordId != null) {
+                resolvedOriginType = "CAPTURE";
+            } else if (surrenderRecordId != null) {
+                resolvedOriginType = "SURRENDER";
+            }
+        }
+
+        return new DogResponse(
+                dog.getId(),
+                dog.getName(),
+                dog.getBreed(),
+                dog.getEstimatedAge(),
+                dog.getHealthCondition(),
+                dog.getStatus().toString(),
+                dog.getShelterId(),
+                shelterName,
+                resolvedOriginType,
+                dog.getOriginNotes(),
+                dog.getIntakeDate(),
+                captureRecordId,
+                surrenderRecordId);
     }
 }
