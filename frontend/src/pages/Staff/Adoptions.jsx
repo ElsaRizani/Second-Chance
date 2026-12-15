@@ -2,20 +2,24 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
-import api from "../../services/api";
+import { getItems } from "../../services/api";
+import { useAuth } from "../../useAuth";
 
 export default function Adoptions() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [search, setSearch] = useState("");
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (authLoading) return;
+
     setLoading(true);
-    api.get("/adoptions/applications")
-      .then((res) => {
-        setApplications(Array.isArray(res.data) ? res.data : []);
+    getItems("/adoptions/applications")
+      .then((data) => {
+        setApplications(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch((err) => {
@@ -23,11 +27,12 @@ export default function Adoptions() {
         setError("Nuk mund të merren aplikimet.");
         setLoading(false);
       });
-  }, []);
+  }, [user, authLoading]);
 
   const columns = [
     { key: "id", label: "#", render: (id) => <span className="text-gray-400">#{id}</span> },
     { key: "dogName", label: "Qeni", render: (name) => <span className="font-medium text-gray-900">{name || "-"}</span> },
+    { key: "shelterName", label: "Strehimorja", render: (name) => name || "-" },
     { key: "citizenName", label: "Aplikuesi" },
     { key: "applicationDate", label: "Data" },
     {
