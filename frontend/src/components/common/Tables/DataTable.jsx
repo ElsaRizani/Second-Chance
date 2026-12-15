@@ -45,7 +45,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className="px-5 py-3 font-semibold whitespace-nowrap"
+                  className="px-5 py-3 font-semibold whitespace-normal"
                 >
                   {column.label}
                 </th>
@@ -67,7 +67,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className="px-5 py-3 text-gray-700 whitespace-nowrap"
+                    className="px-5 py-3 text-gray-700 whitespace-normal"
                   >
                     {column.render
                       ? column.render(row[column.key], row)

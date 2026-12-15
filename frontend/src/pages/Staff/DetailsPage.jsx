@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getItems } from "../../services/api";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { photoSrc } from "../../services/photoUrl";
 
 const FIELD_LABELS = {
     id: "ID",
@@ -33,6 +35,26 @@ const FIELD_LABELS = {
 };
 
 const HIDDEN_KEYS = new Set(["password", "photos", "captureRecordId", "surrenderRecordId"]);
+
+const PHOTO_KEYS = ["photoUrl", "photoURL", "imageUrl"];
+
+function DetailPhoto({ url, alt }) {
+    const [failed, setFailed] = useState(false);
+    const src = photoSrc(url);
+
+    if (!src || failed) return null;
+
+    return (
+        <a href={src} target="_blank" rel="noreferrer" className="block bg-[#F3ECDF]">
+            <img
+                src={src}
+                alt={alt}
+                className="mx-auto max-h-96 w-full object-contain"
+                onError={() => setFailed(true)}
+            />
+        </a>
+    );
+}
 
 export default function DetailsPage({ endpoint, title, listPath }) {
     const { id } = useParams();
@@ -88,9 +110,13 @@ export default function DetailsPage({ endpoint, title, listPath }) {
     if (error) return <div className="p-10 text-center text-red-500">{error}</div>;
     if (!item) return null;
 
+    const photoKey = PHOTO_KEYS.find((key) => typeof item[key] === "string" && item[key].trim());
+    const photoUrl = photoKey ? item[photoKey] : null;
+
     const entries = Object.entries(item).filter(
         ([key, val]) =>
             !HIDDEN_KEYS.has(key) &&
+            !PHOTO_KEYS.includes(key) &&
             val !== null &&
             val !== undefined &&
             typeof val !== "object"
@@ -105,7 +131,7 @@ export default function DetailsPage({ endpoint, title, listPath }) {
                 onClick={handleBack}
                 className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2 font-medium"
             >
-                <span>←</span> Kthehu mbrapa
+                <ChevronLeftIcon width={30}/> Kthehu mbrapa
             </button>
 
             <div className="bg-white rounded-3xl shadow-sm border border-[#F3ECDF] overflow-hidden">
@@ -125,6 +151,8 @@ export default function DetailsPage({ endpoint, title, listPath }) {
                         </span>
                     )}
                 </div>
+
+                {photoUrl && <DetailPhoto url={photoUrl} alt={primaryTitle} />}
 
                 <div className="p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {entries.map(([key, value]) => (

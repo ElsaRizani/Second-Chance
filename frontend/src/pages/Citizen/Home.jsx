@@ -35,7 +35,7 @@ const Home = () => {
             Raporto një qen
           </Link>
           <Link
-            to="/Qente"
+            to="/kerko-qen"
             className="rounded-lg border border-[#C8AD7F] px-6 py-3 font-semibold text-[#6B5738] hover:bg-[#FAF7F1] transition"
           >
             Shiko qentë

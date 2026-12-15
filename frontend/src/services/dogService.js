@@ -79,5 +79,11 @@ export async function getDogById(id) {
     return response.data;
   } catch (err) {
     throw toError(err, "Të dhënat e qenit nuk u ngarkuan. Provo përsëri.");
+export async function getDogPhotos(dogId) {
+  try {
+    const response = await api.get(`/dogs/${dogId}/photos`);
+    return Array.isArray(response.data) ? response.data : [];
+  } catch {
+    return [];
   }
 }

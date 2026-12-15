@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createStrayReport } from "../../services/strayReportService";
 
-const initialForm = { location: "", description: "", color: "", photoURL: "" };
+const initialForm = { location: "", description: "", color: "" };
 
 const colors = [
   "Kafe",
@@ -13,12 +13,28 @@ const colors = [
   "Tjetër",
 ];
 
+const MAX_SIZE = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
 export default function Report() {
   const [form, setForm] = useState(initialForm);
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -28,14 +44,39 @@ export default function Report() {
     setSuccess(false);
   };
 
+  const handlePhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    setErrors({ ...errors, photo: "" });
+    setSuccess(false);
+
+    if (!file) {
+      setPhoto(null);
+      return;
+    }
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setErrors({ ...errors, photo: "Lejohen vetëm foto JPG, PNG ose WEBP." });
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_SIZE) {
+      setErrors({ ...errors, photo: "Fotoja nuk mund të jetë më e madhe se 5 MB." });
+      e.target.value = "";
+      return;
+    }
+    setPhoto(file);
+  };
+
+  const removePhoto = () => {
+    setPhoto(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const validate = () => {
     const e = {};
     if (form.location.trim().length < 3) e.location = "Shkruaj vendndodhjen";
     if (form.description.trim().length < 10)
       e.description = "Përshkrimi duhet të ketë të paktën 10 karaktere";
     if (!form.color) e.color = "Zgjidh ngjyrën";
-    if (form.photoURL.trim() && !/^https?:\/\/\S+$/.test(form.photoURL.trim()))
-      e.photoURL = "Linku duhet të fillojë me http:// ose https://";
     return e;
   };
 
@@ -51,9 +92,10 @@ export default function Report() {
 
     setLoading(true);
     try {
-      await createStrayReport(form);
+      await createStrayReport(form, photo);
       setSuccess(true);
       setForm(initialForm);
+      removePhoto();
     } catch (err) {
       setServerError(err.message);
     } finally {
@@ -67,8 +109,6 @@ export default function Report() {
         ? "border-red-400 focus:ring-red-200"
         : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
     }`;
-
-  const showPreview = /^https?:\/\/\S+$/.test(form.photoURL.trim());
 
   return (
     <div className="max-w-2xl ">
@@ -108,7 +148,6 @@ export default function Report() {
         noValidate
         className="mt-6 space-y-5 rounded-2xl bg-white p-6 md:p-8 shadow-sm"
       >
-        {/* Vendndodhja */}
         <div>
           <label
             htmlFor="location"
@@ -130,7 +169,6 @@ export default function Report() {
           )}
         </div>
 
-        {/* Ngjyra */}
         <div>
           <label
             htmlFor="color"
@@ -157,7 +195,6 @@ export default function Report() {
           )}
         </div>
 
-        {/* Pershkrimi */}
         <div>
           <label
             htmlFor="description"
@@ -179,35 +216,72 @@ export default function Report() {
           )}
         </div>
 
-        {/* Foto */}
         <div>
-          <label
-            htmlFor="photoURL"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            Linku i fotos{" "}
+          <span className="block text-sm font-medium text-gray-700 mb-1">
+            Fotoja e qenit{" "}
             <span className="font-normal text-gray-400">(opsionale)</span>
-          </label>
-          <input
-            id="photoURL"
-            name="photoURL"
-            type="url"
-            value={form.photoURL}
-            onChange={handleChange}
-            placeholder="https://..."
-            className={inputClass("photoURL")}
-          />
-          {errors.photoURL && (
-            <p className="mt-1 text-xs text-red-600">{errors.photoURL}</p>
+          </span>
+
+          {!preview ? (
+            <label
+              htmlFor="photo"
+              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition hover:bg-[#FAF7F1] ${
+                errors.photo ? "border-red-400" : "border-[#DCC6A0]"
+              }`}
+            >
+              <svg
+                className="h-8 w-8 text-[#C8AD7F]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Z"
+                />
+              </svg>
+              <span className="text-sm font-medium text-[#6B5738]">Zgjidh një foto</span>
+              <span className="text-xs text-gray-400">JPG, PNG ose WEBP, deri në 5 MB</span>
+            </label>
+          ) : (
+            <div className="flex items-start gap-4">
+              <img
+                src={preview}
+                alt="Pamje paraprake"
+                className="h-40 w-40 rounded-lg object-cover"
+              />
+              <div className="flex flex-col gap-2 text-sm">
+                <span className="text-gray-600 break-all">{photo?.name}</span>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-left font-medium text-[#6B5738] hover:underline"
+                >
+                  Ndrysho foton
+                </button>
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  className="text-left font-medium text-red-600 hover:underline"
+                >
+                  Hiq foton
+                </button>
+              </div>
+            </div>
           )}
-          {showPreview && (
-            <img
-              key={form.photoURL}
-              src={form.photoURL}
-              alt="Pamje paraprake"
-              className="mt-3 h-40 w-full max-w-xs rounded-lg object-cover"
-              onError={(e) => (e.currentTarget.style.display = "none")}
-            />
+
+          <input
+            ref={fileInputRef}
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoChange}
+            className="hidden"
+          />
+          {errors.photo && (
+            <p className="mt-1 text-xs text-red-600">{errors.photo}</p>
           )}
         </div>
 

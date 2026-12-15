@@ -163,7 +163,15 @@ public class DogService {
             throw new IllegalStateException("Strehimorja është plot. Nuk ka vend për qen të ri.");
         }
 
-        return registerDogFromCapture(name, breed, estimatedAge, healthCondition, shelter.getId(), captureId);
+        Long dogId = registerDogFromCapture(name, breed, estimatedAge, healthCondition, shelter.getId(), captureId);
+
+        captureRecordRepository.findById(captureId)
+                .map(CaptureRecordEntity::getStrayReport)
+                .map(StrayReportEntity::getPhotoURL)
+                .filter(url -> !url.isBlank())
+                .ifPresent(url -> addPhoto(dogId, url, true));
+
+        return dogId;
     }
 
     @Transactional

@@ -48,6 +48,8 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.GET, "/api/dogs", "/api/dogs/**")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/stray-reports").permitAll()
+                                                .requestMatchers(HttpMethod.POST, "/api/stray-reports/with-photo").permitAll()
+                                                .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                                                 // Stripe nuk logohet si user andaj i duhet ky nenshkrimi
                                                 .requestMatchers(HttpMethod.POST, "/api/payments/stripe/webhook")
                                                 .permitAll()
