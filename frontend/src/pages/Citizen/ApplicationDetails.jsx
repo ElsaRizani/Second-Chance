@@ -1,81 +1,197 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import api, { getItems } from "../../services/api";
 import { useAuth } from "../../useAuth";
+
+const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
+
+const extractErrorMessage = (err, fallback) => {
+    const data = err?.response?.data;
+    if (!data) return err?.message || fallback;
+    if (typeof data === "string") return data;
+    return data.message || data.error || fallback;
+};
+
+function resolveShelterName(app, dog, shelters) {
+    if (app?.shelterName) return app.shelterName;
+    if (!dog) return "E panjohur";
+    if (dog.shelterName) return dog.shelterName;
+    if (dog.shelterId != null) {
+        const match = shelters.find((s) => Number(s.id) === Number(dog.shelterId));
+        if (match?.name) return match.name;
+        return `Strehimorja #${dog.shelterId}`;
+    }
+    return "E panjohur";
+}
 
 export default function ApplicationDetails() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { user } = useAuth();
-
-    const canReview =
-        user?.role === "ADMIN" ||
-        user?.role === "SHELTER_MANAGER" ||
-        user?.jobTitle === "SHELTER_MANAGER";
+    const location = useLocation();
+    const { user, loading: authLoading } = useAuth();
 
     const [application, setApplication] = useState(null);
+    const [dog, setDog] = useState(null);
+    const [shelterName, setShelterName] = useState("E panjohur");
     const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
+    const [actionLoading, setActionLoading] = useState(false);
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
     const [feePaid, setFeePaid] = useState(true);
+    const [feedbackError, setFeedbackError] = useState("");
+    const [feedbackSuccess, setFeedbackSuccess] = useState(() =>
+        location.state?.contractJustCreated ? "Kontrata u krijua dhe qeni u shënua si i adoptuar." : ""
+    );
 
-    const fetchApplication = () => {
+    const isInternalUser = Boolean(user?.role && INTERNAL_ROLES.includes(String(user.role).toUpperCase()));
+
+    const fetchApplication = useCallback(() => {
+        if (authLoading) return;
+
+        if (!user?.id) {
+            setApplication(null);
+            setDog(null);
+            setShelterName("E panjohur");
+            setLoading(false);
+            return;
+        }
+
         setLoading(true);
-        getItems("/adoptions/applications")
-            .then((data) => {
-                const foundApp = (Array.isArray(data) ? data : []).find(
-                    (app) => String(app.id) === String(id)
-                );
-                setApplication(foundApp || null);
+        Promise.all([
+            getItems("/adoptions/applications").catch(() => []),
+            getItems("/dogs").catch(() => []),
+            getItems("/shelters").catch(() => []),
+        ])
+            .then(([appsData, dogsData, sheltersData]) => {
+                const appsList = Array.isArray(appsData) ? appsData : [];
+                const dogsList = Array.isArray(dogsData) ? dogsData : [];
+                const sheltersList = Array.isArray(sheltersData) ? sheltersData : [];
+
+                const foundApp = appsList.find((app) => {
+                    if (String(app.id) !== String(id)) return false;
+                    if (isInternalUser) return true;
+                    return app.citizenId != null && String(app.citizenId) === String(user.id);
+                });
+
+                if (!foundApp) {
+                    setApplication(null);
+                    setDog(null);
+                    setShelterName("E panjohur");
+                    setLoading(false);
+                    return;
+                }
+
+                const matchedDog =
+                    dogsList.find((d) => foundApp.dogId != null && String(d.id) === String(foundApp.dogId)) ||
+                    dogsList.find(
+                        (d) =>
+                            foundApp.dogName &&
+                            String(d.name || "").trim().toLowerCase() ===
+                            String(foundApp.dogName).trim().toLowerCase()
+                    ) ||
+                    null;
+
+                setApplication(foundApp);
+                setDog(matchedDog);
+                setShelterName(resolveShelterName(foundApp, matchedDog, sheltersList));
                 setLoading(false);
             })
             .catch((err) => {
                 console.error(err);
                 setLoading(false);
             });
-    };
+    }, [id, user, authLoading, isInternalUser]);
 
     useEffect(() => {
         fetchApplication();
-    }, [id]);
+    }, [fetchApplication]);
+
+    const isDogAdopted = String(dog?.status || "").toUpperCase() === "ADOPTED";
+    const isContractFinalized = isDogAdopted || Boolean(location.state?.contractJustCreated);
 
     const handleApprove = async () => {
-        if (!window.confirm("Aprovo këtë aplikim?")) return;
-        setSubmitting(true);
+        if (!application?.id) return;
+        setActionLoading(true);
+        setFeedbackError("");
+        setFeedbackSuccess("");
         try {
             await api.post("/adoptions/approve", {
-                applicationId: application.id,
-                feePaid: feePaid,
+                applicationId: Number(application.id),
+                feePaid,
             });
-            alert("Aplikimi u aprovua!");
+            setFeedbackSuccess("Aplikimi u aprovua dhe aplikimet e tjera në pritje për këtë qen u refuzuan.");
             fetchApplication();
         } catch (err) {
-            alert("Gabim: " + (err.response?.data?.message || err.response?.data || err.message));
+            setFeedbackError(extractErrorMessage(err, "Gabim gjatë aprovimit të aplikimit."));
         } finally {
-            setSubmitting(false);
+            setActionLoading(false);
+        }
+    };
+
+    const handleGoToContract = () => {
+        if (!application?.id || actionLoading || isContractFinalized) return;
+        navigate(`/adoptimet/${application.id}/kontrata`, {
+            state: {
+                application,
+                dog,
+                shelterName,
+                feePaid,
+            },
+        });
+    };
+
+    const handleDownloadContractPdf = async () => {
+        if (!application?.id || downloadingPdf) return;
+        setDownloadingPdf(true);
+        setFeedbackError("");
+        try {
+            const response = await api.get(`/adoptions/${application.id}/contract/pdf`, {
+                responseType: "blob",
+            });
+            const blob = new Blob([response.data], { type: "application/pdf" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `kontrata-adoptimit-${application.id}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            setFeedbackError(extractErrorMessage(err, "Gabim gjatë shkarkimit të PDF-së së kontratës."));
+        } finally {
+            setDownloadingPdf(false);
         }
     };
 
     const handleReject = async () => {
-        if (!window.confirm("Refuzo këtë aplikim?")) return;
-        setSubmitting(true);
+        if (!application?.id) return;
+        setActionLoading(true);
+        setFeedbackError("");
+        setFeedbackSuccess("");
         try {
             await api.post(`/adoptions/${application.id}/reject`);
-            alert("Aplikimi u refuzua.");
+            setFeedbackSuccess("Aplikimi u refuzua.");
             fetchApplication();
         } catch (err) {
-            alert("Gabim: " + (err.response?.data?.message || err.response?.data || err.message));
+            setFeedbackError(extractErrorMessage(err, "Gabim gjatë refuzimit të aplikimit."));
         } finally {
-            setSubmitting(false);
+            setActionLoading(false);
         }
     };
 
-    if (loading) return <div className="p-10 text-center text-gray-500">Duke u ngarkuar...</div>;
-    if (!application) return <div className="p-10 text-center text-red-500">Aplikimi nuk u gjet.</div>;
+    if (loading || authLoading) {
+        return <div className="p-10 text-center text-gray-500">Duke u ngarkuar...</div>;
+    }
+
+    if (!application) {
+        return <div className="p-10 text-center text-red-500">Aplikimi nuk u gjet.</div>;
+    }
 
     return (
         <div className="max-w-3xl mx-auto px-4 py-10">
             <button
-                onClick={() => navigate(-1)}
+                type="button"
+                onClick={() => navigate(isInternalUser ? "/adoptimet" : "/aplikimet-e-mia")}
                 className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2"
             >
                 ← Kthehu mbrapa
@@ -88,13 +204,16 @@ export default function ApplicationDetails() {
                             Detajet e Aplikimit #{application.id}
                         </h1>
                         <p className="text-gray-500 mt-1">Për qenin: {application.dogName || "-"}</p>
+                        <p className="text-sm text-[#6B5738] font-medium mt-0.5">
+                            Strehimorja: {shelterName}
+                        </p>
                     </div>
                     <span
                         className={`px-4 py-2 rounded-full text-sm font-bold ${application.status === "DOREZUAR"
-                                ? "bg-yellow-100 text-yellow-800"
-                                : application.status === "PRANUAR"
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-800"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : application.status === "PRANUAR"
+                                ? "bg-green-100 text-green-800"
+                                : "bg-red-100 text-red-800"
                             }`}
                     >
                         {application.status === "DOREZUAR"
@@ -104,6 +223,18 @@ export default function ApplicationDetails() {
                                 : "Refuzuar"}
                     </span>
                 </div>
+
+                {feedbackError && (
+                    <div className="mb-6 rounded-lg bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
+                        {feedbackError}
+                    </div>
+                )}
+
+                {feedbackSuccess && (
+                    <div className="mb-6 rounded-lg bg-green-50 border border-green-200 text-green-800 px-4 py-3 text-sm">
+                        {feedbackSuccess}
+                    </div>
+                )}
 
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -152,34 +283,74 @@ export default function ApplicationDetails() {
                         </div>
                     </div>
 
-                    {canReview && application.status === "DOREZUAR" && (
-                        <div className="pt-6 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+                    {isInternalUser && application.status === "DOREZUAR" && (
+                        <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <label className="flex items-center gap-2 text-sm text-gray-700">
                                 <input
                                     type="checkbox"
                                     checked={feePaid}
                                     onChange={(e) => setFeePaid(e.target.checked)}
-                                    className="h-4 w-4 rounded border-gray-300 text-[#6B5738] focus:ring-[#C8AD7F]"
+                                    disabled={actionLoading}
+                                    className="rounded border-gray-300 text-[#6B5738] focus:ring-[#C8AD7F]"
                                 />
-                                Tarifa e adoptimit është paguar
+                                Tarifa e adoptimit e paguar
                             </label>
 
-                            <div className="flex gap-3">
+                            <div className="flex items-center gap-3">
                                 <button
                                     type="button"
-                                    disabled={submitting}
                                     onClick={handleReject}
-                                    className="rounded-lg border border-red-300 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100 transition disabled:opacity-60"
+                                    disabled={actionLoading}
+                                    className="px-5 py-2.5 rounded-lg border border-red-300 text-red-700 font-semibold text-sm hover:bg-red-50 transition disabled:opacity-60"
                                 >
-                                    Refuzo
+                                    {actionLoading ? "Duke procesuar..." : "Refuzo"}
                                 </button>
                                 <button
                                     type="button"
-                                    disabled={submitting}
                                     onClick={handleApprove}
-                                    className="rounded-lg bg-green-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-green-700 transition disabled:opacity-60"
+                                    disabled={actionLoading}
+                                    className="px-5 py-2.5 rounded-lg bg-[#C8AD7F] text-[#4A3C27] font-semibold text-sm hover:bg-[#D2BA8F] transition disabled:opacity-60"
                                 >
-                                    {submitting ? "Duke procesuar..." : "Aprovo"}
+                                    {actionLoading ? "Duke procesuar..." : "Prano Aplikimin"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {isInternalUser && application.status === "PRANUAR" && !isContractFinalized && (
+                        <div className="pt-4 border-t border-gray-100 flex justify-end">
+                            <button
+                                type="button"
+                                onClick={handleGoToContract}
+                                disabled={actionLoading}
+                                className="px-5 py-2.5 rounded-lg bg-[#6B5738] text-white font-semibold text-sm hover:bg-[#57462D] transition disabled:opacity-60"
+                            >
+                                Krijo Kontratën
+                            </button>
+                        </div>
+                    )}
+
+                    {isInternalUser && application.status === "PRANUAR" && isContractFinalized && (
+                        <div className="pt-4 border-t border-gray-100 rounded-xl bg-[#FAF7F1] p-4 border border-[#E7D9BF] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div className="text-sm text-[#6B5738]">
+                                <span className="font-semibold block">Kontrata e finalizuar</span>
+                                Qeni <strong>{application.dogName}</strong> është shënuar si i adoptuar dhe ndodhet te skeda <strong>Qentë e Adoptuar</strong>.
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadContractPdf}
+                                    disabled={downloadingPdf}
+                                    className="px-4 py-2 rounded-lg bg-[#6B5738] text-white font-semibold text-xs hover:bg-[#57462D] transition whitespace-nowrap disabled:opacity-60"
+                                >
+                                    {downloadingPdf ? "Duke shkarkuar..." : "Shkarko Kontratën (PDF)"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate("/qente")}
+                                    className="px-4 py-2 rounded-lg bg-[#C8AD7F] text-[#4A3C27] font-semibold text-xs hover:bg-[#D2BA8F] transition whitespace-nowrap"
+                                >
+                                    Shko te Qentë
                                 </button>
                             </div>
                         </div>

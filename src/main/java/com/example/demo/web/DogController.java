@@ -1,24 +1,26 @@
 package com.example.demo.web;
 
+import com.example.demo.application.DogProfilePdfService;
 import com.example.demo.application.DogService;
+import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
-@RestController // i tregon spring boot se kjo klase merret me web requests dhe kthen text ose
-                // JSON files
+@RestController
 @RequestMapping("/api/dogs")
 public class DogController {
 
     private final DogService dogService;
+    private final DogProfilePdfService dogProfilePdfService;
 
-    public DogController(DogService dogService) {
+    public DogController(DogService dogService, DogProfilePdfService dogProfilePdfService) {
         this.dogService = dogService;
+        this.dogProfilePdfService = dogProfilePdfService;
     }
 
-    // Lista publike e qenve (pa X-User-Id, e sheh edhe mysafiri)
     @GetMapping
     public List<DogResponse> getDogs() {
         return dogService.getPublicDogs()
@@ -27,7 +29,6 @@ public class DogController {
                 .toList();
     }
 
-    // Qente e strehimores se menaxherit te kycur
     @GetMapping("/my-shelter")
     public List<DogResponse> getDogsOfMyShelter(@RequestHeader("X-User-Id") Long currentUserId) {
         return dogService.getDogsOfMyShelter(currentUserId)
@@ -36,7 +37,6 @@ public class DogController {
                 .toList();
     }
 
-    // Menaxheri regjistron ne strehimoren e tij nje qen te kapur
     @PostMapping("/my-shelter/capture")
     public ResponseEntity<Long> registerCapturedDog(
             @RequestHeader("X-User-Id") Long currentUserId,
@@ -51,7 +51,6 @@ public class DogController {
         return ResponseEntity.status(HttpStatus.CREATED).body(dogId);
     }
 
-    // Menaxheri regjistron ne strehimoren e tij nje qen te dorezuar
     @PostMapping("/my-shelter/surrender")
     public ResponseEntity<Long> registerSurrenderedDog(
             @RequestHeader("X-User-Id") Long currentUserId,
@@ -117,6 +116,32 @@ public class DogController {
             return ResponseEntity.noContent().build();
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getDogById(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(dogService.getDogResponseById(id));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{id}/profile/pdf")
+    public ResponseEntity<?> downloadDogProfilePdf(@PathVariable Long id) {
+        try {
+            byte[] pdfBytes = dogProfilePdfService.generateDogProfilePdf(id);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDispositionFormData("attachment", "dosja-qenit-" + id + ".pdf");
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .body(pdfBytes);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(java.util.Map.of("message", e.getMessage()));
         }
     }
 }

@@ -148,11 +148,18 @@ export default function Dogs() {
 
   const dogColumns = getDogColumns(isAdmin ? handleDelete : null);
 
-  const filteredDogs = dogs.filter((item) =>
-    Object.values(item).some((val) =>
-      String(val ?? "").toLowerCase().includes(search.toLowerCase())
-    )
-  );
+  const activeDogs = dogs.filter((d) => String(d.status || "").toUpperCase() !== "ADOPTED");
+  const adoptedDogs = dogs.filter((d) => String(d.status || "").toUpperCase() === "ADOPTED");
+
+  const filterBySearch = (list) =>
+    list.filter((item) =>
+      Object.values(item).some((val) =>
+        String(val ?? "").toLowerCase().includes(search.toLowerCase())
+      )
+    );
+
+  const filteredActiveDogs = filterBySearch(activeDogs);
+  const filteredAdoptedDogs = filterBySearch(adoptedDogs);
 
   const handleCreate = (data) => {
     const endpoint = isAdmin ? "/dogs" : "/dogs/my-shelter/capture";
@@ -199,7 +206,7 @@ export default function Dogs() {
       label: "Zgjidh Kapjen",
       type: "select",
       options: captures
-        .filter(c => !registeredCaptureIds.has(c.id))
+        .filter((c) => !registeredCaptureIds.has(c.id))
         .map((c) => ({
           value: c.id,
           label: `Kapja #${c.id} - ${c.strayReport?.location || c.strayReportLocation || c.location || "Pa lokacion"}`,
@@ -265,20 +272,21 @@ export default function Dogs() {
   const pendingCapturesCount = captures.filter((c) => !registeredCaptureIds.has(c.id)).length;
 
   const tabs = [
-    { key: "ALL_DOGS", label: "Të gjithë Qentë", count: dogs.length },
+    { key: "ALL_DOGS", label: "Të gjithë Qentë", count: activeDogs.length },
+    { key: "ADOPTED", label: "Qentë e Adoptuar", count: adoptedDogs.length },
     { key: "CAPTURED", label: "Qentë e Kapur", count: captures.length },
   ];
 
   return (
     <PageContainer
       title="Qentë"
-      subtitle="Menaxho qentë në strehimore dhe kapjet në terren."
+      subtitle="Menaxho qentë në strehimore, të adoptuarit dhe kapjet në terren."
       searchTerm={search}
       onSearchChange={setSearch}
       searchPlaceholder={
-        tab === "ALL_DOGS"
-          ? "Kërko sipas emrit ose racës..."
-          : "Kërko sipas vendndodhjes, ngjyrës ose ID-së..."
+        tab === "CAPTURED"
+          ? "Kërko sipas vendndodhjes, ngjyrës ose ID-së..."
+          : "Kërko sipas emrit ose racës..."
       }
       tabs={tabs}
       activeTab={tab}
@@ -288,7 +296,7 @@ export default function Dogs() {
     >
       {tab === "ALL_DOGS" && (
         <>
-          <DataTable columns={dogColumns} data={filteredDogs} loading={loading} error={error} />
+          <DataTable columns={dogColumns} data={filteredActiveDogs} loading={loading} error={error} />
 
           {isModalOpen && (
             <UniversalForm
@@ -299,6 +307,15 @@ export default function Dogs() {
             />
           )}
         </>
+      )}
+
+      {tab === "ADOPTED" && (
+        <div>
+          <p className="mb-4 text-sm text-gray-500">
+            Qentë për të cilët është finalizuar kontrata e adoptimit.
+          </p>
+          <DataTable columns={dogColumns} data={filteredAdoptedDogs} loading={loading} error={error} />
+        </div>
       )}
 
       {tab === "CAPTURED" && (

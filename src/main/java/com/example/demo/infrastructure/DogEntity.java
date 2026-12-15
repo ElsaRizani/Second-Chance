@@ -6,7 +6,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "dogs", uniqueConstraints = {
-    @UniqueConstraint(columnNames = { "name", "breed" })
+        @UniqueConstraint(columnNames = { "name", "breed" })
 })
 public class DogEntity {
     @Id
@@ -19,6 +19,9 @@ public class DogEntity {
     @Enumerated(EnumType.STRING)
     private DogStatusEnum status;
     private Long shelterId;
+    private String originType;
+    private String originNotes;
+    private java.time.LocalDate intakeDate;
 
     public Long getShelterId() {
         return shelterId;
@@ -120,5 +123,29 @@ public class DogEntity {
 
     public void setEmergencyCases(List<EmergencyCaseEntity> emergencyCases) {
         this.emergencyCases = emergencyCases;
+    }
+
+    public String getOriginType() {
+        return originType;
+    }
+
+    public void setOriginType(String originType) {
+        this.originType = originType;
+    }
+
+    public String getOriginNotes() {
+        return originNotes;
+    }
+
+    public void setOriginNotes(String originNotes) {
+        this.originNotes = originNotes;
+    }
+
+    public java.time.LocalDate getIntakeDate() {
+        return intakeDate;
+    }
+
+    public void setIntakeDate(java.time.LocalDate intakeDate) {
+        this.intakeDate = intakeDate;
     }
 }
