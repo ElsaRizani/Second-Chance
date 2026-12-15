@@ -61,8 +61,6 @@ export default function PageContainer({
           ))}
         </div>
       )}
-
-      <div>{children}</div>
       <div className="m-10 flex justify-around">
         {onAdd && (
           <button onClick={onAdd} className="whitespace-nowrap bg-[#C8AD7F] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b59b6f] transition-colors">{addButtonText || " + Shto"}</button>
@@ -80,6 +78,7 @@ export default function PageContainer({
           </button>
         )}
       </div>
+      <div>{children}</div>
     </div>
   );
 }
