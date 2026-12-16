@@ -67,7 +67,7 @@ export default function Dashboard() {
         {stats.map((stat, index) => (
           <div key={index} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col items-center">
             <p className="text-sm text-gray-500 font-medium mb-2">{stat.label}</p>
-            <p className="text-3xl font-bold text-[#6B5738]">{loading ? "" : stat.value}</p>
+            <p className="text-3xl font-bold text-[#6B5738]">{loading ? "..." : stat.value}</p>
           </div>
         ))}
       </div>

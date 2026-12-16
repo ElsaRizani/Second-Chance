@@ -48,7 +48,7 @@ const Sidebar = () => {
   return (
     <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col border-r border-gray-200 bg-white">
       <div className="flex h-20 items-center px-6">
-        <h1 className="text-2xl font-bold text-blue-500">Second Chance</h1>
+        <h1 className="text-2xl font-bold text-[#6B5738]">Second Chance</h1>
       </div>
 
       <nav className="flex-1 px-4 py-6 flex flex-col justify-between">
@@ -60,7 +60,7 @@ const Sidebar = () => {
                 key={link.path}
                 to={link.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive ? "bg-blue-50 text-blue-600" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}>
+                  `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive ? "bg-[#F3ECDF] text-[#6B5738]" : "text-gray-600 hover:bg-[#F3ECDF] hover:text-[#6B5738]"}`}>
                 {Icon && <Icon className="h-5 w-5 shrink-0" />}
                 <span>
                   {link.path === "/strehimoret" && isManager
