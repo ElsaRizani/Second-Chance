@@ -39,8 +39,8 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
   return (
     <div>
       <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-100 text-gray-700">
+        <table className="w-full text-left text-sm bg-white">
+          <thead className="bg-[#C8AD7F] text-white">
             <tr>
               {columns.map((column) => (
                 <th
@@ -95,7 +95,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
                 setCurrentPage((prev) => prev - 1)
               }
               disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              className="p-2 rounded-lg border bg-white border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronLeftIcon className="h-5 w-5" />
             </button>
@@ -110,7 +110,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
                 setCurrentPage((prev) => prev + 1)
               }
               disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              className="p-2 rounded-lg border bg-white border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronRightIcon className="h-5 w-5" />
             </button>

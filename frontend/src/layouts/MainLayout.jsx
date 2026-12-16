@@ -4,7 +4,7 @@ import Sidebar from "../components/layout/Sidebar/Sidebar";
 
 const MainLayout = ({ children }) => {
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-[#FAF7F1]">
       <Sidebar />
       <main className="ml-64 min-h-screen flex-1 p-8">
         {children}

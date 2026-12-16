@@ -30,7 +30,7 @@ const Home = () => {
         <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             to="/Raporto"
-            className="rounded-lg bg-[#C8AD7F] px-6 py-3 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] transition"
+            className="rounded-lg bg-[#C8AD7F] px-6 py-3 font-semibold text-white hover:bg-[#D2BA8F] transition"
           >
             Raporto një qen
           </Link>
