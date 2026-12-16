@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
 import UniversalForm from "../../components/common/Dialogs/UniversalForm";
-import { getItems, createItem, deleteItem } from "../../services/api";
+import { getItems, createItem, updateItem, deleteItem, } from "../../services/api";
+import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../useAuth";
 import { getDogColumns } from "../../components/common/Tables/TableColumns";
 import { getCaptureRecords } from "../../services/captureService";
@@ -34,6 +35,9 @@ export default function Dogs() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const isManager = user?.role === "SHELTER_MANAGER" || user?.jobTitle === "SHELTER_MANAGER";
+  const [selectedDog, setSelectedDog] = useState(null);
+  const [formMode, setFormMode] = useState("CREATE");
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const [tab, setTab] = useState("ALL_DOGS");
   const [search, setSearch] = useState("");
@@ -126,30 +130,33 @@ export default function Dogs() {
     fetchData();
   }, [user]);
 
-  const handleDelete = (idOrRow) => {
-    const id = typeof idOrRow === "object" && idOrRow !== null ? idOrRow.id : idOrRow;
-    if (!id) {
-      alert("ID e qenit mungon.");
+  const handleDeleteSelected = () => {
+    if (!selectedDog) {
+      alert("Zgjidh një qen nga tabela fillimisht.");
       return;
     }
-
-    if (window.confirm("A jeni i sigurt që dëshironi ta fshini këtë qen?")) {
-      deleteItem("/dogs", id)
-        .then(() => {
-          setDogs((prev) => prev.filter((d) => d.id !== id));
-          fetchData();
-        })
-        .catch((err) => {
-          console.error("Gabim gjate fshirjes se qenit:", err.response?.data || err);
-          alert("Gabim: " + (err.response?.data?.message || err.response?.data?.error || err.message));
-        });
+  
+    setIsConfirmOpen(true);
+  };
+  
+  const handleConfirmDelete = async () => {
+    try {
+      await deleteItem("/dogs", selectedDog.id);
+      setSelectedDog(null);
+      setIsConfirmOpen(false);
+      fetchData();
+    } catch (err) {
+      console.error("Gabim gjatë fshirjes së qenit:", err);
+      alert("Gabim: " + (err.response?.data?.message || err.response?.data?.error || err.message));
     }
   };
 
-  const dogColumns = getDogColumns(isAdmin ? handleDelete : null);
+  const dogColumns = getDogColumns(null);
 
   const activeDogs = dogs.filter((d) => String(d.status || "").toUpperCase() !== "ADOPTED");
   const adoptedDogs = dogs.filter((d) => String(d.status || "").toUpperCase() === "ADOPTED");
+
+  const canModify = user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER";
 
   const filterBySearch = (list) =>
     list.filter((item) =>
@@ -182,6 +189,41 @@ export default function Dogs() {
         fetchData();
       })
       .catch((err) => alert("Gabim: " + err.message));
+  };
+
+  const handleUpdate = async (data) => {
+    try {
+      const dogData = {
+        name: data.name,
+        breed: data.breed,
+        age: Number(data.age),
+        health: data.health,
+        captureId: Number(data.captureId),
+      };
+
+      if (isAdmin) {
+        dogData.shelterId = Number(data.shelterId);
+      }
+
+      await updateItem("/dogs", selectedDog.id, dogData);
+
+      setIsModalOpen(false);
+      setSelectedDog(null);
+
+      fetchData();
+    } catch (err) {
+      alert("Gabim gjatë përditësimit: " + err.message);
+    }
+  };
+
+  const handleEdit = () => {
+    if (!selectedDog) {
+      alert("Zgjidh një qen nga tabela fillimisht.");
+      return;
+    }
+
+    setFormMode("EDIT");
+    setIsModalOpen(true);
   };
 
   const dogFields = [
@@ -290,20 +332,56 @@ export default function Dogs() {
       }
       tabs={tabs}
       activeTab={tab}
-      onTabChange={setTab}
-      onAdd={tab === "ALL_DOGS" && isAdmin ? () => setIsModalOpen(true) : null}
+      onTabChange={(value) => {
+        setTab(value);
+        setSelectedDog(null);
+      }}
+      onAdd={
+        tab === "ALL_DOGS" && isAdmin
+          ? () => {
+              setFormMode("CREATE");
+              setSelectedDog(null);
+              setIsModalOpen(true);
+            }
+          : null
+      }
+      onEdit={tab === "ALL_DOGS" && canModify ? handleEdit : null}
+      onDelete={tab === "ALL_DOGS" && canModify ? handleDeleteSelected : null}
       addButtonText="Shto Qen"
+      updateButtonText="Edito Qen"
+      deleteButtonText="Fshij Qen"
     >
       {tab === "ALL_DOGS" && (
         <>
-          <DataTable columns={dogColumns} data={filteredActiveDogs} loading={loading} error={error} />
+          <DataTable
+            columns={dogColumns}
+            data={filteredActiveDogs}
+            loading={loading}
+            error={error}
+            onRowClick={setSelectedDog}
+            selectedId={selectedDog?.id}
+          />
 
           {isModalOpen && (
             <UniversalForm
-              title="Shto Qen të Re (Nga Kapja)"
+              title={
+                formMode === "CREATE"
+                  ? "Shto Qen të Ri (Nga Kapja)"
+                  : "Edito Qenin"
+              }
               fields={dogFields}
-              onSubmit={handleCreate}
-              onClose={() => setIsModalOpen(false)}
+              initialValues={
+                formMode === "EDIT" ? selectedDog : {}
+              }
+              onSubmit={
+                formMode === "CREATE"
+                  ? handleCreate
+                  : handleUpdate
+              }
+              onClose={() => {
+                setIsModalOpen(false);
+                setSelectedDog(null);
+              }}
             />
           )}
         </>
@@ -542,6 +620,16 @@ export default function Dogs() {
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={isConfirmOpen}
+        title="Fshij qenin?"
+        message={`A je i sigurt që dëshiron ta fshish qenin ${selectedDog?.name}?`}
+        confirmLabel="Po, fshije"
+        cancelLabel="Anulo"
+        danger={true}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsConfirmOpen(false)}
+      />
     </PageContainer>
   );
 }

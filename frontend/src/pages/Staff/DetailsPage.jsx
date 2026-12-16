@@ -129,7 +129,7 @@ export default function DetailsPage({ endpoint, title, listPath }) {
             <button
                 type="button"
                 onClick={handleBack}
-                className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2 font-medium"
+                className="mb-6 text-[#6B5738] flex items-center gap-2 font-medium cursor-pointer"
             >
                 <ChevronLeftIcon width={30}/> Kthehu mbrapa
             </button>

@@ -6,6 +6,7 @@ import { getItems, deleteItem, createItem, updateItem, } from "../../services/ap
 import { filterData, generateUserTabs } from "./Utils";
 import { getUserColumns } from "../../components/common/Tables/TableColumns";
 import { useAuth } from "../../useAuth";
+import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
 
 export default function Users() {
   const { user } = useAuth();
@@ -17,6 +18,7 @@ export default function Users() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [formMode, setFormMode] = useState("CREATE");
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -86,20 +88,21 @@ export default function Users() {
     }
   };
 
-  const handleDeleteSelected = async () => {
+  const handleDeleteSelected = () => {
     if (!selectedUser) {
       alert("Zgjidh një përdorues nga tabela fillimisht.");
       return;
     }
 
-    if (!window.confirm("A je i sigurt që dëshiron ta fshish këtë përdorues?")) {
-      return;
-    }
+    setIsConfirmOpen(true);
+  };
 
+  const handleConfirmDelete = async () => {
     try {
       await deleteItem("/users", selectedUser.id);
 
       setSelectedUser(null);
+      setIsConfirmOpen(false);
       fetchUsers();
     } catch (err) {
       alert("Nuk mund ta fshish përdoruesin: " + err.message);
@@ -116,8 +119,7 @@ export default function Users() {
 
   const tabs = generateUserTabs(users);
 
-  const canModify =
-    user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER";
+  const canModify = user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER";
 
   const columns = getUserColumns(
     canModify ? handleDeleteSelected : null,
@@ -128,8 +130,7 @@ export default function Users() {
     { key: "fullName", label: "Emri i plotë" },
     { key: "email", label: "Email", type: "email" },
     { key: "password", label: "Fjalëkalimi", type: "password", required: formMode === "CREATE", },
-    {
-      key: "jobTitle", label: "Pozita", type: "select",
+    { key: "jobTitle", label: "Pozita", type: "select",
       options: [
         { value: "SHELTER_MANAGER", label: "Menaxher Strehimoreje", },
         { value: "VETERINARIAN", label: "Veteriner", },
@@ -146,21 +147,17 @@ export default function Users() {
       searchPlaceholder="Kërko sipas emrit ose email-it..."
       tabs={tabs}
       activeTab={tab}
-      onTabChange={setTab}
-      onAdd={
-        canModify
-          ? () => {
-            setFormMode("CREATE");
-            setSelectedUser(null);
-            setIsModalOpen(true);
-          }
-          : null
-      }
+      onTabChange={(newTab) => {setTab(newTab); setSelectedUser(null);}}
+      onAdd={ canModify ? () => {
+              setFormMode("CREATE");
+              setSelectedUser(null);
+              setIsModalOpen(true);
+            } : null }
       onEdit={canModify ? handleEdit : null}
       onDelete={canModify ? handleDeleteSelected : null}
-      addButtonText="Shto Staf"
-      updateButtonText="Edito Staf"
-      deleteButtonText="Fshij Staf"
+      addButtonText={`Shto ${ tab === "CITIZENS" ? "Qytetarë" : "Staf" }`}
+      updateButtonText={`Edito ${ tab === "CITIZENS" ? "Qytetarë" : "Staf" }`}
+      deleteButtonText={`Fshij ${ tab === "CITIZENS" ? "Qytetarë" : "Staf" }`}
     >
       <DataTable
         columns={columns}
@@ -193,6 +190,17 @@ export default function Users() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={isConfirmOpen}
+        title="Fshij përdoruesin?"
+        message={`A je i sigurt që dëshiron ta fshish përdoruesin ${selectedUser?.fullName}?`}
+        confirmLabel="Po, fshije"
+        cancelLabel="Anulo"
+        danger={true}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsConfirmOpen(false)}
+      />
     </PageContainer>
   );
 }

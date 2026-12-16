@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api, { getItems } from "../../services/api";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
 const extractErrorMessage = (err, fallback) => {
     const data = err?.response?.data;
@@ -167,9 +168,9 @@ export default function DogDetails() {
             <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2"
+                className="mb-6 text-[#6B5738] flex items-center gap-2 cursor-pointer"
             >
-                <span>←</span> Kthehu mbrapa
+                <ChevronLeftIcon width={30}/> Kthehu mbrapa
             </button>
 
             <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">

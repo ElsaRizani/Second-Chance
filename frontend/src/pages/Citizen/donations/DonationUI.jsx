@@ -75,7 +75,7 @@ export function SmallButton({ onClick, children, danger, disabled }) {
         danger
           ? "border-red-200 text-red-700 hover:bg-red-50"
           : "border-[#DCC6A0] text-[#6B5738] hover:bg-[#FAF7F1]"
-      }`}
+      } cursor-pointer`}
     >
       {children}
     </button>

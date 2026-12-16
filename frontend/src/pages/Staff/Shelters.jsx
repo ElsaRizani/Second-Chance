@@ -5,7 +5,8 @@ import UniversalForm from "../../components/common/Dialogs/UniversalForm";
 import { getMyShelter, getAllShelters, createShelter } from "../../services/shelterService";
 import { getAllTools, createTool, getMyShelterTools, takeTool, TOOL_TYPES } from "../../services/toolService";
 import { useAuth } from "../../useAuth";
-import { getItems } from "../../services/api";
+import { getItems, updateItem, deleteItem } from "../../services/api";
+import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
 
 export default function Shelters() {
   const { user } = useAuth();
@@ -25,6 +26,10 @@ export default function Shelters() {
 
   const [isShelterModalOpen, setIsShelterModalOpen] = useState(false);
   const [isToolModalOpen, setIsToolModalOpen] = useState(false);
+
+  const [selectedShelter, setSelectedShelter] = useState(null);
+  const [shelterFormMode, setShelterFormMode] = useState("CREATE");
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const fetchData = () => {
     setLoading(true);
@@ -98,6 +103,54 @@ export default function Shelters() {
       .catch((err) => alert("Gabim: " + err.message));
   };
 
+  const handleEditShelter = () => {
+    if (!selectedShelter) {
+      alert("Zgjidh një strehimore nga tabela fillimisht.");
+      return;
+    }
+
+    setShelterFormMode("EDIT");
+    setIsShelterModalOpen(true);
+  };
+
+  const handleUpdateShelter = async (data) => {
+    const payload = {
+      name: data.name,
+      municipality: data.municipality,
+      capacity: parseInt(data.capacity, 10) || 0,
+      managerId: data.managerId ? Number(data.managerId) : null,
+    };
+
+    try {
+      await updateItem("/shelters", selectedShelter.id, payload);
+      setIsShelterModalOpen(false);
+      setSelectedShelter(null);
+      fetchData();
+    } catch (err) {
+      alert("Gabim gjatë përditësimit: " + err.message);
+    }
+  };
+
+  const handleDeleteShelter = () => {
+    if (!selectedShelter) {
+      alert("Zgjidh një strehimore nga tabela fillimisht.");
+      return;
+    }
+
+    setIsConfirmOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    try {
+      await deleteItem("/shelters", selectedShelter.id);
+      setSelectedShelter(null);
+      setIsConfirmOpen(false);
+      fetchData();
+    } catch (err) {
+      alert("Nuk mund ta fshish strehimoren: " + err.message);
+    }
+  };
+
   const handleCreateTool = (data) => {
     createTool(user.id, { type: data.type, quantity: Number(data.quantity) })
       .then(() => {
@@ -127,7 +180,10 @@ export default function Shelters() {
       key: "managerId",
       label: "Zgjidh Menaxherin",
       type: "select",
-      options: staffList.map(s => ({ value: s.id, label: s.fullName }))
+      options: staffList.map((s) => ({
+        value: s.id,
+        label: s.fullName,
+      })),
     },
   ];
 
@@ -159,10 +215,14 @@ export default function Shelters() {
         isManager ? (
           myShelter ? (
             <span>
-              Menaxhon strehimoren: <strong className="text-[#6B5738]">{myShelter.name}</strong> (Komuna: {myShelter.municipality})
+              Menaxhon strehimoren:{" "}
+              <strong className="text-[#6B5738]">{myShelter.name}</strong>
+              {" "}(Komuna: {myShelter.municipality})
             </span>
           ) : (
-            <span className="text-red-500 font-medium">Nuk ju është caktuar asnjë strehimore. Kontaktoni Adminin.</span>
+            <span className="text-red-500 font-medium">
+              Nuk ju është caktuar asnjë strehimore. Kontaktoni Adminin.
+            </span>
           )
         ) : (
           "Menaxho të gjitha strehimoret dhe stokun qendror."
@@ -175,31 +235,59 @@ export default function Shelters() {
         isManager
           ? [{ key: "TOOLS", label: "Mjetet", count: tools.length }]
           : [
-            { key: "SHELTERS", label: "Strehimoret", count: shelters.length },
-            { key: "TOOLS", label: "Mjetet", count: tools.length },
-          ]
+              { key: "SHELTERS", label: "Strehimoret", count: shelters.length },
+              { key: "TOOLS", label: "Mjetet", count: tools.length },
+            ]
       }
       activeTab={tab}
-      onTabChange={setTab}
+      onTabChange={(value) => {
+        setTab(value);
+        setSelectedShelter(null);
+      }}
       onAdd={
-        tab === "SHELTERS" && isAdmin ? () => setIsShelterModalOpen(true) :
-          tab === "TOOLS" && isAdmin ? () => setIsToolModalOpen(true) :
-            null
+        tab === "SHELTERS" && isAdmin
+          ? () => {
+              setShelterFormMode("CREATE");
+              setSelectedShelter(null);
+              setIsShelterModalOpen(true);
+            }
+          : tab === "TOOLS"
+            ? () => {
+                setIsToolModalOpen(true);
+              }
+            : null
+      }
+      onEdit={
+        tab === "SHELTERS" && isAdmin
+          ? handleEditShelter
+          : null
+      }
+      onDelete={
+        tab === "SHELTERS" && isAdmin
+          ? handleDeleteShelter
+          : null
       }
       addButtonText={
-        tab === "SHELTERS" ? "Shto Strehimore" :
-          isAdmin ? "Shto Mjet në Stok" : "Merr Mjet"
+        tab === "SHELTERS"
+          ? "Shto Strehimore"
+          : isAdmin
+            ? "Shto Mjet në Stok"
+            : "Merr Mjet"
       }
+      updateButtonText="Edito Strehimore"
+      deleteButtonText="Fshij Strehimore"
     >
       {tab === "TOOLS" && isManager ? (
         <div className="space-y-8">
           <div>
             <h3 className="text-lg font-bold mb-2 text-[#6B5738]">Mjetet e strehëtores</h3>
             <DataTable
-              columns={toolColumns}
-              data={tools}
+              columns={tab === "SHELTERS" ? shelterColumns : toolColumns}
+              data={tab === "SHELTERS" ? shelters : tools}
               loading={loading}
               error={error}
+              onRowClick={tab === "SHELTERS" ? setSelectedShelter : undefined}
+              selectedId={tab === "SHELTERS" ? selectedShelter?.id : undefined}
             />
           </div>
 
@@ -268,10 +356,26 @@ export default function Shelters() {
       )}
       {isShelterModalOpen && (
         <UniversalForm
-          title="Shto Strehimore të Re"
+          title={
+            shelterFormMode === "CREATE"
+              ? "Shto Strehimore të Re"
+              : "Edito Strehimoren"
+          }
           fields={shelterFields}
-          onSubmit={handleCreateShelter}
-          onClose={() => setIsShelterModalOpen(false)}
+          initialValues={
+            shelterFormMode === "EDIT"
+              ? selectedShelter
+              : {}
+          }
+          onSubmit={
+            shelterFormMode === "CREATE"
+              ? handleCreateShelter
+              : handleUpdateShelter
+          }
+          onClose={() => {
+            setIsShelterModalOpen(false);
+            setSelectedShelter(null);
+          }}
         />
       )}
 
@@ -283,6 +387,17 @@ export default function Shelters() {
           onClose={() => setIsToolModalOpen(false)}
         />
       )}
+
+      <ConfirmDialog
+        open={isConfirmOpen}
+        title="Fshij strehimoren?"
+        message={`A je i sigurt që dëshiron ta fshish strehimoren ${selectedShelter?.name}?`}
+        confirmLabel="Po, fshije"
+        cancelLabel="Anulo"
+        danger={true}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsConfirmOpen(false)}
+      />
     </PageContainer>
   );
 }

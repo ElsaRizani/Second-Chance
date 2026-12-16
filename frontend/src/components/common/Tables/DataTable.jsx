@@ -62,7 +62,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
                   selectedId === row.id
                     ? "bg-blue-50"
                     : "hover:bg-gray-50"
-                } ${onRowClick ? "cursor-pointer" : ""}`}
+                } ${onRowClick ? "cursor-pointer" : ""}, hover:bg-gray-100 cursor-pointer`}
               >
                 {columns.map((column) => (
                   <td
@@ -95,7 +95,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
                 setCurrentPage((prev) => prev - 1)
               }
               disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronLeftIcon className="h-5 w-5" />
             </button>
@@ -110,7 +110,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
                 setCurrentPage((prev) => prev + 1)
               }
               disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronRightIcon className="h-5 w-5" />
             </button>
