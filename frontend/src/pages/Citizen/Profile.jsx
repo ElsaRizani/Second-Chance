@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../useAuth";
 import { getMyProfile, updateMyProfile } from "../../services/citizenService";
 import { clearStoredUser } from "../../services/authService";
+import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
 
 // "044123456" -> "044 123 456"
 function formatPhone(phone) {
@@ -67,6 +68,8 @@ export default function Profile() {
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (authLoading || !userId) return;
@@ -160,10 +163,11 @@ export default function Profile() {
 
   async function handleSignOut() {
     setLogoutError("");
-
+    
     try {
       await signOut();
       clearStoredUser();
+      setIsLogoutConfirmOpen(false);
       navigate("/Home", { replace: true });
     } catch (error) {
       setLogoutError(error.message);
@@ -248,7 +252,7 @@ export default function Profile() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleSignOut}
+                  onClick={() => setIsLogoutConfirmOpen(true)}
                   className="rounded-lg border border-[#C8AD7F] px-4 py-2 text-sm font-semibold text-[#6B5738] hover:bg-[#FAF7F1] transition"
                 >
                   Dil
@@ -380,6 +384,16 @@ export default function Profile() {
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={isLogoutConfirmOpen}
+        title="Dil nga llogaria?"
+        message="A je i sigurt që dëshiron të dalësh nga llogaria jote?"
+        confirmLabel="Po, dil"
+        cancelLabel="Anulo"
+        danger={true}
+        onConfirm={handleSignOut}
+        onCancel={() => setIsLogoutConfirmOpen(false)}
+      />
     </div>
   );
 }

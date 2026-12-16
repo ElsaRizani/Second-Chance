@@ -76,7 +76,7 @@ const Sidebar = () => {
           <button
             type="button"
             onClick={handleSignOut}
-            className="rounded-lg border border-[#C8AD7F] px-4 py-2 text-sm font-semibold text-[#6B5738] transition hover:bg-[#FAF7F1] w-full flex gap-2 items-center justify-center"
+            className="cursor-pointer rounded-lg border border-[#C8AD7F] px-4 py-2 text-sm font-semibold text-[#6B5738] transition hover:bg-[#FAF7F1] w-full flex gap-2 items-center justify-center"
           >
             <span>Logout</span>
             <ArrowRightStartOnRectangleIcon className="h-6 w-6" />

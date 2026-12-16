@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import api, { getItems } from "../../services/api";
 import { useAuth } from "../../useAuth";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
 const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
@@ -122,7 +123,7 @@ export default function AdoptionContractPage() {
                 onClick={() => navigate(`/adoptimet/${application.id}`)}
                 className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2"
             >
-                ← Kthehu te detajet e aplikimit
+                <ChevronLeftIcon width={30}/> Kthehu mbrapa
             </button>
 
             <form

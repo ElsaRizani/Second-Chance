@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import api, { getItems } from "../../services/api";
 import { useAuth } from "../../useAuth";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
 const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
 
@@ -192,9 +193,9 @@ export default function ApplicationDetails() {
             <button
                 type="button"
                 onClick={() => navigate(isInternalUser ? "/adoptimet" : "/aplikimet-e-mia")}
-                className="mb-6 text-[#6B5738] hover:underline flex items-center gap-2"
+                className="mb-6 text-[#6B5738] flex items-center gap-2 cursor-pointer"
             >
-                ← Kthehu mbrapa
+                <ChevronLeftIcon width={30}/> Kthehu mbrapa
             </button>
 
             <div className="bg-white rounded-2xl shadow-sm p-8 border border-gray-100">

@@ -235,7 +235,7 @@ export default function Announcements() {
       activeTab={tab}
       onTabChange={setTab}
       onAdd={() => setForm({ initial: null })}
-      addButtonText="+ Njoftim i ri"
+      addButtonText="Njoftim i ri"
     >
       <DataTable columns={columns} data={rows} loading={loading} error={error} />
 

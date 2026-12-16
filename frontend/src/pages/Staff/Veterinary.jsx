@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
-import { getItems } from "../../services/api";
+import UniversalForm from "../../components/common/Dialogs/UniversalForm";
+import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
+import { getItems, createItem, updateItem, deleteItem } from "../../services/api";
+import { useAuth } from "../../useAuth";
 
 export default function Veterinary() {
   const [clinics, setClinics] = useState([]);
@@ -11,6 +14,20 @@ export default function Veterinary() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const { user } = useAuth();
+  const canModify = user?.role === "ADMIN";
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [formMode, setFormMode] = useState("CREATE");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+  const endpoints = {
+    CLINICS: "/clinics",
+    APPOINTMENTS: "/appointments",
+    MEDICAL_RECORDS: "/medical-records",
+    VACCINATIONS: "/vaccinations",
+  };
 
   const fetchVeterinaryData = async () => {
     setLoading(true);
@@ -33,6 +50,61 @@ export default function Veterinary() {
       setError(err.message || "Gabim gjatë marrjes së të dhënave.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAdd = () => {
+    setSelectedItem(null);
+    setFormMode("CREATE");
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = () => {
+    if (!selectedItem) {
+      alert("Zgjidh një rekord nga tabela fillimisht.");
+      return;
+    }
+
+    setFormMode("EDIT");
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (!selectedItem) {
+      alert("Zgjidh një rekord nga tabela fillimisht.");
+      return;
+    }
+
+    setIsConfirmOpen(true);
+  };
+
+  const handleSubmit = async (formData) => {
+    try {
+      const endpoint = endpoints[tab];
+
+      if (formMode === "CREATE") {
+        await createItem(endpoint, formData);
+      } else {
+        await updateItem(endpoint, selectedItem.id, formData);
+      }
+
+      setIsModalOpen(false);
+      setSelectedItem(null);
+      fetchVeterinaryData();
+    } catch (err) {
+      alert("Gabim: " + err.message);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    try {
+      await deleteItem(endpoints[tab], selectedItem.id);
+
+      setIsConfirmOpen(false);
+      setSelectedItem(null);
+      fetchVeterinaryData();
+    } catch (err) {
+      alert("Gabim gjatë fshirjes: " + err.message);
     }
   };
 
@@ -101,16 +173,8 @@ export default function Veterinary() {
   const tabs = [
     { key: "CLINICS", label: "Klinikat", count: clinics.length },
     { key: "APPOINTMENTS", label: "Terminet", count: appointments.length },
-    {
-      key: "MEDICAL_RECORDS",
-      label: "Kartelat mjekësore",
-      count: medicalRecords.length,
-    },
-    {
-      key: "VACCINATIONS",
-      label: "Vaksinimet",
-      count: vaccinations.length,
-    },
+    { key: "MEDICAL_RECORDS", label: "Kartelat mjekësore", count: medicalRecords.length, },
+    { key: "VACCINATIONS", label: "Vaksinimet", count: vaccinations.length, },
   ];
 
   return (
@@ -122,9 +186,70 @@ export default function Veterinary() {
       searchPlaceholder="Kërko..."
       tabs={tabs}
       activeTab={tab}
-      onTabChange={setTab}
+      onTabChange={(newTab) => {
+        setTab(newTab);
+        setSelectedItem(null);
+      }}
+      onAdd={canModify ? handleAdd : null}
+      onEdit={canModify ? handleEdit : null}
+      onDelete={canModify ? handleDelete : null}
+      addButtonText={`Shto ${
+        tab === "CLINICS" ? "Klinikë" :
+        tab === "APPOINTMENTS" ? "Termin" :
+        tab === "MEDICAL_RECORDS" ? "Kartelë Mjekësore" :
+        "Vaksinim"
+      }`}
+      updateButtonText={`Edito ${
+        tab === "CLINICS" ? "Klinikë" :
+        tab === "APPOINTMENTS" ? "Termin" :
+        tab === "MEDICAL_RECORDS" ? "Kartelë Mjekësore" :
+        "Vaksinim"
+      }`}
+      deleteButtonText={`Fshij ${
+        tab === "CLINICS" ? "Klinikë" :
+        tab === "APPOINTMENTS" ? "Termin" :
+        tab === "MEDICAL_RECORDS" ? "Kartelë Mjekësore" :
+        "Vaksinim"
+      }`}
     >
-      <DataTable columns={columns} data={rows} loading={loading} error={error} />
+      <DataTable
+        columns={columns}
+        data={rows}
+        loading={loading}
+        error={error}
+        onRowClick={setSelectedItem}
+        selectedId={selectedItem?.id}
+      />
+
+      {isModalOpen && (
+        <UniversalForm
+          title={
+            formMode === "CREATE"
+              ? "Shto rekord të ri"
+              : "Edito rekordin"
+          }
+          fields={formFields[tab]}
+          initialValues={
+            formMode === "EDIT" ? selectedItem : {}
+          }
+          onSubmit={handleSubmit}
+          onClose={() => {
+            setIsModalOpen(false);
+            setSelectedItem(null);
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={isConfirmOpen}
+        title="Fshij rekordin?"
+        message="A je i sigurt që dëshiron ta fshish këtë rekord?"
+        confirmLabel="Po, fshije"
+        cancelLabel="Anulo"
+        danger={true}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsConfirmOpen(false)}
+      />
     </PageContainer>
   );
 }
