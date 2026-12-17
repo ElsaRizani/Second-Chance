@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, } from "@heroicons/react/24/outline";
 
-function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
+function DataTable({ columns, data, loading, error, }) {
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 10;
   const totalPages = Math.ceil(data.length / rowsPerPage);
@@ -40,7 +40,7 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
     <div>
       <div className="overflow-x-auto rounded-lg border border-gray-200">
         <table className="w-full text-left text-sm bg-white">
-          <thead className="bg-[#C8AD7F] text-white">
+          <thead className="bg-[#F3ECDF] text-[#6B5738]">
             <tr>
               {columns.map((column) => (
                 <th
@@ -57,12 +57,6 @@ function DataTable({ columns, data, loading, error, onRowClick, selectedId, }) {
             {currentData.map((row) => (
               <tr
                 key={row.id}
-                onClick={() => onRowClick?.(row)}
-                className={`transition-colors ${
-                  selectedId === row.id
-                    ? "bg-blue-50"
-                    : "hover:bg-gray-50"
-                } ${onRowClick ? "cursor-pointer" : ""}, hover:bg-gray-100 cursor-pointer`}
               >
                 {columns.map((column) => (
                   <td

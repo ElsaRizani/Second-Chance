@@ -61,7 +61,7 @@ export default function Adoptions() {
         <button
           type="button"
           onClick={() => navigate(`/adoptimet/${row.id}`)}
-          className="text-[#6B5738] hover:text-[#4A3C27] font-medium text-xs hover:underline"
+          className="text-[#6B5738] hover:text-[#4A3C27] font-medium text-xs hover:underline cursor-pointer"
         >
           Shiko
         </button>

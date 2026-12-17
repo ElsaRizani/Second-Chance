@@ -54,7 +54,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+            className="flex-1 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 cursor-pointer"
           >
             {cancelLabel}
           </button>
@@ -62,7 +62,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             autoFocus
-            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
               danger
                 ? "bg-red-600 text-white hover:bg-red-700"
                 : "bg-[#C8AD7F] text-[#4A3C27] hover:bg-[#D2BA8F]"
