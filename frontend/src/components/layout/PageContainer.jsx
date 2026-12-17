@@ -10,12 +10,8 @@ export default function PageContainer({
   activeTab,
   onTabChange,
   onAdd,
-  onEdit,
-  onDelete,
   children,
   addButtonText,
-  updateButtonText,
-  deleteButtonText,
 }) {
   const { user, loading } = useAuth();
 
@@ -43,42 +39,32 @@ export default function PageContainer({
         </div>
       </div>
       {tabs && (
-        <div className="flex flex-wrap gap-2 mb-6">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => onTabChange(tab.key)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                activeTab === tab.key
-                  ? "bg-[#C8AD7F] text-white"
-                  : "bg-white text-gray-600 shadow-sm hover:bg-[#F3ECDF]"
-              } cursor-pointer`}
-            >
-              {tab.label}
-              {tab.count !== undefined && (
-                <span className="ml-2">{tab.count}</span>
-              )}
-            </button>
-          ))}
+        <div className="flex justify-between">
+          <div className="flex flex-wrap gap-2 mb-6">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => onTabChange(tab.key)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                  activeTab === tab.key
+                    ? "bg-[#F3ECDF] text-[#6B5738]"
+                    : "bg-white text-gray-600 shadow-sm hover:bg-[#F3ECDF]"
+                } cursor-pointer`}
+              >
+                {tab.label}
+                {tab.count !== undefined && (
+                  <span className="ml-2">{tab.count}</span>
+                )}
+              </button>
+            ))}
+          </div>
+          <div>
+            {onAdd && (
+              <button onClick={onAdd} className="whitespace-nowrap text-[#6B5738] px-4 py-2 rounded-lg border-2 border-[#F3ECDF] font-medium hover:bg-[#F3ECDF] transition-colors flex gap-1 items-center cursor-pointer"><PlusIcon width={20} height={20} />{addButtonText || " + Shto"}</button>
+            )}
+          </div>
         </div>
       )}
-      <div className="m-10 flex justify-around">
-        {onAdd && (
-          <button onClick={onAdd} className="whitespace-nowrap bg-[#C8AD7F] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b59b6f] transition-colors flex gap-1 items-center cursor-pointer"><PlusIcon width={20} height={20} />{addButtonText || " + Shto"}</button>
-        )}
-
-        {onEdit && (
-          <button onClick={onEdit} className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 flex gap-1 items-center cursor-pointer">
-            <PencilIcon width={20} height={20} />{updateButtonText || "Edito"}
-          </button>
-        )}
-
-        {onDelete && (
-          <button onClick={onDelete} className="rounded-lg bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700 flex gap-1 items-center cursor-pointer">
-            <TrashIcon width={20} height={20} />{deleteButtonText || "Fshij"}
-          </button>
-        )}
-      </div>
       <div>{children}</div>
     </div>
   );

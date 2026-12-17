@@ -19,6 +19,8 @@ export default function UserDetails() {
                 { key: "status", label: "Statusi" },
                 { key: "applicationDate", label: "Data" },
             ]}
+            onEdit={(item) => navigate(`/dogs/edit/${item.id}`)}
+            onDelete={(item) => handleDelete(item.id)}
         />
     );
 }

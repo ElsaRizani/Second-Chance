@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getItems } from "../../services/api";
-import { ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { ChevronLeftIcon, PencilIcon, TrashIcon, } from "@heroicons/react/24/outline";
 import { photoSrc } from "../../services/photoUrl";
 
 const FIELD_LABELS = {
@@ -56,7 +56,7 @@ function DetailPhoto({ url, alt }) {
     );
 }
 
-export default function DetailsPage({ endpoint, title, listPath }) {
+export default function DetailsPage({ endpoint, title, listPath, onEdit, onDelete, updateButtonText, deleteButtonText, }) {
     const { id } = useParams();
     const navigate = useNavigate();
     const [item, setItem] = useState(null);
@@ -104,6 +104,14 @@ export default function DetailsPage({ endpoint, title, listPath }) {
         } else if (listPath) {
             navigate(listPath);
         }
+    };
+
+    const handleEdit = () => {
+        if (onEdit) onEdit(item);
+    };
+
+    const handleDelete = () => {
+        if (onDelete) onDelete(item);
     };
 
     if (loading) return <div className="p-10 text-center text-gray-500">Duke u ngarkuar...</div>;
@@ -166,6 +174,30 @@ export default function DetailsPage({ endpoint, title, listPath }) {
                         </div>
                     ))}
                 </div>
+
+                {(onEdit || onDelete) && (
+                    <div className="m-10 flex justify-center gap-30">
+                        {onEdit && (
+                            <button
+                                onClick={handleEdit}
+                                className="whitespace-nowrap text-[#6B5738] px-4 py-2 rounded-lg border-2 border-[#F3ECDF] font-medium hover:bg-[#F3ECDF] transition-colors flex gap-1 items-center cursor-pointer"
+                            >
+                                <PencilIcon width={20} height={20} />
+                                {updateButtonText || "Edito"}
+                            </button>
+                        )}
+
+                        {onDelete && (
+                            <button
+                                onClick={handleDelete}
+                                className="whitespace-nowrap text-[#6B5738] px-4 py-2 rounded-lg border-2 border-[#F3ECDF] font-medium hover:bg-[#F3ECDF] transition-colors flex gap-1 items-center cursor-pointer"
+                            >
+                                <TrashIcon width={20} height={20} />
+                                {deleteButtonText || "Fshij"}
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

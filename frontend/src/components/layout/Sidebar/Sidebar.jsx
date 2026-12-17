@@ -3,12 +3,14 @@ import { useAuth } from "../../../useAuth";
 import { INTERNAL_PAGES, INTERNAL_ROLES } from "../../../config/routes";
 import { useState } from "react";
 import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/24/outline";
+import ConfirmDialog from "../../common/Dialogs/ConfirmDialog";
 
 const Sidebar = () => {
   const { user, signOut, clearStoredUser } = useAuth();
   const navigate = useNavigate();
 
   const [logoutError, setLogoutError] = useState("");
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   if (!user || !INTERNAL_ROLES.includes(user.role)) return null;
 
@@ -36,9 +38,11 @@ const Sidebar = () => {
 
   async function handleSignOut() {
     setLogoutError("");
+    
     try {
       await signOut();
       clearStoredUser();
+      setIsLogoutConfirmOpen(false);
       navigate("/Home", { replace: true });
     } catch (error) {
       setLogoutError(error.message);
@@ -75,10 +79,10 @@ const Sidebar = () => {
         <div className="mt-6">
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => setIsLogoutConfirmOpen(true)}
             className="cursor-pointer rounded-lg border border-[#C8AD7F] px-4 py-2 text-sm font-semibold text-[#6B5738] transition hover:bg-[#FAF7F1] w-full flex gap-2 items-center justify-center"
           >
-            <span>Logout</span>
+            <span>Dil</span>
             <ArrowRightStartOnRectangleIcon className="h-6 w-6" />
           </button>
 
@@ -87,7 +91,19 @@ const Sidebar = () => {
           )}
         </div>
       </nav>
+
+      <ConfirmDialog
+        open={isLogoutConfirmOpen}
+        title="Dil nga llogaria?"
+        message="A je i sigurt që dëshiron të dalësh nga llogaria jote?"
+        confirmLabel="Po, dil"
+        cancelLabel="Anulo"
+        danger={true}
+        onConfirm={handleSignOut}
+        onCancel={() => setIsLogoutConfirmOpen(false)}
+      />
     </aside>
+    
   );
 };
 

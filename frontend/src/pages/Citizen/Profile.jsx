@@ -44,8 +44,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-const inputBase =
-  "w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition";
+const inputBase = "w-full rounded-lg border px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition";
 
 export default function Profile() {
   const { user, setUser, loading: authLoading, signOut } = useAuth();
@@ -58,9 +57,7 @@ export default function Profile() {
   });
   const profile = profileState.userId === userId ? profileState.profile : null;
   const error = profileState.userId === userId ? profileState.error : "";
-  const loading =
-    authLoading || (Boolean(userId) && profileState.userId !== userId);
-
+  const loading = authLoading || (Boolean(userId) && profileState.userId !== userId);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ fullName: "", address: "", phone: "" });
   const [errors, setErrors] = useState({});
