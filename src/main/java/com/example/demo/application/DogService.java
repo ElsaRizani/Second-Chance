@@ -1,5 +1,6 @@
 package com.example.demo.application;
 
+import com.example.demo.application.dto.DogPhotoResponse;
 import com.example.demo.application.dto.DogResponse;
 import com.example.demo.domain.Dog;
 import com.example.demo.domain.DogStatusEnum;
@@ -102,7 +103,6 @@ public class DogService {
 
         Long dogId = dogRepository.save(entity).getId();
 
-        // njofton qytetarin qe e dorezoi qenin
         if (surrender.getCitizen() != null && surrender.getCitizen().getUserid() != null) {
             notificationService.notify(surrender.getCitizen().getUserid().getId(),
                     "Dorëzimi u pranua",
@@ -112,6 +112,7 @@ public class DogService {
         return dogId;
     }
 
+    // ADDED: allow passing a dogId to add a photo (and set as primary if requested)
     @Transactional
     public void addPhoto(Long dogId, String url, boolean primary) {
         DogEntity dog = dogRepository.findById(dogId)
@@ -132,6 +133,35 @@ public class DogService {
         photo.setImageUrl(url);
         photo.setPrimary(primary);
         dogPhotoRepository.save(photo);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getPhotoUrls(Long dogId) {
+        return dogPhotoRepository.findByDogId(dogId).stream()
+                .map(DogPhotoEntity::getImageUrl)
+                .toList();
+    }
+
+    @Transactional
+    public void setPrimaryPhoto(Long dogId, Long photoId) {
+        List<DogPhotoEntity> photos = dogPhotoRepository.findByDogId(dogId);
+        for (DogPhotoEntity p : photos) {
+            boolean isTarget = p.getId().equals(photoId);
+            if (p.isPrimary() != isTarget) {
+                p.setPrimary(isTarget);
+                dogPhotoRepository.save(p);
+            }
+        }
+    }
+
+    @Transactional
+    public void deletePhoto(Long dogId, Long photoId) {
+        DogPhotoEntity photo = dogPhotoRepository.findById(photoId)
+                .orElseThrow(() -> new IllegalArgumentException("Fotoja nuk u gjet."));
+        if (!photo.getDog().getId().equals(dogId)) {
+            throw new IllegalArgumentException("Fotoja nuk i perket ketij qeni.");
+        }
+        dogPhotoRepository.delete(photo);
     }
 
     @Transactional(readOnly = true)
@@ -262,6 +292,16 @@ public class DogService {
             }
         }
 
+        String primaryPhotoUrl = null;
+        List<DogPhotoEntity> photos = dogPhotoRepository.findByDogId(dog.getId());
+        if (photos != null && !photos.isEmpty()) {
+            primaryPhotoUrl = photos.stream()
+                    .filter(DogPhotoEntity::isPrimary)
+                    .findFirst()
+                    .orElse(photos.get(0))
+                    .getImageUrl();
+        }
+
         return new DogResponse(
                 dog.getId(),
                 dog.getName(),
@@ -275,6 +315,25 @@ public class DogService {
                 dog.getOriginNotes(),
                 dog.getIntakeDate(),
                 captureRecordId,
-                surrenderRecordId);
+                surrenderRecordId,
+                primaryPhotoUrl);
+    }
+
+    @Transactional
+    public void updateDog(Long id, String name, String breed, int age, String health) {
+        DogEntity dog = dogRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Qeni me ID " + id + " nuk u gjet."));
+        dog.setName(name);
+        dog.setBreed(breed);
+        dog.setEstimatedAge(age);
+        dog.setHealthCondition(health);
+        dogRepository.save(dog);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.example.demo.application.dto.DogPhotoResponse> getDogPhotos(Long dogId) {
+        return dogPhotoRepository.findByDogId(dogId).stream()
+                .map(com.example.demo.application.dto.DogPhotoResponse::fromEntity)
+                .collect(java.util.stream.Collectors.toList());
     }
 }

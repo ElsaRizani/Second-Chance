@@ -31,7 +31,7 @@ public class DogEntity {
         this.shelterId = shelterId;
     }
 
-    @OneToMany(mappedBy = "dog", cascade = CascadeType.MERGE)
+    @OneToMany(mappedBy = "dog", cascade = CascadeType.MERGE, fetch = FetchType.EAGER)
     private List<DogPhotoEntity> photos;
 
     @OneToOne(cascade = CascadeType.MERGE)
