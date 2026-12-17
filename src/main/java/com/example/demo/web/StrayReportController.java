@@ -1,5 +1,6 @@
 package com.example.demo.web;
 
+import com.example.demo.application.AccessControlService;
 import com.example.demo.application.StrayReportService;
 import com.example.demo.infrastructure.PhotoStorage;
 import org.springframework.http.HttpStatus;
@@ -24,13 +25,17 @@ public class StrayReportController {
 
         private final PhotoStorage photoStorage;
 
+        private final AccessControlService accessControlService;
+
         public StrayReportController(
                         StrayReportService strayReportService,
                         UserRepository userRepository,
-                        PhotoStorage photoStorage) {
+                        PhotoStorage photoStorage,
+                        AccessControlService accessControlService) {
                 this.strayReportService = strayReportService;
                 this.userRepository = userRepository;
                 this.photoStorage = photoStorage;
+                this.accessControlService = accessControlService;
         }
 
         @PostMapping
@@ -105,6 +110,38 @@ public class StrayReportController {
                 return ResponseEntity.ok("Raportimi u përditësua me sukses.");
         }
 
+        @PutMapping(value = "/my/{reportId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ResponseEntity<String> updateMyStrayReport(
+                        Authentication authentication,
+                        @PathVariable Long reportId,
+                        @RequestParam("location") String location,
+                        @RequestParam("description") String description,
+                        @RequestParam("color") String color,
+                        @RequestParam(value = "removePhoto", defaultValue = "false") boolean removePhoto,
+                        @RequestPart(value = "photo", required = false) MultipartFile photo) {
+
+                Long currentUserId = accessControlService.currentUserId(authentication);
+
+                String newPhotoURL = photoStorage.saveStrayPhoto(photo);
+                String oldPhotoURL;
+                try {
+                        oldPhotoURL = strayReportService.updateMyStrayReport(
+                                        reportId,
+                                        currentUserId,
+                                        location,
+                                        description,
+                                        color,
+                                        newPhotoURL,
+                                        removePhoto);
+                } catch (RuntimeException e) {
+                        photoStorage.deleteStrayPhoto(newPhotoURL);
+                        throw e;
+                }
+
+                photoStorage.deleteStrayPhoto(oldPhotoURL);
+                return ResponseEntity.ok("Raportimi u përditësua me sukses.");
+        }
+
         @PatchMapping("/{reportId}/status")
         public ResponseEntity<String> updateReportStatus(
                         @PathVariable Long reportId,
@@ -125,6 +162,17 @@ public class StrayReportController {
                         @RequestHeader("X-User-Id") Long currentUserId) {
 
                 strayReportService.deleteStrayReport(reportId, currentUserId);
+                return ResponseEntity.ok("Raportimi u fshi me sukses.");
+        }
+
+        @DeleteMapping("/my/{reportId}")
+        public ResponseEntity<String> deleteMyStrayReport(
+                        Authentication authentication,
+                        @PathVariable Long reportId) {
+
+                Long currentUserId = accessControlService.currentUserId(authentication);
+                String photoURL = strayReportService.deleteMyStrayReport(reportId, currentUserId);
+                photoStorage.deleteStrayPhoto(photoURL);
                 return ResponseEntity.ok("Raportimi u fshi me sukses.");
         }
 

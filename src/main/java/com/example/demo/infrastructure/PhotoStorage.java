@@ -51,4 +51,18 @@ public class PhotoStorage {
 
         return "/uploads/strays/" + fileName;
     }
+        public void deleteStrayPhoto(String photoURL) {
+        String prefix = "/uploads/strays/";
+        if (photoURL == null || !photoURL.startsWith(prefix)) {
+            return;
+        }
+        Path target = strayDir.resolve(photoURL.substring(prefix.length())).normalize();
+        if (!target.startsWith(strayDir)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException ignored) {
+        }
+    }
 }

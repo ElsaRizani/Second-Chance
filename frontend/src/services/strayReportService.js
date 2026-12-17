@@ -5,7 +5,9 @@ function toError(err, fallback) {
   if (!err.response) {
     return new Error("Nuk u lidh me serverin. A është i ndezur backend-i?");
   }
-  return new Error(err.response.data?.error || err.response.data?.message || fallback);
+  const data = err.response.data;
+  if (typeof data === "string" && data.trim()) return new Error(data);
+  return new Error(data?.error || data?.message || fallback);
 }
 
 export async function createStrayReport(form, photoFile) {
@@ -24,6 +26,36 @@ export async function createStrayReport(form, photoFile) {
     return response.data;
   } catch (err) {
     throw toError(err, "Ndodhi një gabim. Provo përsëri.");
+  }
+}
+
+export async function updateMyReport(reportId, form, photoFile, removePhoto) {
+  try {
+    await refreshCsrfToken();
+
+    const data = new FormData();
+    data.append("location", form.location.trim());
+    data.append("description", form.description.trim());
+    data.append("color", form.color);
+    data.append("removePhoto", removePhoto ? "true" : "false");
+    if (photoFile) data.append("photo", photoFile);
+
+    const response = await api.put(`/stray-reports/my/${reportId}`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Raportimi nuk u përditësua. Provo përsëri.");
+  }
+}
+
+export async function deleteMyReport(reportId) {
+  try {
+    await refreshCsrfToken();
+    const response = await api.delete(`/stray-reports/my/${reportId}`);
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Raportimi nuk u fshi. Provo përsëri.");
   }
 }
 

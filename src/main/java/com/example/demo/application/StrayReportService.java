@@ -135,6 +135,54 @@ public class StrayReportService{
         strayReportRepository.delete(entity);
     }
 
+    @Transactional
+    public String updateMyStrayReport(
+            Long reportId,
+            Long currentUserId,
+            String location,
+            String description,
+            String color,
+            String newPhotoURL,
+            boolean removePhoto) {
+
+        StrayReportEntity entity = getOwnOpenReport(reportId, currentUserId);
+
+        String previousPhotoURL = entity.getPhotoURL();
+        String finalPhotoURL = newPhotoURL != null
+                ? newPhotoURL
+                : (removePhoto ? null : previousPhotoURL);
+
+        StrayReport reportDomain = new StrayReport(
+                entity.getId(),
+                entity.getReporter().getId(),
+                entity.getLocation(),
+                entity.getDescription(),
+                entity.getColor(),
+                previousPhotoURL,
+                entity.getStatus());
+
+        reportDomain.updateDetails(location, description, color, finalPhotoURL);
+
+        entity.setLocation(reportDomain.getLocation());
+        entity.setDescription(reportDomain.getDescription());
+        entity.setColor(reportDomain.getColor());
+        entity.setPhotoURL(finalPhotoURL);
+
+        strayReportRepository.save(entity);
+
+        return previousPhotoURL != null && !previousPhotoURL.equals(finalPhotoURL)
+                ? previousPhotoURL
+                : null;
+    }
+
+    @Transactional
+    public String deleteMyStrayReport(Long reportId, Long currentUserId) {
+        StrayReportEntity entity = getOwnOpenReport(reportId, currentUserId);
+        String photoURL = entity.getPhotoURL();
+        strayReportRepository.delete(entity);
+        return photoURL;
+    }
+
     // Leximi i raportimeve te perdoruesit aktual
     @Transactional(readOnly = true)
     public List<StrayReportEntity> getReportsByCurrentUser(Long currentUserId) {
@@ -146,6 +194,25 @@ public class StrayReportService{
     @Transactional(readOnly = true)
     public List<StrayReportEntity> getAllStrayReports() {
         return strayReportRepository.findAll();
+    }
+
+    private StrayReportEntity getOwnOpenReport(Long reportId, Long currentUserId) {
+        CitizenProfileEntity reporter = getCitizenProfileByUserId(currentUserId);
+
+        StrayReportEntity entity = strayReportRepository.findById(reportId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Raportimi me id " + reportId + " nuk u gjet."));
+
+        if (entity.getReporter() == null || !entity.getReporter().getId().equals(reporter.getId())) {
+            throw new SecurityException("Nuk keni të drejtë për këtë raportim.");
+        }
+
+        if (!"OPEN".equals(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Raportimi mund të ndryshohet ose fshihet vetëm kur është i hapur.");
+        }
+
+        return entity;
     }
 
     private CitizenProfileEntity getCitizenProfileByUserId(Long currentUserId) {
