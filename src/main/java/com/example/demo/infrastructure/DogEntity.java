@@ -42,9 +42,6 @@ public class DogEntity {
     @JoinColumn(name = "capture_record_id")
     private CaptureRecordEntity captureRecord;
 
-    @OneToMany(mappedBy = "dog", cascade = CascadeType.MERGE, orphanRemoval = true)
-    private List<EmergencyCaseEntity> emergencyCases;
-
     public Long getId() {
         return id;
     }
@@ -115,14 +112,6 @@ public class DogEntity {
 
     public void setCaptureRecord(CaptureRecordEntity captureRecord) {
         this.captureRecord = captureRecord;
-    }
-
-    public List<EmergencyCaseEntity> getEmergencyCases() {
-        return emergencyCases;
-    }
-
-    public void setEmergencyCases(List<EmergencyCaseEntity> emergencyCases) {
-        this.emergencyCases = emergencyCases;
     }
 
     public String getOriginType() {
