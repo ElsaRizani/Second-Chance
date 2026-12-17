@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getItems } from "../services/api";
 import { useAuth } from "../useAuth";
-import api from "../services/api";
+import { photoSrc } from "../services/photoUrl";
 
 function formatAge(age) {
   if (!age || age < 1) return "Më pak se 1 vjeç";
@@ -19,27 +18,27 @@ export default function Dogs() {
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/dogs", {
-      headers: { "Content-Type": "application/json" }
-    })
+    setLoading(true);
+    setError("");
+
+    fetch("http://localhost:8080/api/dogs")
       .then((res) => {
-        if (!res.ok) throw new Error("401");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        const visibleDogs = data.filter(dog => dog.status !== "STRAY");
+        const visibleDogs = Array.isArray(data)
+          ? data.filter((dog) => dog.status !== "STRAY")
+          : [];
         setDogs(visibleDogs);
       })
-      .catch((err) => {
-        console.warn("Backend rejected request, using fallback data for presentation.");
-        setDogs([
-          { id: 1, name: "Luna", breed: "Labrador", estimatedAge: 2, status: "IN_SHELTER", healthCondition: "E shëndetshme" },
-          { id: 2, name: "Max", breed: "Bulldog", estimatedAge: 4, status: "IN_SHELTER", healthCondition: "I vaksinuar" }
-        ]);
-        setError("");
+      .catch(() => {
+        setError("Nuk mund të merren të dhënat. Provo përsëri më vonë.");
+        setDogs([]);
       })
       .finally(() => setLoading(false));
   }, []);
+
   const handleAdopt = (dog) => {
     if (authLoading) return;
     if (!user) {
@@ -75,12 +74,29 @@ export default function Dogs() {
             onClick={() => navigate(`/qente/${dog.id}`)}
             className="cursor-pointer flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-md transition-shadow"
           >
-            <div className="h-48 bg-[#F3ECDF] flex items-center justify-center">
-              {dog.photoUrl ? (
-                <img src={dog.photoUrl} alt={dog.name} className="h-full w-full object-cover" />
+            <div className="h-48 bg-[#F3ECDF] flex items-center justify-center overflow-hidden">
+              {dog.primaryPhotoUrl ? (
+                <img
+                  src={photoSrc(dog.primaryPhotoUrl)}
+                  alt={dog.name}
+                  className="h-full w-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               ) : (
-                <svg className="h-16 w-16 text-[#C8AD7F]" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5M8 14v.5M16 14v.5M11.25 16.25h1.5L12 17l-.75-.75ZM4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.702 11.702 0 0 0-.493-3.309" />
+                <svg
+                  className="h-16 w-16 text-[#C8AD7F]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5M8 14v.5M16 14v.5M11.25 16.25h1.5L12 17l-.75-.75ZM4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.702 11.702 0 0 0-.493-3.309"
+                  />
                 </svg>
               )}
             </div>
@@ -93,7 +109,8 @@ export default function Dogs() {
 
               {dog.healthCondition && (
                 <p className="mt-3 text-sm text-gray-600">
-                  <span className="font-medium text-gray-700">Shëndeti:</span> {dog.healthCondition}
+                  <span className="font-medium text-gray-700">Shëndeti:</span>{" "}
+                  {dog.healthCondition}
                 </p>
               )}
 

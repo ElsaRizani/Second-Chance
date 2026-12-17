@@ -2,12 +2,16 @@ import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
 import UniversalForm from "../../components/common/Dialogs/UniversalForm";
-import { getItems, createItem, updateItem, deleteItem, } from "../../services/api";
+import { getItems, createItem, updateItem, deleteItem } from "../../services/api";
 import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
 import { useAuth } from "../../useAuth";
 import { getDogColumns } from "../../components/common/Tables/TableColumns";
 import { getCaptureRecords } from "../../services/captureService";
-import { getMyShelterDogs, registerCapturedDog } from "../../services/dogService";
+import {
+  getMyShelterDogs,
+  registerCapturedDog,
+  uploadDogPhoto,
+} from "../../services/dogService";
 import { getMyShelter } from "../../services/shelterService";
 import { photoSrc } from "../../services/photoUrl";
 
@@ -34,7 +38,8 @@ function validateCaptureDog(form) {
 export default function Dogs() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
-  const isManager = user?.role === "SHELTER_MANAGER" || user?.jobTitle === "SHELTER_MANAGER";
+  const isManager =
+    user?.role === "SHELTER_MANAGER" || user?.jobTitle === "SHELTER_MANAGER";
   const [selectedDog, setSelectedDog] = useState(null);
   const [formMode, setFormMode] = useState("CREATE");
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -55,6 +60,9 @@ export default function Dogs() {
   const [savingCapture, setSavingCapture] = useState(false);
   const [captureSaveError, setCaptureSaveError] = useState("");
   const [captureSuccess, setCaptureSuccess] = useState("");
+
+  const [dogPhoto, setDogPhoto] = useState(null);
+  const [dogPhotoPreview, setDogPhotoPreview] = useState(null);
 
   const fetchData = () => {
     setLoading(true);
@@ -84,7 +92,9 @@ export default function Dogs() {
     ])
       .then(([dogsData, sheltersData, capturesData, myShelterDogs, myShelter]) => {
         const sheltersArr = Array.isArray(sheltersData) ? sheltersData : [];
-        const shelterById = new Map(sheltersArr.map((s) => [Number(s.id), s.name]));
+        const shelterById = new Map(
+          sheltersArr.map((s) => [Number(s.id), s.name])
+        );
 
         let filteredDogsData = Array.isArray(dogsData) ? dogsData : [];
         if (isManager && myShelter) {
@@ -135,10 +145,10 @@ export default function Dogs() {
       alert("Zgjidh një qen nga tabela fillimisht.");
       return;
     }
-  
+
     setIsConfirmOpen(true);
   };
-  
+
   const handleConfirmDelete = async () => {
     try {
       await deleteItem("/dogs", selectedDog.id);
@@ -147,16 +157,26 @@ export default function Dogs() {
       fetchData();
     } catch (err) {
       console.error("Gabim gjatë fshirjes së qenit:", err);
-      alert("Gabim: " + (err.response?.data?.message || err.response?.data?.error || err.message));
+      alert(
+        "Gabim: " +
+        (err.response?.data?.message ||
+          err.response?.data?.error ||
+          err.message)
+      );
     }
   };
 
   const dogColumns = getDogColumns(null);
 
-  const activeDogs = dogs.filter((d) => String(d.status || "").toUpperCase() !== "ADOPTED");
-  const adoptedDogs = dogs.filter((d) => String(d.status || "").toUpperCase() === "ADOPTED");
+  const activeDogs = dogs.filter(
+    (d) => String(d.status || "").toUpperCase() !== "ADOPTED"
+  );
+  const adoptedDogs = dogs.filter(
+    (d) => String(d.status || "").toUpperCase() === "ADOPTED"
+  );
 
-  const canModify = user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER";
+  const canModify =
+    user?.role === "ADMIN" || user?.role === "SHELTER_MANAGER";
 
   const filterBySearch = (list) =>
     list.filter((item) =>
@@ -251,7 +271,11 @@ export default function Dogs() {
         .filter((c) => !registeredCaptureIds.has(c.id))
         .map((c) => ({
           value: c.id,
-          label: `Kapja #${c.id} - ${c.strayReport?.location || c.strayReportLocation || c.location || "Pa lokacion"}`,
+          label: `Kapja #${c.id} - ${c.strayReport?.location ||
+            c.strayReportLocation ||
+            c.location ||
+            "Pa lokacion"
+            }`,
         })),
     },
   ];
@@ -262,6 +286,8 @@ export default function Dogs() {
     setCaptureErrors({});
     setCaptureSaveError("");
     setCaptureSuccess("");
+    setDogPhoto(null);
+    setDogPhotoPreview(null);
   };
 
   const handleCaptureChange = (e) => {
@@ -269,6 +295,27 @@ export default function Dogs() {
     setCaptureForm((prev) => ({ ...prev, [name]: value }));
     setCaptureErrors((prev) => ({ ...prev, [name]: "" }));
     setCaptureSaveError("");
+  };
+
+  const handleDogPhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setDogPhoto(null);
+      setDogPhotoPreview(null);
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      alert("Lejohen vetëm foto JPG, PNG ose WEBP.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Fotoja nuk mund të jetë më e madhe se 5 MB.");
+      e.target.value = "";
+      return;
+    }
+    setDogPhoto(file);
+    setDogPhotoPreview(URL.createObjectURL(file));
   };
 
   const handleCaptureSubmit = async (e) => {
@@ -281,10 +328,23 @@ export default function Dogs() {
 
     setSavingCapture(true);
     try {
-      await registerCapturedDog(user.id, selectedCapture.id, captureForm);
+      const dogId = await registerCapturedDog(
+        user.id,
+        selectedCapture.id,
+        captureForm
+      );
+
+      if (dogPhoto && dogId) {
+        await uploadDogPhoto(dogId, dogPhoto, true);
+      }
+
       setRegisteredCaptureIds((prev) => new Set(prev).add(selectedCapture.id));
-      setCaptureSuccess(`${captureForm.name.trim()} u regjistrua në strehimore.`);
+      setCaptureSuccess(
+        `${captureForm.name.trim()} u regjistrua në strehimore.`
+      );
       setSelectedCapture(null);
+      setDogPhoto(null);
+      setDogPhotoPreview(null);
       fetchData();
     } catch (err) {
       setCaptureSaveError(err.message);
@@ -305,13 +365,19 @@ export default function Dogs() {
     return (
       String(c.id).includes(q) ||
       String(c.strayReportId ?? "").includes(q) ||
-      (c.strayReportLocation || c.strayReport?.location || "").toLowerCase().includes(q) ||
-      (c.strayReportColor || c.strayReport?.color || "").toLowerCase().includes(q) ||
+      (c.strayReportLocation || c.strayReport?.location || "")
+        .toLowerCase()
+        .includes(q) ||
+      (c.strayReportColor || c.strayReport?.color || "")
+        .toLowerCase()
+        .includes(q) ||
       (c.recordedByName || "").toLowerCase().includes(q)
     );
   });
 
-  const pendingCapturesCount = captures.filter((c) => !registeredCaptureIds.has(c.id)).length;
+  const pendingCapturesCount = captures.filter(
+    (c) => !registeredCaptureIds.has(c.id)
+  ).length;
 
   const tabs = [
     { key: "ALL_DOGS", label: "Të gjithë Qentë", count: activeDogs.length },
@@ -339,10 +405,10 @@ export default function Dogs() {
       onAdd={
         tab === "ALL_DOGS" && isAdmin
           ? () => {
-              setFormMode("CREATE");
-              setSelectedDog(null);
-              setIsModalOpen(true);
-            }
+            setFormMode("CREATE");
+            setSelectedDog(null);
+            setIsModalOpen(true);
+          }
           : null
       }
       onEdit={tab === "ALL_DOGS" && canModify ? handleEdit : null}
@@ -370,14 +436,8 @@ export default function Dogs() {
                   : "Edito Qenin"
               }
               fields={dogFields}
-              initialValues={
-                formMode === "EDIT" ? selectedDog : {}
-              }
-              onSubmit={
-                formMode === "CREATE"
-                  ? handleCreate
-                  : handleUpdate
-              }
+              initialValues={formMode === "EDIT" ? selectedDog : {}}
+              onSubmit={formMode === "CREATE" ? handleCreate : handleUpdate}
               onClose={() => {
                 setIsModalOpen(false);
                 setSelectedDog(null);
@@ -392,7 +452,12 @@ export default function Dogs() {
           <p className="mb-4 text-sm text-gray-500">
             Qentë për të cilët është finalizuar kontrata e adoptimit.
           </p>
-          <DataTable columns={dogColumns} data={filteredAdoptedDogs} loading={loading} error={error} />
+          <DataTable
+            columns={dogColumns}
+            data={filteredAdoptedDogs}
+            loading={loading}
+            error={error}
+          />
         </div>
       )}
 
@@ -447,10 +512,15 @@ export default function Dogs() {
                 </thead>
                 <tbody className="divide-y divide-[#F3ECDF]">
                   {filteredCaptures.map((c) => {
-                    const photo = c.strayReportPhotoURL || c.strayReport?.photoUrl;
+                    const photo =
+                      c.strayReportPhotoURL || c.strayReport?.photoUrl;
                     const location =
-                      c.strayReportLocation || c.strayReport?.location || c.location || "—";
-                    const color = c.strayReportColor ?? c.strayReport?.color ?? "—";
+                      c.strayReportLocation ||
+                      c.strayReport?.location ||
+                      c.location ||
+                      "—";
+                    const color =
+                      c.strayReportColor ?? c.strayReport?.color ?? "—";
                     return (
                       <tr key={c.id}>
                         <td className="px-5 py-4 text-gray-400">{c.id}</td>
@@ -468,10 +538,16 @@ export default function Dogs() {
                         <td className="px-5 py-4 text-gray-700">
                           {c.strayReportId ? `#${c.strayReportId}` : "—"}
                         </td>
-                        <td className="px-5 py-4 font-medium text-gray-900">{location}</td>
+                        <td className="px-5 py-4 font-medium text-gray-900">
+                          {location}
+                        </td>
                         <td className="px-5 py-4 text-gray-700">{color}</td>
-                        <td className="px-5 py-4 text-gray-700">{formatDate(c.captureDate)}</td>
-                        <td className="px-5 py-4 text-gray-700">{c.recordedByName ?? "—"}</td>
+                        <td className="px-5 py-4 text-gray-700">
+                          {formatDate(c.captureDate)}
+                        </td>
+                        <td className="px-5 py-4 text-gray-700">
+                          {c.recordedByName ?? "—"}
+                        </td>
                         <td className="px-5 py-4 text-right">
                           {registeredCaptureIds.has(c.id) ? (
                             <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
@@ -506,7 +582,7 @@ export default function Dogs() {
                 onSubmit={handleCaptureSubmit}
                 noValidate
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-lg"
+                className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto"
               >
                 <div>
                   <h2 className="text-lg font-semibold text-[#6B5738]">
@@ -517,14 +593,15 @@ export default function Dogs() {
                     {selectedCapture.strayReportLocation ||
                       selectedCapture.strayReport?.location ||
                       "—"}
-                    {(selectedCapture.strayReportColor || selectedCapture.strayReport?.color) && (
-                      <>
-                        {" "}
-                        ·{" "}
-                        {selectedCapture.strayReportColor ||
-                          selectedCapture.strayReport?.color}
-                      </>
-                    )}
+                    {(selectedCapture.strayReportColor ||
+                      selectedCapture.strayReport?.color) && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          {selectedCapture.strayReportColor ||
+                            selectedCapture.strayReport?.color}
+                        </>
+                      )}
                   </p>
                 </div>
 
@@ -536,7 +613,9 @@ export default function Dogs() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Emri</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Emri
+                    </label>
                     <input
                       name="name"
                       value={captureForm.name}
@@ -545,11 +624,15 @@ export default function Dogs() {
                       className={captureInputClass("name")}
                     />
                     {captureErrors.name && (
-                      <p className="mt-1 text-xs text-red-600">{captureErrors.name}</p>
+                      <p className="mt-1 text-xs text-red-600">
+                        {captureErrors.name}
+                      </p>
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Raca</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Raca
+                    </label>
                     <input
                       name="breed"
                       value={captureForm.breed}
@@ -558,7 +641,9 @@ export default function Dogs() {
                       className={captureInputClass("breed")}
                     />
                     {captureErrors.breed && (
-                      <p className="mt-1 text-xs text-red-600">{captureErrors.breed}</p>
+                      <p className="mt-1 text-xs text-red-600">
+                        {captureErrors.breed}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -577,7 +662,9 @@ export default function Dogs() {
                     className={captureInputClass("age")}
                   />
                   {captureErrors.age && (
-                    <p className="mt-1 text-xs text-red-600">{captureErrors.age}</p>
+                    <p className="mt-1 text-xs text-red-600">
+                      {captureErrors.age}
+                    </p>
                   )}
                 </div>
 
@@ -594,7 +681,47 @@ export default function Dogs() {
                     className={`${captureInputClass("health")} resize-none`}
                   />
                   {captureErrors.health && (
-                    <p className="mt-1 text-xs text-red-600">{captureErrors.health}</p>
+                    <p className="mt-1 text-xs text-red-600">
+                      {captureErrors.health}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Fotoja e profilit{" "}
+                    <span className="font-normal text-gray-400">
+                      (opsionale)
+                    </span>
+                  </label>
+                  {dogPhotoPreview ? (
+                    <div className="flex items-start gap-4">
+                      <img
+                        src={dogPhotoPreview}
+                        alt="Pamje paraprake"
+                        className="h-28 w-28 rounded-lg object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDogPhoto(null);
+                          setDogPhotoPreview(null);
+                        }}
+                        className="text-sm font-medium text-red-600 hover:underline"
+                      >
+                        Hiq foton
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-[#DCC6A0] px-4 py-4 text-sm text-[#6B5738] hover:bg-[#FAF7F1] transition">
+                      Zgjidh një foto
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={handleDogPhotoChange}
+                      />
+                    </label>
                   )}
                 </div>
 

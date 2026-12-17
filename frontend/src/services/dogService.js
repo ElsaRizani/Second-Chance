@@ -90,3 +90,37 @@ export async function getDogPhotos(dogId) {
     return [];
   }
 }
+
+export async function uploadDogPhoto(dogId, file, isPrimary = false) {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("isPrimary", isPrimary);
+
+    const response = await api.post(`/dogs/${dogId}/photos/upload`, formData, {
+      headers: {
+        "Content-Type": undefined,
+      },
+    });
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Fotoja nuk u ngarkua. Provo përsëri.");
+  }
+}
+
+export async function setPrimaryDogPhoto(dogId, photoId) {
+  try {
+    const response = await api.patch(`/dogs/${dogId}/photos/${photoId}/primary`);
+    return response.data;
+  } catch (err) {
+    throw toError(err, "Fotoja kryesore nuk u përditësua. Provo përsëri.");
+  }
+}
+
+export async function deleteDogPhoto(dogId, photoId) {
+  try {
+    await api.delete(`/dogs/${dogId}/photos/${photoId}`);
+  } catch (err) {
+    throw toError(err, "Fotoja nuk u fshi. Provo përsëri.");
+  }
+}
