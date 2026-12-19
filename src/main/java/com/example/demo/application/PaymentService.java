@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PaymentService {
@@ -34,15 +35,18 @@ public class PaymentService {
     private final DonationService donationService;
     private final DogSponsorshipService sponsorshipService;
     private final StripeGateway stripeGateway;
+    private final AuditLogService auditLogService;
 
     public PaymentService(PaymentRepository paymentRepository,
                           DonationService donationService,
                           DogSponsorshipService sponsorshipService,
-                          StripeGateway stripeGateway) {
+                          StripeGateway stripeGateway,
+                          AuditLogService auditLogService) {
         this.paymentRepository = paymentRepository;
         this.donationService = donationService;
         this.sponsorshipService = sponsorshipService;
         this.stripeGateway = stripeGateway;
+        this.auditLogService = auditLogService;
     }
 
     // Workflow 0: Fillimi i donacionit me Stripe Checkout
@@ -57,6 +61,16 @@ public class PaymentService {
         PaymentEntity payment = newPendingPayment(donation.getId(), session.getId());
         payment.setDonation(donation);
         paymentRepository.save(payment);
+        auditLogService.log(
+            "DONATION_PAYMENT_STARTED",
+            "PAYMENT",
+            payment.getId().toString(),
+            Map.of(
+                "donationId", donation.getId(),
+                "amount", donation.getAmount(),
+                "stripeSessionId", session.getId()
+            )
+        );
 
         return new CheckoutResult(donation, session.getClientSecret());
     }
@@ -74,6 +88,17 @@ public class PaymentService {
         PaymentEntity payment = newPendingPayment(null, session.getId());
         payment.setDogSponsorship(sponsorship);
         paymentRepository.save(payment);
+        auditLogService.log(
+            "SPONSORSHIP_PAYMENT_STARTED",
+            "PAYMENT",
+            payment.getId().toString(),
+            Map.of(
+                "sponsorshipId", sponsorship.getId(),
+                "dogId", sponsorship.getDog().getId(),
+                "monthlyAmount", sponsorship.getMonthlyAmount(),
+                "stripeSessionId", session.getId()
+            )
+        );
 
         return new SponsorshipCheckoutResult(sponsorship, session.getClientSecret());
     }
@@ -85,6 +110,12 @@ public class PaymentService {
         DonationEntity donation = donationService.cancelMyDonation(userId, donationId);
         closePendingPayment(paymentRepository.findFirstByDonation_IdOrderByIdDesc(donationId).orElse(null),
                 "Donacioni eshte paguar tashme, nuk mund te anulohet.");
+        auditLogService.log(
+            "DONATION_PAYMENT_CANCELLED",
+            "DONATION",
+            donationId.toString(),
+            Map.of("donationId", donationId)
+        );
         return donation;
     }
 
@@ -94,6 +125,12 @@ public class PaymentService {
         DogSponsorshipEntity sponsorship = sponsorshipService.cancelSponsorship(userId, sponsorshipId);
         closePendingPayment(paymentRepository.findFirstByDogSponsorship_IdOrderByIdDesc(sponsorshipId).orElse(null),
                 "Muaji i pare eshte paguar tashme, provo perseri pas pak.");
+        auditLogService.log(
+            "SPONSORSHIP_PAYMENT_CANCELLED",
+            "SPONSORSHIP",
+            sponsorshipId.toString(),
+            Map.of("sponsorshipId", sponsorshipId)
+        );
         return sponsorship;
     }
 
@@ -156,6 +193,18 @@ public class PaymentService {
         payment.setStatus(PaymentStatusEnum.SUCCESSFUL.name());
         payment.setStripePaymentIntentId(session.getPaymentIntent());
         paymentRepository.save(payment);
+        auditLogService.log(
+            "PAYMENT_SUCCESSFUL",
+            "PAYMENT",
+            payment.getId().toString(),
+            Map.of(
+                "stripeSessionId", sessionId,
+                "stripePaymentIntentId",
+                session.getPaymentIntent() != null ? session.getPaymentIntent() : "UNKNOWN",
+                "amount", session.getAmountTotal(),
+                "currency", session.getCurrency()
+            )
+        );
 
         if (payment.getDonation() != null) {
             DonationEntity donation = payment.getDonation();
@@ -192,6 +241,16 @@ public class PaymentService {
 
         payment.setStatus(PaymentStatusEnum.FAILED.name());
         paymentRepository.save(payment);
+        auditLogService.log(
+            "PAYMENT_FAILED",
+            "PAYMENT",
+            payment.getId().toString(),
+            Map.of(
+                "stripeSessionId", sessionId,
+                "paymentStatus", session.getPaymentStatus(),
+                "sessionStatus", session.getStatus()
+            )
+        );
 
         DonationEntity donation = payment.getDonation();
         if (donation != null && DonationStatusEnum.PENDING.name().equals(donation.getStatus())) {

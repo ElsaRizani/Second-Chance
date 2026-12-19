@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import com.example.demo.infrastructure.UserEntity;
 import com.example.demo.infrastructure.UserRepository;
+import com.example.demo.application.AuditLogService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,16 +35,14 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
-    public AuthController(
-            AuthenticationManager authenticationManager,
-            SecurityContextRepository securityContextRepository,
-            SessionAuthenticationStrategy sessionAuthenticationStrategy,
-            UserRepository userRepository) {
+    public AuthController(AuthenticationManager authenticationManager, SecurityContextRepository securityContextRepository, SessionAuthenticationStrategy sessionAuthenticationStrategy, UserRepository userRepository, AuditLogService auditLogService) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
         this.userRepository = userRepository;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping("/csrf")
@@ -58,8 +57,7 @@ public class AuthController {
             @RequestBody LoginRequest request,
             HttpServletRequest servletRequest,
             HttpServletResponse servletResponse) {
-        if (request.email() == null || request.email().isBlank()
-                || request.password() == null || request.password().isBlank()) {
+        if(request.email() == null || request.email().isBlank() || request.password() == null || request.password().isBlank()){
             throw new IllegalArgumentException("Email-i dhe fjalekalimi jane te detyrueshem.");
         }
 
@@ -67,30 +65,33 @@ public class AuthController {
         Authentication authentication;
 
         try {
-            authentication = authenticationManager.authenticate(
-                    UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()));
+            authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()));
         } catch (AuthenticationException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        sessionAuthenticationStrategy.onAuthentication(
-                authentication, servletRequest, servletResponse);
+        sessionAuthenticationStrategy.onAuthentication(authentication, servletRequest, servletResponse);
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, servletRequest, servletResponse);
 
-        UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user was not found."));
+        UserEntity user = userRepository.findByEmail(email).orElseThrow(() -> new IllegalStateException("Authenticated user was not found."));
+
+        auditLogService.log(
+                "USER_LOGIN",
+                "USER",
+                user.getId().toString(),
+                Map.of("email", user.getEmail())
+        );
 
         return ResponseEntity.ok(LoginResponse.fromEntity(user));
     }
 
     @GetMapping("/me")
     public ResponseEntity<LoginResponse> me(Authentication authentication) {
-        UserEntity user = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new IllegalStateException("Authenticated user was not found."));
+        UserEntity user = userRepository.findByEmail(authentication.getName()).orElseThrow(() -> new IllegalStateException("Authenticated user was not found."));
 
         return ResponseEntity.ok(LoginResponse.fromEntity(user));
     }

@@ -8,6 +8,7 @@ import com.example.demo.domain.RoleEnum;
 import com.example.demo.infrastructure.*;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +23,13 @@ public class DogService {
     private final UserRepository userRepository;
     private final ShelterRepository shelterRepository;
     private final NotificationService notificationService;
+    private final AuditLogService auditLogService;
 
     public DogService(DogRepository dogRepository, DogPhotoRepository dogPhotoRepository,
             CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository,
             ShelterService shelterService, AdoptionApplicationRepository adoptionApplicationRepository,
             UserRepository userRepository, ShelterRepository shelterRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService, AuditLogService auditLogService) {
         this.notificationService = notificationService;
         this.dogRepository = dogRepository;
         this.dogPhotoRepository = dogPhotoRepository;
@@ -37,6 +39,7 @@ public class DogService {
         this.adoptionApplicationRepository = adoptionApplicationRepository;
         this.userRepository = userRepository;
         this.shelterRepository = shelterRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional(readOnly = true)
@@ -73,8 +76,23 @@ public class DogService {
         entity.setOriginType("CAPTURE");
         entity.setOriginNotes("Regjistruar nga kapja #" + capture.getId());
         entity.setIntakeDate(LocalDate.now());
+        DogEntity saved = dogRepository.save(entity);
 
-        return dogRepository.save(entity).getId();
+        auditLogService.log(
+            "DOG_REGISTERED_FROM_CAPTURE",
+            "DOG",
+            saved.getId().toString(),
+            Map.of(
+                "dogId", saved.getId(),
+                "dogName", saved.getName(),
+                "breed", saved.getBreed(),
+                "captureId", capture.getId(),
+                "shelterId", shelterId,
+                "originType", "CAPTURE"
+            )
+        );
+
+        return saved.getId();
     }
 
     @Transactional
@@ -102,6 +120,19 @@ public class DogService {
         entity.setIntakeDate(LocalDate.now());
 
         Long dogId = dogRepository.save(entity).getId();
+        auditLogService.log(
+            "DOG_REGISTERED_FROM_SURRENDER",
+            "DOG",
+            dogId.toString(),
+            Map.of(
+                "dogId", dogId,
+                "dogName", entity.getName(),
+                "breed", entity.getBreed(),
+                "surrenderId", surrender.getId(),
+                "shelterId", shelterId,
+                "originType", "SURRENDER"
+            )
+        );
 
         if (surrender.getCitizen() != null && surrender.getCitizen().getUserid() != null) {
             notificationService.notify(surrender.getCitizen().getUserid().getId(),
@@ -257,8 +288,22 @@ public class DogService {
         entity.setOriginType("ADMIN_MANUAL");
         entity.setOriginNotes("Regjistruar direkt nga administratori");
         entity.setIntakeDate(LocalDate.now());
+        DogEntity saved = dogRepository.save(entity);
 
-        return dogRepository.save(entity).getId();
+        auditLogService.log(
+            "DOG_CREATED_BY_ADMIN",
+            "DOG",
+            saved.getId().toString(),
+            Map.of(
+                "dogId", saved.getId(),
+                "dogName", saved.getName(),
+                "breed", saved.getBreed(),
+                "shelterId", shelterId,
+                "originType", "ADMIN_MANUAL"
+            )
+        );
+
+        return saved.getId();
     }
 
     @Transactional
@@ -323,11 +368,33 @@ public class DogService {
     public void updateDog(Long id, String name, String breed, int age, String health) {
         DogEntity dog = dogRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Qeni me ID " + id + " nuk u gjet."));
+
+        String previousName = dog.getName();
+        String previousBreed = dog.getBreed();
+        int previousAge = dog.getEstimatedAge();
+        String previousHealth = dog.getHealthCondition();
+        
         dog.setName(name);
         dog.setBreed(breed);
         dog.setEstimatedAge(age);
         dog.setHealthCondition(health);
         dogRepository.save(dog);
+
+        auditLogService.log(
+            "DOG_UPDATED",
+            "DOG",
+            id.toString(),
+            Map.of(
+                "previousName", previousName,
+                "newName", dog.getName(),
+                "previousBreed", previousBreed,
+                "newBreed", dog.getBreed(),
+                "previousAge", previousAge,
+                "newAge", dog.getEstimatedAge(),
+                "previousHealth", previousHealth != null ? previousHealth : "",
+                "newHealth", dog.getHealthCondition() != null ? dog.getHealthCondition() : ""
+            )
+        );
     }
 
     @Transactional(readOnly = true)

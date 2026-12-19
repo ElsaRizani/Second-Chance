@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,16 +26,19 @@ public class ShelterService {
     private final StaffRepository staffRepository;
     private final UserRepository userRepository;
     private final DogRepository dogRepository;
+    private final AuditLogService auditLogService;
 
     public ShelterService(
             ShelterRepository shelterRepository,
             StaffRepository staffRepository,
             UserRepository userRepository,
-            DogRepository dogRepository) {
+            DogRepository dogRepository,
+            AuditLogService auditLogService) {
         this.shelterRepository = shelterRepository;
         this.staffRepository = staffRepository;
         this.userRepository = userRepository;
         this.dogRepository = dogRepository;
+        this.auditLogService = auditLogService;
     }
 
     // Krijimi i nje shelter-i te ri (vetem ADMIN)
@@ -84,7 +88,19 @@ public class ShelterService {
         entity.setCapacity(domainShelter.getCapacity());
         entity.setManager(manager);
 
-        shelterRepository.save(entity);
+        ShelterEntity savedShelter = shelterRepository.save(entity);
+
+        auditLogService.log(
+                "SHELTER_CREATED",
+                "SHELTER",
+                savedShelter.getId().toString(),
+                Map.of(
+                        "name", savedShelter.getName(),
+                        "municipality", savedShelter.getMunicipality(),
+                        "capacity", savedShelter.getCapacity(),
+                        "managerId", manager != null ? manager.getId() : "NONE"
+                )
+        );
     }
 
     // Perditesimi i shelter-it (vetem ADMIN; kapaciteti lejohet vetem te rritet ose
@@ -138,6 +154,11 @@ public class ShelterService {
                 municipality.trim(),
                 capacity,
                 domainManagerId);
+        
+        String previousName = entity.getName();
+        String previousMunicipality = entity.getMunicipality();
+        int previousCapacity = entity.getCapacity();
+        Long previousManagerId = entity.getManager() != null ? entity.getManager().getId() : null;
 
         entity.setName(domainShelter.getName());
         entity.setMunicipality(domainShelter.getMunicipality());
@@ -145,6 +166,22 @@ public class ShelterService {
         entity.setManager(targetManager);
 
         shelterRepository.save(entity);
+
+        auditLogService.log(
+                "SHELTER_UPDATED",
+                "SHELTER",
+                shelterId.toString(),
+                Map.of(
+                    "previousName", previousName,
+                    "newName", entity.getName(),
+                    "previousMunicipality", previousMunicipality,
+                    "newMunicipality", entity.getMunicipality(),
+                    "previousCapacity", previousCapacity,
+                    "newCapacity", entity.getCapacity(),
+                    "previousManagerId", previousManagerId != null ? previousManagerId : "NONE",
+                    "newManagerId", entity.getManager() != null ? entity.getManager().getId() : "NONE"
+                )
+        );
     }
 
     // Fshirja e nje shelter-i (vetem ADMIN)
@@ -155,6 +192,18 @@ public class ShelterService {
         ShelterEntity entity = shelterRepository.findById(shelterId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Shelter-i me id " + shelterId + " nuk u gjet."));
+
+        auditLogService.log(
+                "SHELTER_DELETED",
+                "SHELTER",
+                shelterId.toString(),
+                Map.of(
+                "name", entity.getName(),
+                "municipality", entity.getMunicipality(),
+                "capacity", entity.getCapacity(),
+                "managerId", entity.getManager() != null ? entity.getManager().getId() : "NONE"
+                )
+        );
 
         shelterRepository.delete(entity);
     }

@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class SurrenderRecordService {
@@ -31,18 +32,21 @@ public class SurrenderRecordService {
     private final UserRepository userRepository;
     private final DogRepository dogRepository;
     private final ShelterRepository shelterRepository;
+    private final AuditLogService auditLogService;
 
     public SurrenderRecordService(
             SurrenderRecordRepository surrenderRecordRepository,
             CitizenProfileRepository citizenProfileRepository,
             UserRepository userRepository,
             DogRepository dogRepository,
-            ShelterRepository shelterRepository) {
+            ShelterRepository shelterRepository,
+            AuditLogService auditLogService) {
         this.surrenderRecordRepository = surrenderRecordRepository;
         this.citizenProfileRepository = citizenProfileRepository;
         this.userRepository = userRepository;
         this.dogRepository = dogRepository;
         this.shelterRepository = shelterRepository;
+        this.auditLogService = auditLogService;
     }
 
     // workflow 1: Qytetari poston dorezimin e qenit me daten aktuale
@@ -78,7 +82,19 @@ public class SurrenderRecordService {
         entity.setReason(domainRecord.getReason());
         entity.setSurrenderDate(domainRecord.getSurrenderDate());
 
-        surrenderRecordRepository.save(entity);
+        SurrenderRecordEntity savedRecord = surrenderRecordRepository.save(entity);
+
+        auditLogService.log(
+            "SURRENDER_CREATED",
+            "SURRENDER_RECORD",
+            savedRecord.getId().toString(),
+            Map.of(
+                "citizenId", citizen.getId(),
+                "name", savedRecord.getName(),
+                "lastName", savedRecord.getLastName(),
+                "surrenderDate", savedRecord.getSurrenderDate().toString()
+            )
+        );
     }
 
     // workflow 2: Perditesimi i te dhenave te dorezimit (pronari CITIZEN ose ADMIN
@@ -119,12 +135,33 @@ public class SurrenderRecordService {
 
         domainRecord.updateDetails(name, lastName, reason, surrenderDate);
 
+        String previousName = entity.getName();
+        String previousLastName = entity.getLastName();
+        String previousReason = entity.getReason();
+        LocalDate previousSurrenderDate = entity.getSurrenderDate();
+
         entity.setName(domainRecord.getName());
         entity.setLastName(domainRecord.getLastName());
         entity.setReason(domainRecord.getReason());
         entity.setSurrenderDate(domainRecord.getSurrenderDate());
 
         surrenderRecordRepository.save(entity);
+
+        auditLogService.log(
+            "SURRENDER_UPDATED",
+            "SURRENDER_RECORD",
+            recordId.toString(),
+            Map.of(
+                "previousName", previousName,
+                "newName", entity.getName(),
+                "previousLastName", previousLastName,
+                "newLastName", entity.getLastName(),
+                "previousReason", previousReason,
+                "newReason", entity.getReason(),
+                "previousSurrenderDate", previousSurrenderDate.toString(),
+                "newSurrenderDate", entity.getSurrenderDate().toString()
+            )
+        );
     }
 
     // workflow 3: Fshirja e regjistrimit te dorezimit (pronari CITIZEN ose ADMIN /
@@ -145,7 +182,23 @@ public class SurrenderRecordService {
             }
         }
 
+        String deletedName = entity.getName();
+        String deletedLastName = entity.getLastName();
+        Long citizenId = entity.getCitizen() != null ? entity.getCitizen().getId() : null;
+
         surrenderRecordRepository.delete(entity);
+
+        Map<String, Object> details = new java.util.HashMap<>();
+        details.put("name", deletedName);
+        details.put("lastName", deletedLastName);
+        details.put("citizenId", citizenId);
+
+        auditLogService.log(
+            "SURRENDER_DELETED",
+            "SURRENDER_RECORD",
+            recordId.toString(),
+            details
+        );
     }
 
     // Leximi i regjistrimeve: ADMIN dhe STAFF shohin te gjitha; CITIZEN sheh vetem

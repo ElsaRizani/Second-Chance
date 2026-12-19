@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ToolService {
@@ -22,16 +23,19 @@ public class ToolService {
     private final ShelterToolsRepository shelterToolsRepository;
     private final ShelterRepository shelterRepository;
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
     public ToolService(
             ToolsRepository toolsRepository,
             ShelterToolsRepository shelterToolsRepository,
             ShelterRepository shelterRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            AuditLogService auditLogService) {
         this.toolsRepository = toolsRepository;
         this.shelterToolsRepository = shelterToolsRepository;
         this.shelterRepository = shelterRepository;
         this.userRepository = userRepository;
+        this.auditLogService = auditLogService;
     }
 
     // Shtimi i nje mjeti te ri (vetem ADMIN)
@@ -72,6 +76,17 @@ public class ToolService {
             link.setShelter(shelter);
             shelterToolsRepository.save(link);
         }
+
+        auditLogService.log(
+            "TOOL_CREATED",
+            "TOOL",
+            savedTool.getId().toString(),
+            Map.of(
+                "type", savedTool.getType(),
+                "quantity", savedTool.getQuantity(),
+                "shelterId", shelterId != null ? shelterId : 0L
+            )
+        );
     }
 
     // Perditesimi i nje mjeti (vetem ADMIN)
@@ -98,6 +113,9 @@ public class ToolService {
 
         Tools domainTool = new Tools(entity.getId(), type.trim(), quantity, shelterId);
 
+        String previousType = entity.getType();
+        int previousQuantity = entity.getQuantity();
+
         entity.setType(domainTool.getType());
         entity.setQuantity(domainTool.getQuantity());
         toolsRepository.save(entity);
@@ -117,6 +135,19 @@ public class ToolService {
                 shelterToolsRepository.save(link);
             }
         }
+
+        auditLogService.log(
+            "TOOL_UPDATED",
+            "TOOL",
+            toolId.toString(),
+            Map.of(
+                "previousType", previousType,
+                "newType", entity.getType(),
+                "previousQuantity", previousQuantity,
+                "newQuantity", entity.getQuantity(),
+                "shelterId", shelterId != null ? shelterId : 0L
+            )
+        );
     }
 
     // Fshirja e nje mjeti (vetem ADMIN)
@@ -128,7 +159,20 @@ public class ToolService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Mjeti me id " + toolId + " nuk u gjet."));
 
+        String deletedType = entity.getType();
+        int deletedQuantity = entity.getQuantity();
+                        
         toolsRepository.delete(entity);
+                        
+        auditLogService.log(
+            "TOOL_DELETED",
+            "TOOL",
+            toolId.toString(),
+            Map.of(
+                "type", deletedType,
+                "quantity", deletedQuantity
+            )
+        );
     }
 
     // Leximi i te gjitha mjeteve (ADMIN, STAFF dhe perdoruesit e autorizuar)

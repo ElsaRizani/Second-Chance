@@ -173,13 +173,14 @@ export default function Shelters() {
   };
 
   const shelterFields = [
-    { key: "name", label: "Emri i Strehëtores", type: "text" },
-    { key: "municipality", label: "Komuna", type: "text" },
-    { key: "capacity", label: "Kapaciteti", type: "number" },
+    { key: "name", label: "Emri i Strehëtores", type: "text", required: true, },
+    { key: "municipality", label: "Komuna", type: "text", required: true, },
+    { key: "capacity", label: "Kapaciteti", type: "number", required: true, },
     {
       key: "managerId",
       label: "Zgjidh Menaxherin",
       type: "select",
+      required: false,
       options: staffList.map((s) => ({
         value: s.id,
         label: s.fullName,

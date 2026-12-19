@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class UserRegistrationService {
@@ -27,18 +28,21 @@ public class UserRegistrationService {
     private final StaffRepository staffRepository;
     private final ClinicRepository clinicRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditLogService auditLogService;
 
     public UserRegistrationService(
             UserRepository userRepository,
             CitizenProfileRepository citizenProfileRepository,
             StaffRepository staffRepository,
             ClinicRepository clinicRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AuditLogService auditLogService) {
         this.userRepository = userRepository;
         this.citizenProfileRepository = citizenProfileRepository;
         this.staffRepository = staffRepository;
         this.clinicRepository = clinicRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -56,7 +60,19 @@ public class UserRegistrationService {
         user.setRole(role);
         user.setFullName(fullName.trim());
 
-        return userRepository.save(user).getId();
+        UserEntity savedUser = userRepository.save(user);
+
+        auditLogService.log(
+            "USER_CREATED",
+            "USER",
+            savedUser.getId().toString(),
+            Map.of(
+                "email", savedUser.getEmail(),
+                "role", savedUser.getRole().toString()
+            )
+        );
+
+        return savedUser.getId();
     }
 
     @Transactional
@@ -112,6 +128,17 @@ public class UserRegistrationService {
         savedUser.setCitizenProfile(citizen);
 
         CitizenProfileEntity savedCitizen = citizenProfileRepository.save(citizen);
+
+        auditLogService.log(
+            "CITIZEN_REGISTERED",
+            "USER",
+            savedUser.getId().toString(),
+            Map.of(
+                "role", "CITIZEN",
+                "profileId", savedCitizen.getId()
+            )
+        );
+
         return new RegistrationIds(savedCitizen.getId(), savedUser.getId());
     }
 
@@ -156,6 +183,18 @@ public class UserRegistrationService {
         savedUser.setStaffProfile(staff);
 
         StaffEntity savedStaff = staffRepository.save(staff);
+
+        auditLogService.log(
+            "STAFF_REGISTERED",
+            "USER",
+            savedUser.getId().toString(),
+            Map.of(
+                "role", "STAFF",
+                "staffId", savedStaff.getId(),
+                "jobTitle", jobTitle.toString()
+            )
+        );
+
         return new RegistrationIds(savedStaff.getId(), savedUser.getId());
     }
 
@@ -179,7 +218,19 @@ public class UserRegistrationService {
             target.setRole(role);
         }
 
-        return userRepository.save(target);
+        UserEntity updatedUser = userRepository.save(target);
+
+        auditLogService.log(
+            "USER_UPDATED",
+            "USER",
+            targetUserId.toString(),
+            Map.of(
+                "updatedFullName", target.getFullName(),
+                "updatedRole", target.getRole().toString()
+            )
+        );
+
+        return updatedUser;
     }
 
     @Transactional
@@ -189,7 +240,22 @@ public class UserRegistrationService {
         if (!userRepository.existsById(targetUserId)) {
             throw new IllegalArgumentException("Përdoruesi me id " + targetUserId + " nuk u gjet.");
         }
-        userRepository.deleteById(targetUserId);
+        UserEntity target = userRepository.findById(targetUserId).orElseThrow(() -> new IllegalArgumentException("Përdoruesi nuk u gjet."));
+
+        String deletedEmail = target.getEmail();
+        String deletedRole = target.getRole().toString();
+
+        userRepository.delete(target);
+
+        auditLogService.log(
+            "USER_DELETED",
+            "USER",
+            targetUserId.toString(),
+            Map.of(
+                "email", deletedEmail,
+                "role", deletedRole
+            )
+        );
     }
 
     private void requireAdmin(Long requesterUserId) {

@@ -36,6 +36,11 @@ export async function createShelter(userId, payload) {
     });
     return response.data;
   } catch (err) {
+    console.error("Shelter creation failed:", {
+      status: err.response?.status,
+      response: err.response?.data,
+      payload,
+    });
     throw toError(err, "Strehimorja nuk u krijua. Provo përsëri.");
   }
 }

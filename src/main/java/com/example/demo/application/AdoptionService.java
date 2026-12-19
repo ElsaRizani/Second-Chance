@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,6 +36,7 @@ public class AdoptionService {
         private final ShelterService shelterService;
         private final UserRepository userRepository;
         private final NotificationService notificationService;
+        private final AuditLogService auditLogService;
 
         public AdoptionService(AdoptionApplicationRepository applicationRepository,
                         AdoptionContractRepository contractRepository,
@@ -42,7 +44,8 @@ public class AdoptionService {
                         CitizenProfileRepository citizenRepository,
                         ShelterService shelterService,
                         UserRepository userRepository,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        AuditLogService auditLogService) {
                 this.applicationRepository = applicationRepository;
                 this.contractRepository = contractRepository;
                 this.dogRepository = dogRepository;
@@ -50,6 +53,7 @@ public class AdoptionService {
                 this.shelterService = shelterService;
                 this.userRepository = userRepository;
                 this.notificationService = notificationService;
+                this.auditLogService = auditLogService;
         }
 
         // njofton qytetarin qe ka aplikuar
@@ -74,6 +78,17 @@ public class AdoptionService {
                         otherApp.reject();
                         otherApplication.setStatus(otherApp.getStatus());
                         applicationRepository.save(otherApplication);
+                        auditLogService.log(
+                                "ADOPTION_APPLICATION_AUTO_REJECTED",
+                                "ADOPTION_APPLICATION",
+                                otherApplication.getId().toString(),
+                                Map.of(
+                                        "dogId", dog.getId(),
+                                        "dogName", dog.getName(),
+                                        "reason", "Another application was accepted",
+                                        "acceptedApplicationId", acceptedApplicationId
+                                )
+                        );
                         notifyApplicant(otherApplication, "Aplikimi u refuzua",
                                         dog.getName() + " u zgjodh për adoptim nga një aplikues tjetër. Faleminderit për interesimin!");
                 }
@@ -120,6 +135,19 @@ public class AdoptionService {
                 entity.setHasOtherPets(hasOtherPets);
 
                 applicationRepository.save(entity);
+                auditLogService.log(
+                        "ADOPTION_APPLICATION_SUBMITTED",
+                        "ADOPTION_APPLICATION",
+                        entity.getId().toString(),
+                        Map.of(
+                                "dogId", dog.getId(),
+                                "dogName", dog.getName(),
+                                "citizenId", citizen.getUserid().getId(),
+                                "reason", reason != null ? reason : "",
+                                "hasYard", hasYard != null ? hasYard : false,
+                                "hasOtherPets", hasOtherPets != null ? hasOtherPets : false
+                        )
+                );
 
                 dog.setStatus(DogStatusEnum.PENDING_ADOPTION);
                 dogRepository.save(dog);
@@ -148,6 +176,17 @@ public class AdoptionService {
 
                 entity.setStatus(app.getStatus());
                 applicationRepository.save(entity);
+                auditLogService.log(
+                        "ADOPTION_APPLICATION_APPROVED",
+                        "ADOPTION_APPLICATION",
+                        entity.getId().toString(),
+                        Map.of(
+                                "dogId", dog.getId(),
+                                "dogName", dog.getName(),
+                                "citizenId", entity.getCitizen().getId(),
+                                "feePaid", feePaid
+                        )
+                );
 
                 rejectOtherPendingApplications(dog, entity.getId());
 
@@ -164,54 +203,65 @@ public class AdoptionService {
         // workflow 2b: krijojme/finalizojme kontraten dhe vetem tani qeni kalon ne
         // ADOPTED
         @Transactional
-        public void createContractForApplication(Long applicationId, boolean feePaid, LocalDate contractDate,
-                        String notes) {
+        public void createContractForApplication(Long applicationId, boolean feePaid, LocalDate contractDate, String notes) {
+            AdoptionApplicationEntity entity = applicationRepository.findById(applicationId).orElseThrow(() -> new IllegalArgumentException("Aplikimi nuk u gjet."));
 
-                AdoptionApplicationEntity entity = applicationRepository.findById(applicationId)
-                                .orElseThrow(() -> new IllegalArgumentException("Aplikimi nuk u gjet."));
+            if (entity.getStatus() != ApplicationStatusEnum.PRANUAR) {
+                throw new IllegalStateException("Kontrata mund të krijohet vetëm për aplikimet e pranuara.");
+            }
 
-                if (entity.getStatus() != ApplicationStatusEnum.PRANUAR) {
-                        throw new IllegalStateException(
-                                        "Kontrata mund të krijohet vetëm për aplikimet e pranuara.");
-                }
+            DogEntity dog = entity.getDog();
 
-                DogEntity dog = entity.getDog();
-                if (dog == null) {
-                        throw new IllegalStateException("Aplikimi nuk ka qen të lidhur.");
-                }
+            if (dog == null) {
+                throw new IllegalStateException("Aplikimi nuk ka qen të lidhur.");
+            }
 
-                if (dog.getStatus() == DogStatusEnum.ADOPTED) {
-                        throw new IllegalStateException("Ky qen është tashmë i adoptuar.");
-                }
+            if (dog.getStatus() == DogStatusEnum.ADOPTED) {
+                throw new IllegalStateException("Ky qen është tashmë i adoptuar.");
+            }
 
-                boolean contractExists = contractRepository.findAll().stream()
-                                .anyMatch(c -> c.getApplication() != null
-                                                && applicationId.equals(c.getApplication().getId()));
-                if (contractExists) {
-                        throw new IllegalStateException(
-                                        "Kontrata për këtë aplikim është krijuar tashmë.");
-                }
+            boolean contractExists = contractRepository.findAll().stream().anyMatch(c -> c.getApplication() != null && applicationId.equals(c.getApplication().getId()));
 
-                AdoptionContractEntity contractEntity = new AdoptionContractEntity();
-                contractEntity.setApplication(entity);
+            if (contractExists) {
+                throw new IllegalStateException("Kontrata për këtë aplikim është krijuar tashmë.");
+            }
 
-                AdoptionContract contract = new AdoptionContract(
-                                null, entity.getId(), feePaid);
-                contract.finalizeContract();
+            AdoptionContract contract = new AdoptionContract(null, entity.getId(), feePaid);
 
-                contractEntity.setContractDate(contractDate != null ? contractDate : contract.getContractDate());
-                contractEntity.setFeePaid(contract.getFeePaid());
-                contractEntity.setNotes(notes != null && !notes.isBlank() ? notes.trim() : null);
-                contractEntity.setStatus(contract.getStatus());
-                contractRepository.save(contractEntity);
+            contract.finalizeContract();
 
-                rejectOtherPendingApplications(dog, entity.getId());
+            AdoptionContractEntity contractEntity = new AdoptionContractEntity();
+            contractEntity.setApplication(entity);
 
-                dog.setStatus(DogStatusEnum.ADOPTED);
-                dogRepository.save(dog);
+            contractEntity.setContractDate(contractDate != null ? contractDate : contract.getContractDate());
 
-                notifyApplicant(entity, "Kontrata e adoptimit u finalizua",
-                                "Kontrata për adoptimin e " + dog.getName() + " u finalizua. Urime!");
+            contractEntity.setFeePaid(contract.getFeePaid());
+
+            contractEntity.setNotes(notes != null && !notes.isBlank() ? notes.trim() : null);
+
+            contractEntity.setStatus(contract.getStatus());
+
+            AdoptionContractEntity savedContract = contractRepository.save(contractEntity);
+
+            dog.setStatus(DogStatusEnum.ADOPTED);
+            dogRepository.save(dog);
+
+            auditLogService.log(
+                "ADOPTION_CONTRACT_FINALIZED",
+                "ADOPTION_CONTRACT",
+                savedContract.getId().toString(),
+                Map.of(
+                    "applicationId", entity.getId(),
+                    "dogId", dog.getId(),
+                    "dogName", dog.getName(),
+                    "feePaid", savedContract.getFeePaid(),
+                    "contractDate", savedContract.getContractDate().toString(),
+                    "status", savedContract.getStatus().toString()
+                )
+            );
+
+            rejectOtherPendingApplications(dog, entity.getId());
+            notifyApplicant(entity, "Kontrata e adoptimit u finalizua", "Kontrata për adoptimin e " + dog.getName() + " u finalizua. Urime!");
         }
 
         // workflow 3: e refuzojme aplikimin dhe nese nuk ka aplikime te tjera, e
@@ -235,6 +285,16 @@ public class AdoptionService {
 
                 entity.setStatus(app.getStatus());
                 applicationRepository.save(entity);
+                auditLogService.log(
+                        "ADOPTION_APPLICATION_REJECTED",
+                        "ADOPTION_APPLICATION",
+                        entity.getId().toString(),
+                        Map.of(
+                                "dogId", dog.getId(),
+                                "dogName", dog.getName(),
+                                "citizenId", entity.getCitizen().getId()
+                        )
+                );
 
                 if (otherPendingApplications.isEmpty() && dog.getStatus() != DogStatusEnum.ADOPTED) {
                         dog.setStatus(DogStatusEnum.IN_SHELTER);
