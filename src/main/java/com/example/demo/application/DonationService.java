@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DonationService {
@@ -23,13 +24,16 @@ public class DonationService {
     private final DonationRepository donationRepository;
     private final AccessControlService accessControl;
     private final NotificationService notificationService;
+    private final AuditLogService auditLogService;
 
     public DonationService(DonationRepository donationRepository,
                            AccessControlService accessControl,
-                           NotificationService notificationService) {
+                           NotificationService notificationService,
+                           AuditLogService auditLogService) {
         this.donationRepository = donationRepository;
         this.accessControl = accessControl;
         this.notificationService = notificationService;
+        this.auditLogService = auditLogService;
     }
 
     // Workflow 1: Krijimi i nje donacioni fillestar (ne statusin PENDING)
@@ -64,6 +68,19 @@ public class DonationService {
 
         entity.setStatus(DonationStatusEnum.COMPLETED.name());
         DonationEntity saved = donationRepository.save(entity);
+        auditLogService.log(
+            "DONATION_COMPLETED",
+            "DONATION",
+            donationId.toString(),
+            Map.of(
+                "donationId", donationId,
+                "citizenId", entity.getCitizen().getId(),
+                "amount", entity.getAmount(),
+                "currency", entity.getCurrency(),
+                "previousStatus", "PENDING",
+                "newStatus", "COMPLETED"
+            )
+        );
 
         notificationService.notify(entity.getCitizen().getUserid().getId(),
                 "Donacioni u krye",
@@ -86,6 +103,18 @@ public class DonationService {
         }
 
         entity.setStatus(DonationStatusEnum.FAILED.name());
+        auditLogService.log(
+            "DONATION_FAILED",
+            "DONATION",
+            donationId.toString(),
+            Map.of(
+                "donationId", donationId,
+                "citizenId", entity.getCitizen().getId(),
+                "amount", entity.getAmount(),
+                "previousStatus", "PENDING",
+                "newStatus", "FAILED"
+            )
+        );
         return donationRepository.save(entity);
     }
 
@@ -102,6 +131,19 @@ public class DonationService {
         }
 
         entity.setStatus(DonationStatusEnum.CANCELLED.name());
+        auditLogService.log(
+            "DONATION_CANCELLED",
+            "DONATION",
+            donationId.toString(),
+            Map.of(
+                "donationId", donationId,
+                "citizenId", entity.getCitizen().getId(),
+                "amount", entity.getAmount(),
+                "previousStatus", "PENDING",
+                "newStatus", "CANCELLED"
+            )
+        );
+
         return donationRepository.save(entity);
     }
 

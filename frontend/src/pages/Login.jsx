@@ -147,7 +147,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-8 w-full rounded-lg bg-[#C8AD7F] py-3 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed"
+          className="cursor-pointer mt-8 w-full rounded-lg bg-[#C8AD7F] py-3 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? "Duke hyrë..." : "Hyr"}
         </button>

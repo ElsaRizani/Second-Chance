@@ -29,6 +29,49 @@ export default function Veterinary() {
     VACCINATIONS: "/vaccinations",
   };
 
+  const formFields = {
+    CLINICS: [
+      { key: "staffID", label: "Menaxheri i klinikës" },
+      { key: "name", label: "Emri i klinikës" },
+      { key: "capacity", label: "Kapaciteti", type: "number" },
+      { key: "address", label: "Adresa" },
+      { key: "contact", label: "Kontakti" },
+    ],
+
+    APPOINTMENTS: [
+      { key: "dogId", label: "ID e qenit", type: "number" },
+      { key: "veterinarianId", label: "ID e veterinerit", type: "number" },
+      { key: "clinicId", label: "ID e klinikës", type: "number" },
+      { key: "dateTime", label: "Data dhe ora", type: "datetime-local" },
+      { key: "reason", label: "Arsyeja" },
+      {
+        key: "status",
+        label: "Statusi",
+        type: "select",
+        options: [
+          { value: "SCHEDULED", label: "Scheduled" },
+          { value: "COMPLETED", label: "Completed" },
+          { value: "CANCELLED", label: "Cancelled" },
+        ],
+      },
+    ],
+
+    MEDICAL_RECORDS: [
+      { key: "dogId", label: "ID e qenit", type: "number" },
+      { key: "veterinarianId", label: "ID e veterinerit", type: "number" },
+      { key: "vaccineName", label: "Emri i vaksinës" },
+      { key: "diagnosis", label: "Diagnoza" },
+    ],
+
+    VACCINATIONS: [
+      { key: "dogId", label: "ID e qenit", type: "number" },
+      { key: "vaccineName", label: "Emri i vaksinës" },
+      { key: "dose", label: "Doza" },
+      { key: "lastDoseDate", label: "Data e dozës së fundit", type: "date" },
+      { key: "nextDoseDate", label: "Data e dozës së ardhshme", type: "date" },
+    ],
+  };
+
   const fetchVeterinaryData = async () => {
     setLoading(true);
     setError("");
@@ -80,19 +123,23 @@ export default function Veterinary() {
 
   const handleSubmit = async (formData) => {
     try {
-      const endpoint = endpoints[tab];
+      let endpoint = endpoints[tab];
+      if (tab === "CLINICS" && formMode === "CREATE") {
+        endpoint += "/register";
+        formData.staffID = Number(formData.staffID);
+      }
 
       if (formMode === "CREATE") {
         await createItem(endpoint, formData);
       } else {
         await updateItem(endpoint, selectedItem.id, formData);
       }
-
       setIsModalOpen(false);
       setSelectedItem(null);
       fetchVeterinaryData();
     } catch (err) {
-      alert("Gabim: " + err.message);
+      console.error(err);
+      alert("Gabim: " + (err.response?.data?.message || err.message));
     }
   };
 

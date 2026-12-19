@@ -9,18 +9,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class StrayReportService{
 
     private final CitizenProfileRepository citizenProfileRepository;
     private final StrayReportRepository strayReportRepository;
+    private final AuditLogService auditLogService;
 
     public StrayReportService(
             CitizenProfileRepository citizenProfileRepository,
-            StrayReportRepository strayReportRepository) {
+            StrayReportRepository strayReportRepository,
+            AuditLogService auditLogService) {
         this.citizenProfileRepository = citizenProfileRepository;
         this.strayReportRepository = strayReportRepository;
+        this.auditLogService = auditLogService;
     }
 
     // workflow 1: Krijimi i nje raportimi per qen endacak
@@ -53,7 +57,19 @@ public class StrayReportService{
         entity.setPhotoURL(reportDomain.getPhotoURL());
         entity.setStatus(reportDomain.getStatus());
 
-        strayReportRepository.save(entity);
+        StrayReportEntity savedEntity = strayReportRepository.save(entity);
+        
+        auditLogService.log(
+            "STRAY_REPORT_CREATED",
+            "STRAY_REPORT",
+            savedEntity.getId().toString(),
+            Map.of(
+                "location", savedEntity.getLocation(),
+                "description", savedEntity.getDescription(),
+                "color", savedEntity.getColor(),
+                "reporterId", reporter != null ? reporter.getId() : "GUEST"
+            )
+        );
     }
 
     // workflow 2: Perditesimi i te dhenave te raportimit nga pronari/raportuesi
@@ -87,12 +103,30 @@ public class StrayReportService{
 
         reportDomain.updateDetails(location, description, color, photoURL);
 
+        String previousLocation = entity.getLocation();
+        String previousDescription = entity.getDescription();
+        String previousColor = entity.getColor();
+        String previousPhotoURL = entity.getPhotoURL();
+
         entity.setLocation(reportDomain.getLocation());
         entity.setDescription(reportDomain.getDescription());
         entity.setColor(reportDomain.getColor());
         entity.setPhotoURL(reportDomain.getPhotoURL());
 
         strayReportRepository.save(entity);
+        auditLogService.log(
+            "STRAY_REPORT_UPDATED",
+            "STRAY_REPORT",
+            reportId.toString(),
+            Map.of(
+                "previousLocation", previousLocation,
+                "newLocation", entity.getLocation(),
+                "previousDescription", previousDescription,
+                "newDescription", entity.getDescription(),
+                "previousColor", previousColor,
+                "newColor", entity.getColor()
+            )
+        );
     }
 
     // workflow 3: Ndryshimi i statusit te raportimit permes domain-it
@@ -113,10 +147,22 @@ public class StrayReportService{
                 entity.getPhotoURL(),
                 entity.getStatus());
 
+        String previousStatus = entity.getStatus();
+
         reportDomain.changeStatus(newStatus);
 
         entity.setStatus(reportDomain.getStatus());
         strayReportRepository.save(entity);
+
+        auditLogService.log(
+            "STRAY_REPORT_STATUS_UPDATED",
+            "STRAY_REPORT",
+            reportId.toString(),
+            Map.of(
+                "previousStatus", previousStatus,
+                "newStatus", entity.getStatus()
+            )
+        );
     }
 
     // workflow 4: Fshirja e raportimit nga raportuesi
@@ -131,6 +177,17 @@ public class StrayReportService{
         if (entity.getReporter() == null || !entity.getReporter().getId().equals(reporter.getId())) {
             throw new SecurityException("Nuk keni të drejtë të fshini këtë raportim.");
         }
+
+        auditLogService.log(
+            "STRAY_REPORT_DELETED",
+            "STRAY_REPORT",
+            reportId.toString(),
+            Map.of(
+                "location", entity.getLocation(),
+                "description", entity.getDescription(),
+                "color", entity.getColor()
+            )
+        );
 
         strayReportRepository.delete(entity);
     }
@@ -169,6 +226,15 @@ public class StrayReportService{
         entity.setPhotoURL(finalPhotoURL);
 
         strayReportRepository.save(entity);
+        auditLogService.log(
+            "STRAY_REPORT_UPDATED",
+            "STRAY_REPORT",
+            reportId.toString(),
+            Map.of(
+                "previousPhotoURL", previousPhotoURL != null ? previousPhotoURL : "NONE",
+                "newPhotoURL", finalPhotoURL != null ? finalPhotoURL : "NONE"
+            )
+        );
 
         return previousPhotoURL != null && !previousPhotoURL.equals(finalPhotoURL)
                 ? previousPhotoURL
@@ -179,6 +245,16 @@ public class StrayReportService{
     public String deleteMyStrayReport(Long reportId, Long currentUserId) {
         StrayReportEntity entity = getOwnOpenReport(reportId, currentUserId);
         String photoURL = entity.getPhotoURL();
+        auditLogService.log(
+            "STRAY_REPORT_DELETED",
+            "STRAY_REPORT",
+            reportId.toString(),
+            Map.of(
+                "location", entity.getLocation(),
+                "description", entity.getDescription(),
+                "color", entity.getColor()
+            )
+        );
         strayReportRepository.delete(entity);
         return photoURL;
     }

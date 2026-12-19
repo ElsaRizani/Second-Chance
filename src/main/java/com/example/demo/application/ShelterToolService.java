@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ShelterToolService {
@@ -26,6 +27,7 @@ public class ShelterToolService {
     private final ShelterToolsRepository shelterToolsRepository;
     private final ShelterService shelterService;
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
     public ShelterToolService(
             StaffRepository staffRepository,
@@ -33,13 +35,15 @@ public class ShelterToolService {
             ToolsRepository toolsRepository,
             ShelterToolsRepository shelterToolsRepository,
             ShelterService shelterService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            AuditLogService auditLogService) {
         this.staffRepository = staffRepository;
         this.shelterRepository = shelterRepository;
         this.toolsRepository = toolsRepository;
         this.shelterToolsRepository = shelterToolsRepository;
         this.shelterService = shelterService;
         this.userRepository = userRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -87,7 +91,8 @@ public class ShelterToolService {
                     "Nuk ka mjaftueshëm sasi në stok. Në dispozicion: " + toolDomain.getQuantity());
         }
 
-        int newStockQuantity = toolDomain.getQuantity() - requestedQuantity;
+        int previousStockQuantity = toolDomain.getQuantity();
+        int newStockQuantity = previousStockQuantity - requestedQuantity;
 
         toolEntity.setQuantity(newStockQuantity);
         toolsRepository.save(toolEntity);
@@ -101,6 +106,20 @@ public class ShelterToolService {
                 .orElseGet(() -> new ShelterToolsEntity(shelterEntity, toolEntity, requestedQuantity));
 
         shelterToolsRepository.save(allocation);
+
+        auditLogService.log(
+                "TOOL_ALLOCATED_TO_SHELTER",
+                "SHELTER_TOOL",
+                shelterId + "-" + toolId,
+                Map.of(
+                        "shelterId", shelterId,
+                        "toolId", toolId,
+                        "toolType", toolEntity.getType(),
+                        "allocatedQuantity", requestedQuantity,
+                        "previousStock", previousStockQuantity,
+                        "newStock", newStockQuantity
+                )
+        );
     }
 
     @Transactional(readOnly = true)

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 // Njoftimet publike (festat, fushatat...). Admini i menaxhon, qytetaret i shohin aktivet.
 @Service
@@ -16,9 +17,11 @@ public class AnnouncementService {
     private static final int MAX_CONTENT = 2000;
 
     private final AnnouncementRepository announcementRepository;
+    private final AuditLogService auditLogService;
 
-    public AnnouncementService(AnnouncementRepository announcementRepository) {
+    public AnnouncementService(AnnouncementRepository announcementRepository, AuditLogService auditLogService) {
         this.announcementRepository = announcementRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional(readOnly = true)
@@ -43,28 +46,80 @@ public class AnnouncementService {
         entity.setContent(domain.getContent());
         entity.setPublishedDate(domain.getPublishedDate());
         entity.setActive(domain.isActive());
-        return announcementRepository.save(entity);
+        AnnouncementEntity saved = announcementRepository.save(entity);
+
+        auditLogService.log(
+            "CREATE",
+            "ANNOUNCEMENT",
+            String.valueOf(saved.getId()),
+            Map.of(
+                "title", saved.getTitle(),
+                "active", saved.isActive()
+            )
+        );
+
+        return saved;
     }
 
     @Transactional
     public AnnouncementEntity updateAnnouncement(Long id, String title, String content) {
         validate(title, content);
         AnnouncementEntity entity = findOrThrow(id);
+        String oldTitle = entity.getTitle();
         entity.setTitle(title.trim());
         entity.setContent(content.trim());
-        return announcementRepository.save(entity);
+        AnnouncementEntity saved = announcementRepository.save(entity);
+
+        auditLogService.log(
+            "UPDATE",
+            "ANNOUNCEMENT",
+            String.valueOf(saved.getId()),
+            Map.of(
+                "oldTitle", oldTitle,
+                "newTitle", saved.getTitle()
+            )
+        );
+
+        return saved;
     }
 
     @Transactional
     public AnnouncementEntity setActive(Long id, boolean active) {
         AnnouncementEntity entity = findOrThrow(id);
+        boolean oldStatus = entity.isActive();
         entity.setActive(active);
-        return announcementRepository.save(entity);
+
+        AnnouncementEntity saved = announcementRepository.save(entity);
+
+        auditLogService.log(
+            active ? "ACTIVATE" : "DEACTIVATE",
+            "ANNOUNCEMENT",
+            String.valueOf(saved.getId()),
+            Map.of(
+                "title", saved.getTitle(),
+                "oldActive", oldStatus,
+                "newActive", active
+            )
+        );
+
+        return saved;
     }
 
     @Transactional
     public void deleteAnnouncement(Long id) {
-        announcementRepository.delete(findOrThrow(id));
+        AnnouncementEntity entity = findOrThrow(id);
+
+        auditLogService.log(
+            "DELETE",
+            "ANNOUNCEMENT",
+            String.valueOf(entity.getId()),
+            Map.of(
+                "title", entity.getTitle(),
+                "active", entity.isActive()
+            )
+        );
+
+        announcementRepository.delete(entity);
     }
 
     private AnnouncementEntity findOrThrow(Long id) {

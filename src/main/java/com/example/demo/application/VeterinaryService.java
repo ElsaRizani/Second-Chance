@@ -23,6 +23,7 @@ import com.example.demo.infrastructure.ClinicEntity;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,14 +36,16 @@ public class VeterinaryService {
     private final DogRepository dogRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final VaccinationsRepository vaccinationsRepository;
+    private final AuditLogService auditLogService;
 
-    public VeterinaryService(ClinicRepository clinicRepository, StaffRepository staffRepository, AppointmentRepository appointmentRepository, DogRepository dogRepository, MedicalRecordRepository medicalRecordRepository, VaccinationsRepository vaccinationsRepository) {
+    public VeterinaryService(ClinicRepository clinicRepository, StaffRepository staffRepository, AppointmentRepository appointmentRepository, DogRepository dogRepository, MedicalRecordRepository medicalRecordRepository, VaccinationsRepository vaccinationsRepository, AuditLogService auditLogService) {
         this.clinicRepository = clinicRepository;
         this.staffRepository = staffRepository;
         this.appointmentRepository = appointmentRepository;
         this.dogRepository = dogRepository;
         this.medicalRecordRepository = medicalRecordRepository;
         this.vaccinationsRepository = vaccinationsRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -71,7 +74,19 @@ public class VeterinaryService {
         entity.getStaff().add(staff);
 
         // e ruajme ne db
-        return clinicRepository.save(entity).getId();
+        ClinicEntity savedClinic = clinicRepository.save(entity);
+
+        auditLogService.log(
+            "CLINIC_REGISTERED", 
+            "CLINIC", 
+            savedClinic.getId().toString(), 
+            Map.of(
+                "name", savedClinic.getName(), 
+                "address", savedClinic.getAddress()
+            )
+        );
+        
+        return savedClinic.getId();
     }
 
     @Transactional
@@ -107,7 +122,22 @@ public class VeterinaryService {
         entity.setStatus(appointment.getStatus());
 
         // e ruajme ne db
-        return appointmentRepository.save(entity).getId();
+        AppointmentEntity savedAppointment = appointmentRepository.save(entity);
+
+        auditLogService.log(
+            "APPOINTMENT_SCHEDULED",
+            "APPOINTMENT",
+            savedAppointment.getId().toString(),
+            Map.of(
+                "dogId", dogID,
+                "staffId", staffID,
+                "clinicId", clinicID,
+                "dateTime", dateTime.toString(),
+                "reason", reason
+            )
+        );
+
+        return savedAppointment.getId();
     }
 
     @Transactional
@@ -124,7 +154,15 @@ public class VeterinaryService {
         appointment.setStatus(Appointment.AppointmentStatusEnum.COMPLETED);
 
         // e ruajme ndryshimin
-        appointmentRepository.save(appointment);
+        auditLogService.log(
+            "APPOINTMENT_COMPLETED",
+            "APPOINTMENT",
+            appointmentID.toString(),
+            Map.of(
+                "previousStatus", "SCHEDULED",
+                "newStatus", "COMPLETED"
+            )
+        );
     }
 
     @Transactional
@@ -141,7 +179,15 @@ public class VeterinaryService {
         appointment.setStatus(Appointment.AppointmentStatusEnum.CANCELLED);
 
         // e ruajme ndryshimin
-        appointmentRepository.save(appointment);
+        auditLogService.log(
+            "APPOINTMENT_CANCELLED",
+            "APPOINTMENT",
+            appointmentID.toString(),
+            Map.of(
+                "previousStatus", "SCHEDULED",
+                "newStatus", "CANCELLED"
+            )
+        );
     }
 
     @Transactional
@@ -170,7 +216,20 @@ public class VeterinaryService {
         entity.setDiagnosis(record.getDiagnosis());
 
         // e ruajme ne db
-        return medicalRecordRepository.save(entity).getId();
+        MedicalRecordEntity savedRecord = medicalRecordRepository.save(entity);
+
+        auditLogService.log(
+            "MEDICAL_RECORD_CREATED",
+            "MEDICAL_RECORD",
+            savedRecord.getId().toString(),
+            Map.of(
+                "dogId", dogID,
+                "vetId", vetID,
+                "diagnosis", diagnosis
+            )
+        );
+
+        return savedRecord.getId();
     }
 
     @Transactional
@@ -203,7 +262,20 @@ public class VeterinaryService {
         entity.setNextDoseDate(vaccination.getNextDoseDate());
 
         // E ruajme vaksinimin ne databaze
-        return vaccinationsRepository.save(entity).getId();
+        VaccinationsEntity savedVaccination = vaccinationsRepository.save(entity);
+
+        auditLogService.log(
+            "VACCINATION_REGISTERED",
+            "VACCINATION",
+            savedVaccination.getId().toString(),
+            Map.of(
+                "dogId", dogID,
+                "vaccineName", vaccineName,
+                "dose", dose
+            )
+        );
+
+        return savedVaccination.getId();
     }
 
     // metodat per shfaqjen e krejt rreshteve neper tabela

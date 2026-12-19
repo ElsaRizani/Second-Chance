@@ -14,6 +14,7 @@ import {
   ClipboardDocumentCheckIcon,
   ArrowDownOnSquareIcon,
   MegaphoneIcon,
+  BookmarkSquareIcon,
 } from "@heroicons/react/24/outline";
 
 export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
@@ -170,5 +171,12 @@ export const INTERNAL_PAGES = [
     path: "/adoptimet/:id/kontrata",
     element: <AdoptionContractPage />,
     roles: ["ADMIN", "SHELTER_MANAGER"],
+  },
+  {
+    path: "/auditlogs",
+    name: "Audit Logs",
+    icon: BookmarkSquareIcon,
+    element: <Pages.AuditLogs />,
+    roles: ["ADMIN"],
   },
 ];

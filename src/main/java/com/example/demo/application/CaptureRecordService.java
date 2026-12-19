@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CaptureRecordService {
@@ -26,18 +27,21 @@ public class CaptureRecordService {
     private final UserRepository userRepository;
     private final StaffRepository staffRepository;
     private final ShelterRepository shelterRepository;
+    private final AuditLogService auditLogService;
 
     public CaptureRecordService(
             CaptureRecordRepository captureRecordRepository,
             StrayReportRepository strayReportRepository,
             UserRepository userRepository,
             StaffRepository staffRepository,
-            ShelterRepository shelterRepository) {
+            ShelterRepository shelterRepository,
+            AuditLogService auditLogService) {
         this.captureRecordRepository = captureRecordRepository;
         this.strayReportRepository = strayReportRepository;
         this.userRepository = userRepository;
         this.staffRepository = staffRepository;
         this.shelterRepository = shelterRepository;
+        this.auditLogService = auditLogService;
     }
 
     private UserEntity verifyAndGetAuthorizedUser(Long currentUserId) {
@@ -111,6 +115,16 @@ public class CaptureRecordService {
 
         strayReport.setStatus(reportDomain.getStatus());
         strayReportRepository.save(strayReport);
+        auditLogService.log(
+            "CREATE",
+            "CAPTURE_RECORD",
+            String.valueOf(entity.getId()),
+            Map.of(
+                "strayReportId", strayReportId,
+                "captureDate", String.valueOf(entity.getCaptureDate()),
+                "recordedBy", currentUser.getId()
+            )
+        );
     }
 
     @Transactional
@@ -150,6 +164,16 @@ public class CaptureRecordService {
         entity.setCaptureDate(domainRecord.getCaptureDate());
 
         captureRecordRepository.save(entity);
+        auditLogService.log(
+            "UPDATE",
+            "CAPTURE_RECORD",
+            String.valueOf(entity.getId()),
+            Map.of(
+                "strayReportId", strayReportId,
+                "captureDate", String.valueOf(entity.getCaptureDate()),
+                "updatedBy", currentUser.getId()
+            )
+        );
     }
 
     @Transactional
@@ -166,6 +190,17 @@ public class CaptureRecordService {
                         "Menaxheri mund të fshijë vetëm capture records që i ka shtuar vetë.");
             }
         }
+        
+        auditLogService.log(
+            "DELETE",
+            "CAPTURE_RECORD",
+            String.valueOf(entity.getId()),
+            Map.of(
+                "strayReportId", entity.getStrayReport().getId(),
+                "captureDate", String.valueOf(entity.getCaptureDate()),
+                "deletedBy", currentUser.getId()
+            )
+        );
 
         captureRecordRepository.delete(entity);
     }

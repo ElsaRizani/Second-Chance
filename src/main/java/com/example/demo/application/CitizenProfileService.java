@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CitizenProfileService {
@@ -18,14 +19,17 @@ public class CitizenProfileService {
     private final CitizenProfileRepository citizenProfileRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditLogService auditLogService;
 
     public CitizenProfileService(
             CitizenProfileRepository citizenProfileRepository,
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AuditLogService auditLogService) {
         this.citizenProfileRepository = citizenProfileRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditLogService = auditLogService;
     }
 
     // Regjistrim publik i qytetarit te ri (krijon User me me rol CITIZEN dhe
@@ -58,7 +62,20 @@ public class CitizenProfileService {
         profileEntity.setAddress(domainProfile.getAddress());
         profileEntity.setPhone(domainProfile.getPhone());
 
-        return citizenProfileRepository.save(profileEntity);
+        CitizenProfileEntity savedProfile = citizenProfileRepository.save(profileEntity);
+
+        auditLogService.log(
+                "CITIZEN_REGISTERED",
+                "CITIZEN_PROFILE",
+                savedProfile.getId().toString(),
+                Map.of(
+                        "userId", savedUser.getId(),
+                        "email", savedUser.getEmail(),
+                        "fullName", savedUser.getFullName()
+                )
+        );
+
+        return savedProfile;
     }
 
     // Shtim i qytetarit nga Admini
@@ -111,7 +128,19 @@ public class CitizenProfileService {
             profile.setPhone(phone.trim());
         }
 
-        return citizenProfileRepository.save(profile);
+        CitizenProfileEntity savedProfile = citizenProfileRepository.save(profile);
+
+        auditLogService.log(
+            "CITIZEN_PROFILE_UPDATED",
+            "CITIZEN_PROFILE",
+            savedProfile.getId().toString(),
+            Map.of(
+                "updatedBy", currentUserId,
+                "isAdmin", isAdmin
+            )
+        );
+        
+        return savedProfile;
     }
 
     // Fshirja e qytetarit (Vetem ADMIN)
@@ -124,6 +153,18 @@ public class CitizenProfileService {
                         () -> new IllegalArgumentException("Profili i qytetarit me id " + profileId + " nuk u gjet."));
 
         UserEntity user = profile.getUserid();
+
+        auditLogService.log(
+            "CITIZEN_DELETED",
+            "CITIZEN_PROFILE",
+            profile.getId().toString(),
+            Map.of(
+                "userId", user != null ? user.getId() : -1L,
+                "email", user != null ? user.getEmail() : "Unknown",
+                "deletedBy", currentUserId
+            )
+        );
+
         citizenProfileRepository.delete(profile);
         if (user != null) {
             userRepository.delete(user);

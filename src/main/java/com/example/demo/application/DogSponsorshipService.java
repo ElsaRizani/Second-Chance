@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 // versioni i thjeshte: paguhet vetem muaji i pare me Stripe, pastaj sponsorizimi behet ACTIVE
 @Service
@@ -27,15 +28,18 @@ public class DogSponsorshipService {
     private final DogRepository dogRepository;
     private final AccessControlService accessControl;
     private final NotificationService notificationService;
+    private final AuditLogService auditLogService;
 
     public DogSponsorshipService(DogSponsorshipRepository sponsorshipRepository,
                                  DogRepository dogRepository,
                                  AccessControlService accessControl,
-                                 NotificationService notificationService) {
+                                 NotificationService notificationService,
+                                 AuditLogService auditLogService) {
         this.sponsorshipRepository = sponsorshipRepository;
         this.dogRepository = dogRepository;
         this.accessControl = accessControl;
         this.notificationService = notificationService;
+        this.auditLogService = auditLogService;
     }
 
     // Workflow 1: krijohet si PENDING, behet ACTIVE vetem pasi webhook-u konfirmon pagesen
@@ -76,6 +80,18 @@ public class DogSponsorshipService {
         requireStatus(entity, PENDING, "aktivizohet");
         entity.setStatus(ACTIVE);
         DogSponsorshipEntity saved = sponsorshipRepository.save(entity);
+        auditLogService.log(
+            "SPONSORSHIP_ACTIVATED",
+            "DOG_SPONSORSHIP",
+            sponsorshipId.toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "monthlyAmount", entity.getMonthlyAmount(),
+                "previousStatus", PENDING,
+                "newStatus", ACTIVE
+            )
+        );
 
         notificationService.notify(entity.getCitizen().getUserid().getId(),
                 "Sponsorizimi u aktivizua",
@@ -93,6 +109,17 @@ public class DogSponsorshipService {
         DogSponsorshipEntity entity = findSponsorshipOrThrow(sponsorshipId);
         requireStatus(entity, PENDING, "anulohet");
         entity.setStatus(CANCELLED);
+        auditLogService.log(
+            "SPONSORSHIP_PAYMENT_FAILED",
+            "DOG_SPONSORSHIP",
+            sponsorshipId.toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "previousStatus", PENDING,
+                "newStatus", CANCELLED
+            )
+        );
         return sponsorshipRepository.save(entity);
     }
 
@@ -102,6 +129,17 @@ public class DogSponsorshipService {
         DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
         requireStatus(entity, ACTIVE, "pauzohet");
         entity.setStatus(PAUSED);
+        auditLogService.log(
+            "SPONSORSHIP_PAUSED",
+            "DOG_SPONSORSHIP",
+            sponsorshipId.toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "previousStatus", ACTIVE,
+                "newStatus", PAUSED
+            )
+        );
         return sponsorshipRepository.save(entity);
     }
 
@@ -111,6 +149,17 @@ public class DogSponsorshipService {
         DogSponsorshipEntity entity = getMySponsorship(userId, sponsorshipId);
         requireStatus(entity, PAUSED, "rifilloje");
         entity.setStatus(ACTIVE);
+        auditLogService.log(
+            "SPONSORSHIP_RESUMED",
+            "DOG_SPONSORSHIP",
+            sponsorshipId.toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "previousStatus", PAUSED,
+                "newStatus", ACTIVE
+            )
+        );
         return sponsorshipRepository.save(entity);
     }
 
@@ -122,8 +171,23 @@ public class DogSponsorshipService {
             throw new IllegalStateException(
                     "Sponsorizimi nuk mund te anulohet. Statusi aktual eshte: " + entity.getStatus());
         }
+        String previousStatus = entity.getStatus();
         entity.setStatus(CANCELLED);
-        return sponsorshipRepository.save(entity);
+        DogSponsorshipEntity saved = sponsorshipRepository.save(entity);
+
+        auditLogService.log(
+            "SPONSORSHIP_CANCELLED",
+            "DOG_SPONSORSHIP",
+            sponsorshipId.toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "previousStatus", previousStatus,
+                "newStatus", CANCELLED
+            )
+        );
+
+        return saved;
     }
 
     @Transactional(readOnly = true)

@@ -72,4 +72,7 @@ public class AdoptionContractEntity {
         this.notes = notes;
     }
 
+    public Boolean getFeePaid() {
+        return feePaid;
+    }
 }

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class InKindDonationService {
@@ -22,15 +23,18 @@ public class InKindDonationService {
     private final DogRepository dogRepository;
     private final AccessControlService accessControl;
     private final NotificationService notificationService;
+    private final AuditLogService auditLogService;
 
     public InKindDonationService(InKindDonationRepository inKindDonationRepository,
                                  DogRepository dogRepository,
                                  AccessControlService accessControl,
-                                 NotificationService notificationService) {
+                                 NotificationService notificationService,
+                                 AuditLogService auditLogService) {
         this.inKindDonationRepository = inKindDonationRepository;
         this.dogRepository = dogRepository;
         this.accessControl = accessControl;
         this.notificationService = notificationService;
+        this.auditLogService = auditLogService;
     }
 
     // Workflow 1: Dorëzimi i një donacioni në natyrë (ushqim, batanije, barna, etj.) per nje qen ne gjendje kritike
@@ -69,6 +73,19 @@ public class InKindDonationService {
         entity.setDonatedDate(domainDonation.getDonatedDate());
         InKindDonationEntity saved = inKindDonationRepository.save(entity);
 
+        auditLogService.log(
+            "IN_KIND_DONATION_CREATED",
+            "IN_KIND_DONATION",
+            saved.getId().toString(),
+            Map.of(
+                "citizenId", citizen.getId(),
+                "dogId", dog.getId(),
+                "itemName", saved.getItemName(),
+                "quantity", saved.getQuantity(),
+                "unit", saved.getUnit()
+            )
+        );
+
         // stafi duhet me dit qe me e pranu
         notificationService.notifyStaff("Donacion i ri në natyrë",
                 citizen.getUserid().getFullName() + " dhuroi " + quantity + " " + unit + " " + itemName.trim()
@@ -91,6 +108,20 @@ public class InKindDonationService {
         entity.setStatus(InKindDonationStatusEnum.RECEIVED.name());
         InKindDonationEntity saved = inKindDonationRepository.save(entity);
 
+        auditLogService.log(
+            "IN_KIND_DONATION_RECEIVED",
+            "IN_KIND_DONATION",
+            saved.getId().toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "itemName", entity.getItemName(),
+                "quantity", entity.getQuantity(),
+                "previousStatus", InKindDonationStatusEnum.PENDING.name(),
+                "newStatus", InKindDonationStatusEnum.RECEIVED.name()
+            )
+        );
+
         notificationService.notify(entity.getCitizen().getUserid().getId(),
                 "Donacioni në natyrë u pranua",
                 "Strehimorja i pranoi " + entity.getQuantity() + " " + entity.getUnit() + " " + entity.getItemName()
@@ -110,7 +141,23 @@ public class InKindDonationService {
         }
 
         entity.setStatus(InKindDonationStatusEnum.CANCELLED.name());
-        return inKindDonationRepository.save(entity);
+        InKindDonationEntity saved = inKindDonationRepository.save(entity);
+
+        auditLogService.log(
+            "IN_KIND_DONATION_CANCELLED",
+            "IN_KIND_DONATION",
+            saved.getId().toString(),
+            Map.of(
+                "citizenId", entity.getCitizen().getId(),
+                "dogId", entity.getDog().getId(),
+                "itemName", entity.getItemName(),
+                "quantity", entity.getQuantity(),
+                "previousStatus", InKindDonationStatusEnum.PENDING.name(),
+                "newStatus", InKindDonationStatusEnum.CANCELLED.name()
+            )
+        );
+
+        return saved;
     }
 
     @Transactional(readOnly = true)
