@@ -16,7 +16,7 @@ export default function Veterinary() {
   const [error, setError] = useState("");
 
   const { user } = useAuth();
-  const canModify = user?.role === "ADMIN";
+  const canModify = user?.role === "ADMIN" || "VETERINARIAN";
   const [selectedItem, setSelectedItem] = useState(null);
   const [formMode, setFormMode] = useState("CREATE");
   const [isModalOpen, setIsModalOpen] = useState(false);

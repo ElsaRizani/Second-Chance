@@ -1,4 +1,4 @@
-export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
+export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"];
 export const PUBLIC_ROLES = ["CITIZEN", "GUEST"];
 
 export const getHomeRoute = (user) => {
@@ -16,4 +16,5 @@ export const HOME_ROUTES = {
   STAFF: "/dashboard",
   ADMIN: "/admin/dashboard",
   SHELTER_MANAGER: "/dashboard",
+  VETERIANRIAN: "/dashboard",
 };

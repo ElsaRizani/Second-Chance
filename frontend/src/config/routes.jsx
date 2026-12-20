@@ -17,7 +17,7 @@ import {
   BookmarkSquareIcon,
 } from "@heroicons/react/24/outline";
 
-export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF"];
+export const INTERNAL_ROLES = ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"];
 
 export const PUBLIC_PAGES = [
   { path: "/qente/:id", element: <DogDetailsPublic />, hidden: true, },
@@ -157,10 +157,10 @@ export const INTERNAL_PAGES = [
   },
   {
     path: "/veterinari",
-    name: "Veterinari",
+    name: "Veterinaria",
     icon: ClipboardDocumentListIcon,
     element: <Pages.Veterinary />,
-    roles: ["ADMIN", "SHELTER_MANAGER", "VETERINARIAN"],
+    roles: ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"],
   },
   {
     path: "/adoptimet/:id",

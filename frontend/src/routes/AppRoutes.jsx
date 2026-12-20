@@ -14,7 +14,8 @@ function AppRoutes() {
   const isStaff =
     user?.role === "ADMIN" ||
     user?.role === "SHELTER_MANAGER" ||
-    user?.role === "STAFF";
+    user?.role === "STAFF" ||
+    user?.role === "VETERINARIAN";
   const defaultRoute = isStaff ? "/dashboard" : "/Home";
 
   return (
