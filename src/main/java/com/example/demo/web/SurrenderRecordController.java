@@ -1,6 +1,9 @@
 package com.example.demo.web;
 
 import com.example.demo.application.SurrenderRecordService;
+import com.example.demo.application.VeterinaryService;
+import com.example.demo.application.dto.PendingSurrenderResponse;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,9 +16,11 @@ import java.util.List;
 public class SurrenderRecordController {
 
     private final SurrenderRecordService surrenderRecordService;
+    private final VeterinaryService veterinaryService;
 
-    public SurrenderRecordController(SurrenderRecordService surrenderRecordService) {
+    public SurrenderRecordController(SurrenderRecordService surrenderRecordService, VeterinaryService veterinaryService) {
         this.surrenderRecordService = surrenderRecordService;
+        this.veterinaryService = veterinaryService;
     }
 
     @PostMapping
@@ -77,6 +82,10 @@ public class SurrenderRecordController {
                 .toList();
         return ResponseEntity.ok(responses);
     }
+    @GetMapping("/pending-veterinary")
+public List<PendingSurrenderResponse> getPendingSurrenders() {
+    return veterinaryService.getPendingSurrenders();
+}
 
     //  Dorezimet e qytetarit me statusin (ne pritje / pranuar ne strehimore)
     @GetMapping("/my/status")

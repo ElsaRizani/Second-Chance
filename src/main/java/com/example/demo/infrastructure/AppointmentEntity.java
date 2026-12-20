@@ -12,8 +12,12 @@ public class AppointmentEntity {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "dog_id")
+    @JoinColumn(name = "dog_id", nullable = true)
     private DogEntity dog;
+
+    @ManyToOne
+    @JoinColumn(name = "surrender_record_id", nullable = true)
+    private SurrenderRecordEntity surrenderRecord;
 
     @ManyToOne
     @JoinColumn(name = "staff_id")
@@ -32,7 +36,7 @@ public class AppointmentEntity {
     public Long getId(){
         return id;
     }
-    public void setID(Long id){
+    public void setId(Long id){
         this.id = id;
     }
 
@@ -41,6 +45,13 @@ public class AppointmentEntity {
     }
     public void setDog(DogEntity dog){
         this.dog = dog;
+    }
+
+    public SurrenderRecordEntity getSurrenderRecord(){
+        return surrenderRecord;
+    }
+    public void setSurrenderRecord(SurrenderRecordEntity surrenderRecord){
+        this.surrenderRecord = surrenderRecord;
     }
 
     public StaffEntity getStaff(){

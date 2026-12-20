@@ -10,7 +10,8 @@ public record SurrenderRecordResponse(
         String name,
         String lastName,
         String reason,
-        LocalDate surrenderDate
+        LocalDate surrenderDate,
+        String status
 ) {
     public static SurrenderRecordResponse fromEntity(SurrenderRecordEntity entity) {
         Long citizenId = entity.getCitizen() != null ? entity.getCitizen().getId() : null;
@@ -25,7 +26,8 @@ public record SurrenderRecordResponse(
                 entity.getName(),
                 entity.getLastName(),
                 entity.getReason(),
-                entity.getSurrenderDate()
+                entity.getSurrenderDate(),
+                entity.getStatus().name()
         );
     }
 }

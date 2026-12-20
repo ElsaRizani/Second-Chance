@@ -3,6 +3,8 @@ package com.example.demo.infrastructure;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
+import com.example.demo.domain.SurrenderStatusEnum;
+
 @Entity
 @Table(name = "surrender_records")
 public class SurrenderRecordEntity {
@@ -19,6 +21,16 @@ public class SurrenderRecordEntity {
     @ManyToOne
     @JoinColumn(name = "citizen_id")
     private CitizenProfileEntity citizen;
+
+    @Enumerated(EnumType.STRING)
+    private SurrenderStatusEnum status = SurrenderStatusEnum.PENDING_VETERINARY_EXAMINATION;
+
+    public SurrenderStatusEnum getStatus(){
+        return status;
+    }
+    public void setStatus(SurrenderStatusEnum status){
+        this.status = status;
+    }
 
     // Getters and Setters
     public Long getId() {
