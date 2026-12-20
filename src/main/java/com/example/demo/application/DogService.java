@@ -63,7 +63,8 @@ public class DogService {
             throw new IllegalArgumentException("Ky qen ekziston tashme ne databaze!");
         }
 
-        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.IN_SHELTER, healthCondition, shelterId);
+        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.PENDING_VERIFICATION, healthCondition,
+                shelterId);
 
         DogEntity entity = new DogEntity();
         entity.setName(dog.getName());
@@ -79,18 +80,16 @@ public class DogService {
         DogEntity saved = dogRepository.save(entity);
 
         auditLogService.log(
-            "DOG_REGISTERED_FROM_CAPTURE",
-            "DOG",
-            saved.getId().toString(),
-            Map.of(
-                "dogId", saved.getId(),
-                "dogName", saved.getName(),
-                "breed", saved.getBreed(),
-                "captureId", capture.getId(),
-                "shelterId", shelterId,
-                "originType", "CAPTURE"
-            )
-        );
+                "DOG_REGISTERED_FROM_CAPTURE",
+                "DOG",
+                saved.getId().toString(),
+                Map.of(
+                        "dogId", saved.getId(),
+                        "dogName", saved.getName(),
+                        "breed", saved.getBreed(),
+                        "captureId", capture.getId(),
+                        "shelterId", shelterId,
+                        "originType", "CAPTURE"));
 
         return saved.getId();
     }
@@ -105,7 +104,8 @@ public class DogService {
             throw new IllegalArgumentException("Ky qen ekziston tashme ne databaze!");
         }
 
-        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.IN_SHELTER, healthCondition, shelterId);
+        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.PENDING_VERIFICATION, healthCondition,
+                shelterId);
 
         DogEntity entity = new DogEntity();
         entity.setName(dog.getName());
@@ -121,29 +121,27 @@ public class DogService {
 
         Long dogId = dogRepository.save(entity).getId();
         auditLogService.log(
-            "DOG_REGISTERED_FROM_SURRENDER",
-            "DOG",
-            dogId.toString(),
-            Map.of(
-                "dogId", dogId,
-                "dogName", entity.getName(),
-                "breed", entity.getBreed(),
-                "surrenderId", surrender.getId(),
-                "shelterId", shelterId,
-                "originType", "SURRENDER"
-            )
-        );
+                "DOG_REGISTERED_FROM_SURRENDER",
+                "DOG",
+                dogId.toString(),
+                Map.of(
+                        "dogId", dogId,
+                        "dogName", entity.getName(),
+                        "breed", entity.getBreed(),
+                        "surrenderId", surrender.getId(),
+                        "shelterId", shelterId,
+                        "originType", "SURRENDER"));
 
         if (surrender.getCitizen() != null && surrender.getCitizen().getUserid() != null) {
             notificationService.notify(surrender.getCitizen().getUserid().getId(),
-                    "Dorëzimi u pranua",
-                    "Qeni që dorëzuat u pranua në strehimore me emrin " + dog.getName() + ". Faleminderit!");
+                    "Dorëzimi u regjistrua",
+                    "Qeni që dorëzuat me emrin " + dog.getName()
+                            + " u regjistrua dhe është në pritje të verifikimit veterinar.");
         }
 
         return dogId;
     }
 
-    // ADDED: allow passing a dogId to add a photo (and set as primary if requested)
     @Transactional
     public void addPhoto(Long dogId, String url, boolean primary) {
         DogEntity dog = dogRepository.findById(dogId)
@@ -274,7 +272,7 @@ public class DogService {
         }
 
         ShelterEntity shelter = shelterRepository.findById(shelterId)
-                .orElseThrow(() -> new IllegalArgumentException("Strehimorja nuk u gjet."));
+                .orElseThrow(() -> new IllegalArgumentException("Strehëtoria nuk u gjet."));
 
         Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.IN_SHELTER, healthCondition, shelterId);
 
@@ -291,17 +289,15 @@ public class DogService {
         DogEntity saved = dogRepository.save(entity);
 
         auditLogService.log(
-            "DOG_CREATED_BY_ADMIN",
-            "DOG",
-            saved.getId().toString(),
-            Map.of(
-                "dogId", saved.getId(),
-                "dogName", saved.getName(),
-                "breed", saved.getBreed(),
-                "shelterId", shelterId,
-                "originType", "ADMIN_MANUAL"
-            )
-        );
+                "DOG_CREATED_BY_ADMIN",
+                "DOG",
+                saved.getId().toString(),
+                Map.of(
+                        "dogId", saved.getId(),
+                        "dogName", saved.getName(),
+                        "breed", saved.getBreed(),
+                        "shelterId", shelterId,
+                        "originType", "ADMIN_MANUAL"));
 
         return saved.getId();
     }
@@ -373,7 +369,7 @@ public class DogService {
         String previousBreed = dog.getBreed();
         int previousAge = dog.getEstimatedAge();
         String previousHealth = dog.getHealthCondition();
-        
+
         dog.setName(name);
         dog.setBreed(breed);
         dog.setEstimatedAge(age);
@@ -381,20 +377,18 @@ public class DogService {
         dogRepository.save(dog);
 
         auditLogService.log(
-            "DOG_UPDATED",
-            "DOG",
-            id.toString(),
-            Map.of(
-                "previousName", previousName,
-                "newName", dog.getName(),
-                "previousBreed", previousBreed,
-                "newBreed", dog.getBreed(),
-                "previousAge", previousAge,
-                "newAge", dog.getEstimatedAge(),
-                "previousHealth", previousHealth != null ? previousHealth : "",
-                "newHealth", dog.getHealthCondition() != null ? dog.getHealthCondition() : ""
-            )
-        );
+                "DOG_UPDATED",
+                "DOG",
+                id.toString(),
+                Map.of(
+                        "previousName", previousName,
+                        "newName", dog.getName(),
+                        "previousBreed", previousBreed,
+                        "newBreed", dog.getBreed(),
+                        "previousAge", previousAge,
+                        "newAge", dog.getEstimatedAge(),
+                        "previousHealth", previousHealth != null ? previousHealth : "",
+                        "newHealth", dog.getHealthCondition() != null ? dog.getHealthCondition() : ""));
     }
 
     @Transactional(readOnly = true)

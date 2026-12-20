@@ -16,8 +16,10 @@ public class DogEntity {
     private String breed;
     private int estimatedAge;
     private String healthCondition;
+
     @Enumerated(EnumType.STRING)
-    private DogStatusEnum status;
+    private DogStatusEnum status = DogStatusEnum.PENDING_VERIFICATION;
+
     private Long shelterId;
     private String originType;
     private String originNotes;
