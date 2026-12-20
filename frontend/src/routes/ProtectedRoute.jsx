@@ -23,7 +23,7 @@ export default function ProtectedRoute({ roles, children }) {
     return <Navigate to="/Home" replace />;
   }
 
-  const isStaff = ["ADMIN", "SHELTER_MANAGER", "STAFF"].includes(effectiveRole);
+  const isStaff = ["ADMIN", "SHELTER_MANAGER", "STAFF", "VETERINARIAN"].includes(effectiveRole);
 
   const isPublicPage =
     !roles || roles.includes("CITIZEN") || roles.includes("GUESTS");

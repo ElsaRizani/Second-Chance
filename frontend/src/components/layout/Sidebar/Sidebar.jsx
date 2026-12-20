@@ -28,7 +28,7 @@ const Sidebar = () => {
         "/dorezimet",
         "/strehimoret",
         "/financat",
-        "/veterinari"
+        "/veterinari",
       ];
       return managerPages.includes(page.path);
     }
