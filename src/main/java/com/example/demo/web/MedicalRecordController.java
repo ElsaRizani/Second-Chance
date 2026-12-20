@@ -17,8 +17,7 @@ public class MedicalRecordController {
 
     @PostMapping("/create")
     public String createMedicalRecord(@RequestBody MedicalRecordRequest request) {
-        Long recordID = veterinaryService.createMedicalRecord(request.dogID(), request.appointmentID(), request.vaccineID(), request.diagnosis());
-
+        Long recordID = veterinaryService.createMedicalRecord(request.dogID(), request.appointmentID(), request.vetID(), request.diagnosis());
         return "Raporti mjekesor u krijua me sukses! ID: " + recordID;
     }
 
