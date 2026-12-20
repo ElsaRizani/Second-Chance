@@ -23,6 +23,19 @@ function formatDate(date) {
   return d && m && y ? `${d}.${m}.${y}` : date;
 }
 
+function isPendingVerificationDog(d) {
+  const st = String(d?.status || "").toUpperCase();
+  if (st === "PENDING_VERIFICATION") return true;
+
+  const health = String(d?.healthCondition || "").toLowerCase();
+  return (
+    health.includes("pritje") &&
+    (health.includes("kontroll") ||
+      health.includes("verifikim") ||
+      health.includes("veterinar"))
+  );
+}
+
 export default function Dogs() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
@@ -233,8 +246,7 @@ export default function Dogs() {
           (d) => Number(d.captureRecordId) === Number(c.id)
         );
 
-        const status = String(dog?.status || "").toUpperCase();
-        if (status === "PENDING_VERIFICATION") {
+        if (dog && isPendingVerificationDog(dog)) {
           return (
             <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
               Në pritje të verifikimit veterinar
@@ -251,10 +263,11 @@ export default function Dogs() {
     },
   ];
 
-  // Exclude PENDING_VERIFICATION and ADOPTED from active/available dogs
   const activeDogs = dogs.filter((d) => {
     const st = String(d.status || "").toUpperCase();
-    return st !== "ADOPTED" && st !== "PENDING_VERIFICATION";
+    if (st === "ADOPTED") return false;
+    if (isPendingVerificationDog(d)) return false;
+    return true;
   });
 
   const adoptedDogs = dogs.filter(

@@ -6,13 +6,17 @@ import { useAuth } from "../../useAuth";
 export default function Adoption() {
     const location = useLocation();
     const navigate = useNavigate();
-    const { user } = useAuth();
-    const dogId = location.state?.dogId;
+    const { user, loading: authLoading } = useAuth();
+
+    const rawDogId =
+        location.state?.dogId ||
+        new URLSearchParams(location.search).get("dogId");
+    const dogId = rawDogId ? Number(rawDogId) : null;
 
     const [form, setForm] = useState({
         reason: "",
         hasYard: "false",
-        hasOtherPets: "false"
+        hasOtherPets: "false",
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -23,22 +27,47 @@ export default function Adoption() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!dogId) {
+            setError("Nuk zgjodhët asnjë qen për adoptim.");
+            return;
+        }
+        if (!user?.id) {
+            setError("Duhet të jeni të kyçur për të aplikuar.");
+            return;
+        }
+
         setLoading(true);
         setError("");
 
         try {
-            await api.post("/adoptions/apply", {
-                dogId: dogId,
-                citizenId: user?.id,
-                reason: form.reason,
-                hasYard: form.hasYard === "true",
-                hasOtherPets: form.hasOtherPets === "true"
-            });
+            await api.post(
+                "/adoptions/apply",
+                {
+                    dogId,
+                    citizenId: user.id,
+                    reason: form.reason,
+                    hasYard: form.hasYard === "true",
+                    hasOtherPets: form.hasOtherPets === "true",
+                },
+                {
+                    headers: {
+                        "X-User-Id": user.id,
+                    },
+                }
+            );
 
             alert("Aplikimi juaj u dërgua me sukses! Stafi do t'ju kontaktojë.");
             navigate("/kerko-qen");
         } catch (err) {
-            setError(err.response?.data || "Gabim gjatë dërgimit të aplikimit.");
+            const data = err.response?.data;
+            const message =
+                typeof data === "string"
+                    ? data
+                    : data?.error ||
+                    data?.message ||
+                    err.message ||
+                    "Gabim gjatë dërgimit të aplikimit.";
+            setError(String(message));
         } finally {
             setLoading(false);
         }
@@ -48,7 +77,10 @@ export default function Adoption() {
         return (
             <div className="max-w-2xl mx-auto mt-10 p-6 bg-white rounded-xl shadow text-center">
                 <p className="text-red-500">Nuk zgjodhët asnjë qen për adoptim.</p>
-                <button onClick={() => navigate("/kerko-qen")} className="mt-4 text-[#6B5738] underline">
+                <button
+                    onClick={() => navigate("/kerko-qen")}
+                    className="mt-4 text-[#6B5738] underline"
+                >
                     Kthehu te qentë
                 </button>
             </div>
@@ -57,8 +89,12 @@ export default function Adoption() {
 
     return (
         <div className="max-w-2xl mx-auto mt-10 p-8 bg-white rounded-2xl shadow-sm border border-gray-100">
-            <h1 className="text-2xl font-bold text-[#6B5738] mb-2">Aplikim për Adoptim</h1>
-            <p className="text-gray-500 mb-6">Plotësoni formularin më poshtë për të aplikuar zyrtarisht.</p>
+            <h1 className="text-2xl font-bold text-[#6B5738] mb-2">
+                Aplikim për Adoptim
+            </h1>
+            <p className="text-gray-500 mb-6">
+                Plotësoni formularin më poshtë për të aplikuar zyrtarisht.
+            </p>
 
             {error && (
                 <div className="mb-6 rounded-lg bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
@@ -117,7 +153,7 @@ export default function Adoption() {
                 <div className="pt-6 border-t border-gray-100">
                     <button
                         type="submit"
-                        disabled={loading}
+                        disabled={loading || authLoading}
                         className="w-full rounded-lg bg-[#C8AD7F] py-3 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] transition disabled:opacity-60"
                     >
                         {loading ? "Duke dërguar..." : "Dërgo Aplikimin"}

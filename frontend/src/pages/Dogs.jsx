@@ -8,6 +8,19 @@ function formatAge(age) {
   return `${age} vjeç`;
 }
 
+function isPendingVerificationDog(dog) {
+  const st = String(dog.status || "").toUpperCase();
+  if (st === "PENDING_VERIFICATION") return true;
+
+  const health = String(dog.healthCondition || "").toLowerCase();
+  return (
+    health.includes("pritje") &&
+    (health.includes("kontroll") ||
+      health.includes("verifikim") ||
+      health.includes("veterinar"))
+  );
+}
+
 export default function Dogs() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
@@ -27,9 +40,15 @@ export default function Dogs() {
         return res.json();
       })
       .then((data) => {
-        const visibleDogs = Array.isArray(data)
-          ? data.filter((dog) => dog.status !== "STRAY")
-          : [];
+        const list = Array.isArray(data) ? data : [];
+        const visibleDogs = list.filter((dog) => {
+          const st = String(dog.status || "").toUpperCase();
+          if (st === "STRAY" || st === "PENDING_VERIFICATION" || st === "ADOPTED") {
+            return false;
+          }
+          if (isPendingVerificationDog(dog)) return false;
+          return true;
+        });
         setDogs(visibleDogs);
       })
       .catch(() => {
@@ -68,71 +87,83 @@ export default function Dogs() {
       )}
 
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-6">
-        {dogs.map((dog) => (
-          <div
-            key={dog.id}
-            onClick={() => navigate(`/qente/${dog.id}`)}
-            className="cursor-pointer flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-md transition-shadow"
-          >
-            <div className="h-48 bg-[#F3ECDF] flex items-center justify-center overflow-hidden">
-              {dog.primaryPhotoUrl ? (
-                <img
-                  src={photoSrc(dog.primaryPhotoUrl)}
-                  alt={dog.name}
-                  className="h-full w-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              ) : (
-                <svg
-                  className="h-16 w-16 text-[#C8AD7F]"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5M8 14v.5M16 14v.5M11.25 16.25h1.5L12 17l-.75-.75ZM4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.702 11.702 0 0 0-.493-3.309"
+        {dogs.map((dog) => {
+          const statusUpper = String(dog.status || "").toUpperCase();
+          const pendingVerification = isPendingVerificationDog(dog);
+          const canApply =
+            !pendingVerification &&
+            (statusUpper === "IN_SHELTER" || statusUpper === "PENDING_ADOPTION");
+
+          return (
+            <div
+              key={dog.id}
+              onClick={() => navigate(`/qente/${dog.id}`)}
+              className="cursor-pointer flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="h-48 bg-[#F3ECDF] flex items-center justify-center overflow-hidden">
+                {dog.primaryPhotoUrl ? (
+                  <img
+                    src={photoSrc(dog.primaryPhotoUrl)}
+                    alt={dog.name}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
-                </svg>
-              )}
-            </div>
+                ) : (
+                  <svg
+                    className="h-16 w-16 text-[#C8AD7F]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5M8 14v.5M16 14v.5M11.25 16.25h1.5L12 17l-.75-.75ZM4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.702 11.702 0 0 0-.493-3.309"
+                    />
+                  </svg>
+                )}
+              </div>
 
-            <div className="flex flex-1 flex-col p-5">
-              <h2 className="text-lg font-semibold text-gray-900">{dog.name}</h2>
-              <p className="text-sm text-gray-500">
-                {dog.breed} · {formatAge(dog.estimatedAge)}
-              </p>
-
-              {dog.healthCondition && (
-                <p className="mt-3 text-sm text-gray-600">
-                  <span className="font-medium text-gray-700">Shëndeti:</span>{" "}
-                  {dog.healthCondition}
+              <div className="flex flex-1 flex-col p-5">
+                <h2 className="text-lg font-semibold text-gray-900">{dog.name}</h2>
+                <p className="text-sm text-gray-500">
+                  {dog.breed} · {formatAge(dog.estimatedAge)}
                 </p>
-              )}
 
-              {dog.status === "IN_SHELTER" ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAdopt(dog);
-                  }}
-                  className="w-full rounded-lg bg-[#C8AD7F] py-2.5 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] active:scale-[0.99] transition"
-                >
-                  Apliko për Adoptim
-                </button>
-              ) : (
-                <span className="block w-full rounded-lg bg-[#F3ECDF] py-2.5 text-center text-sm font-medium text-[#6B5738]">
-                  Në proces adoptimi
-                </span>
-              )}
+                {dog.healthCondition && (
+                  <p className="mt-3 text-sm text-gray-600">
+                    <span className="font-medium text-gray-700">Shëndeti:</span>{" "}
+                    {dog.healthCondition}
+                  </p>
+                )}
+
+                {canApply ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAdopt(dog);
+                    }}
+                    className="mt-4 w-full rounded-lg bg-[#C8AD7F] py-2.5 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] active:scale-[0.99] transition"
+                  >
+                    Apliko për Adoptim
+                  </button>
+                ) : pendingVerification ? (
+                  <span className="mt-4 block w-full rounded-lg bg-yellow-100 py-2.5 text-center text-sm font-medium text-yellow-800">
+                    Në pritje të verifikimit veterinar
+                  </span>
+                ) : (
+                  <span className="mt-4 block w-full rounded-lg bg-[#F3ECDF] py-2.5 text-center text-sm font-medium text-[#6B5738]">
+                    Nuk pranon aplikime
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {showLoginModal && (

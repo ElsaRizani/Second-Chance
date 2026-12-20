@@ -84,18 +84,31 @@ export default function DogDetails() {
     };
 
     const statusUpper = String(dog.status || "").toUpperCase();
+    const healthLower = String(dog.healthCondition || "").toLowerCase();
+    const pendingByHealth =
+        healthLower.includes("pritje") &&
+        (healthLower.includes("kontroll") ||
+            healthLower.includes("verifikim") ||
+            healthLower.includes("veterinar"));
+
     const isInShelter = statusUpper === "IN_SHELTER";
     const isPending = statusUpper === "PENDING_ADOPTION";
     const isAdopted = statusUpper === "ADOPTED";
-    const canApply = isInShelter || isPending;
+    const isPendingVerification =
+        statusUpper === "PENDING_VERIFICATION" || pendingByHealth;
+
+    const canApply =
+        !isAdopted && !isPendingVerification && (isInShelter || isPending);
 
     const statusLabel = isAdopted
         ? "I adoptuar"
-        : isPending
-            ? "Në proces adoptimi"
-            : isInShelter
-                ? "Në strehimore"
-                : dog.status || "—";
+        : isPendingVerification
+            ? "Në pritje të verifikimit veterinar"
+            : isPending
+                ? "Në proces adoptimi"
+                : isInShelter
+                    ? "Në strehimore"
+                    : dog.status || "—";
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-10">
@@ -121,7 +134,14 @@ export default function DogDetails() {
                             </span>
                         </div>
                     )}
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur px-4 py-2 rounded-full shadow-sm text-sm font-bold text-[#6B5738]">
+                    <div
+                        className={`absolute top-4 right-4 backdrop-blur px-4 py-2 rounded-full shadow-sm text-sm font-bold ${isPendingVerification
+                                ? "bg-yellow-100/95 text-yellow-800"
+                                : isAdopted
+                                    ? "bg-gray-100/95 text-gray-700"
+                                    : "bg-white/90 text-[#6B5738]"
+                            }`}
+                    >
                         {statusLabel}
                     </div>
                 </div>
@@ -184,12 +204,34 @@ export default function DogDetails() {
                                     Apliko për Adoptim
                                 </button>
                             ) : (
-                                <span className="rounded-xl bg-gray-100 px-8 py-4 font-bold text-gray-500 shadow-sm">
-                                    {isAdopted ? "I adoptuar" : "Nuk pranon aplikime"}
+                                <span
+                                    className={`rounded-xl px-8 py-4 font-bold shadow-sm ${isPendingVerification
+                                            ? "bg-yellow-100 text-yellow-800"
+                                            : "bg-gray-100 text-gray-500"
+                                        }`}
+                                >
+                                    {isAdopted
+                                        ? "I adoptuar"
+                                        : isPendingVerification
+                                            ? "Në pritje të verifikimit veterinar"
+                                            : "Nuk pranon aplikime"}
                                 </span>
                             )}
                         </div>
                     </div>
+
+                    {isPendingVerification && (
+                        <div className="mt-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                            Ky qen është në pritje të verifikimit shëndetësor nga veterineri
+                            dhe nuk mund të adoptohet derisa të konfirmohet gjendja e tij.
+                        </div>
+                    )}
+
+                    {isAdopted && (
+                        <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                            Ky qen është adoptuar tashmë dhe nuk pranon më aplikime.
+                        </div>
+                    )}
 
                     <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-gray-100 pt-8">
                         <div>
