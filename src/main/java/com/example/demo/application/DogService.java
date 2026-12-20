@@ -5,6 +5,7 @@ import com.example.demo.application.dto.DogResponse;
 import com.example.demo.domain.Dog;
 import com.example.demo.domain.DogStatusEnum;
 import com.example.demo.domain.RoleEnum;
+import com.example.demo.domain.SurrenderStatusEnum;
 import com.example.demo.infrastructure.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,12 +25,14 @@ public class DogService {
     private final ShelterRepository shelterRepository;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
+    private final MedicalRecordRepository medicalRecordRepository;
 
     public DogService(DogRepository dogRepository, DogPhotoRepository dogPhotoRepository,
             CaptureRecordRepository captureRecordRepository, SurrenderRecordRepository surrenderRecordRepository,
             ShelterService shelterService, AdoptionApplicationRepository adoptionApplicationRepository,
             UserRepository userRepository, ShelterRepository shelterRepository,
-            NotificationService notificationService, AuditLogService auditLogService) {
+            NotificationService notificationService, AuditLogService auditLogService,
+            MedicalRecordRepository medicalRecordRepository) {
         this.notificationService = notificationService;
         this.dogRepository = dogRepository;
         this.dogPhotoRepository = dogPhotoRepository;
@@ -40,6 +43,7 @@ public class DogService {
         this.userRepository = userRepository;
         this.shelterRepository = shelterRepository;
         this.auditLogService = auditLogService;
+        this.medicalRecordRepository = medicalRecordRepository;
     }
 
     @Transactional(readOnly = true)
@@ -104,8 +108,7 @@ public class DogService {
             throw new IllegalArgumentException("Ky qen ekziston tashme ne databaze!");
         }
 
-        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.PENDING_VERIFICATION, healthCondition,
-                shelterId);
+        Dog dog = new Dog(null, name, breed, estimatedAge, DogStatusEnum.IN_SHELTER, healthCondition, shelterId);
 
         DogEntity entity = new DogEntity();
         entity.setName(dog.getName());
@@ -234,31 +237,53 @@ public class DogService {
     }
 
     @Transactional
-    public Long registerSurrenderedDogInMyShelter(Long currentUserId, String name, String breed,
-            int estimatedAge, String healthCondition, Long surrenderId) {
+    public Long registerSurrenderedDogInMyShelter(
+        Long currentUserId,
+        String name,
+        String breed,
+        int estimatedAge,
+        String healthCondition,
+        Long surrenderId) {
 
         ShelterEntity shelter = shelterService.getMyShelter(currentUserId);
 
-        if (surrenderId == null) {
-            throw new IllegalArgumentException("Dorëzimi (surrenderId) është i detyrueshëm.");
+        SurrenderRecordEntity surrender = surrenderRecordRepository.findById(surrenderId).orElseThrow(() -> new IllegalArgumentException("Dorëzimi nuk u gjet."));
+        if (surrender.getStatus() != SurrenderStatusEnum.APPROVED) {
+            throw new IllegalStateException(
+                "Qeni duhet të ekzaminohet dhe aprovohet nga veterineri para regjistrimit në strehimore."
+            );
         }
+
+        if (surrender.getStatus() != SurrenderStatusEnum.APPROVED) {
+            throw new IllegalStateException("Qeni duhet të ekzaminohet dhe miratohet nga veterineri.");
+        }
+
+        if (!medicalRecordRepository.existsBySurrenderRecord_Id(surrenderId)) {
+            throw new IllegalStateException("Nuk ekziston raporti mjekësor për këtë dorëzim.");
+        }
+
         if (dogRepository.existsBySurrenderRecord_Id(surrenderId)) {
-            throw new IllegalStateException("Qeni nga ky dorëzim është regjistruar tashmë në strehimore.");
+            throw new IllegalStateException("Qeni nga ky dorëzim është regjistruar tashmë.");
         }
 
         long dogsInShelter = shelterService.countDogsInShelter(shelter.getId());
+
         if (dogsInShelter >= shelter.getCapacity()) {
-            throw new IllegalStateException("Strehimorja është plot. Nuk ka vend për qen të ri.");
+            throw new IllegalStateException("Strehimorja është plot.");
         }
 
-        return registerDogFromSurrender(name, breed, estimatedAge, healthCondition, shelter.getId(), surrenderId);
+        return registerDogFromSurrender(
+            name,
+            breed,
+            estimatedAge,
+            healthCondition,
+            shelter.getId(),
+            surrenderId);
     }
 
     @Transactional(readOnly = true)
     public List<DogResponse> getAllDogsForFrontend() {
-        return dogRepository.findAll().stream()
-                .map(this::toDogResponse)
-                .collect(java.util.stream.Collectors.toList());
+        return dogRepository.findAll().stream().map(this::toDogResponse).collect(java.util.stream.Collectors.toList());
     }
 
     @Transactional

@@ -16,11 +16,12 @@ export default function Veterinary() {
   const [error, setError] = useState("");
 
   const { user } = useAuth();
-  const canModify = user?.role === "ADMIN" || "VETERINARIAN";
+  const canModify = user?.role === "ADMIN" || (user?.role === "STAFF" && user?.jobTitle === "VETERINARIAN");
   const [selectedItem, setSelectedItem] = useState(null);
   const [formMode, setFormMode] = useState("CREATE");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [pendingSurrenders, setPendingSurrenders] = useState([]);
 
   const endpoints = {
     CLINICS: "/clinics",
@@ -39,21 +40,19 @@ export default function Veterinary() {
     ],
 
     APPOINTMENTS: [
-      { key: "dogId", label: "ID e qenit", type: "number", min: 0 },
-      { key: "veterinarianId", label: "ID e veterinerit", type: "number", min: 0 },
-      { key: "clinicId", label: "ID e klinikës", type: "number", min: 0 },
-      { key: "dateTime", label: "Data dhe ora", type: "datetime-local" },
-      { key: "reason", label: "Arsyeja" },
       {
-        key: "status",
-        label: "Statusi",
+        key: "surrenderID",
+        label: "Regjistri i dorëzimit",
         type: "select",
-        options: [
-          { value: "SCHEDULED", label: "Scheduled" },
-          { value: "COMPLETED", label: "Completed" },
-          { value: "CANCELLED", label: "Cancelled" },
-        ],
+        options: pendingSurrenders.map(record => ({
+          value: String(record.id),
+          label: `${record.name} ${record.lastName} (ID: ${record.id})`
+        }))
       },
+      { key: "staffID", label: "ID e veterinerit", type: "number", min: 0 },
+      { key: "clinicID", label: "ID e klinikës", type: "number", min: 0 },
+      { key: "dateTime", label: "Data dhe ora", type: "datetime-local" },
+      { key: "reason", label: "Arsyeja" }
     ],
 
     MEDICAL_RECORDS: [
@@ -64,9 +63,9 @@ export default function Veterinary() {
     ],
 
     VACCINATIONS: [
-      { key: "dogID", label: "ID e qenit", type: "number" },
+      { key: "dogID", label: "ID e qenit", type: "number", min: 0 },
       { key: "vaccineName", label: "Emri i vaksinës" },
-      { key: "dose", label: "Doza", type: "number" },
+      { key: "dose", label: "Doza", type: "number", min: 0 },
       { key: "lastDoseDate", label: "Data e dozës së fundit", type: "datetime-local" },
       { key: "nextDoseDate", label: "Data e dozës së ardhshme", type: "datetime-local", required: false },
     ],
@@ -76,17 +75,20 @@ export default function Veterinary() {
     setLoading(true);
     setError("");
     try {
-      const [ clinicsData, appointmentsData, recordsData, vaccinationsData ] = await Promise.all([ 
-        getItems("/clinics"), 
-        getItems("/appointments"), 
-        getItems("/medical-records"), 
-        getItems("/vaccinations"), ]);
-
+      const [ clinicsData, appointmentsData, recordsData, vaccinationsData, pendingData ] = await Promise.all([
+        getItems("/clinics"),
+        getItems("/appointments"),
+        getItems("/medical-records"),
+        getItems("/vaccinations"),
+        getItems("/surrender-records/pending-veterinary")
+      ]);
       setClinics(clinicsData);
       setAppointments(appointmentsData);
       setMedicalRecords(recordsData);
       setVaccinations(vaccinationsData);
+      setPendingSurrenders(pendingData);
     } catch (err) {
+      console.error("Error fetching veterinary data:", err);
       setError(err.message || "Gabim gjatë marrjes së të dhënave.");
     } finally {
       setLoading(false);
@@ -117,29 +119,34 @@ export default function Veterinary() {
 
     setIsConfirmOpen(true);
   };
-
+  
   const handleSubmit = async (formData) => {
     try {
       let endpoint = endpoints[tab];
       if (tab === "CLINICS" && formMode === "CREATE") {
         endpoint += "/register";
         formData.staffID = Number(formData.staffID);
-      }
-      if (tab === "MEDICAL_RECORDS" && formMode === "CREATE") {
-        endpoint += "/create";
-      }
-      if (tab === "VACCINATIONS" && formMode === "CREATE") {
-        endpoint += "/register"
         await createItem(endpoint, formData);
-      } else {
+      }else if (tab === "APPOINTMENTS" && formMode === "CREATE") {
+        formData.surrenderID = Number(formData.surrenderID);
+        formData.staffID = Number(formData.staffID);
+        formData.clinicID = Number(formData.clinicID);
+        await createItem("/appointments/schedule", formData);
+      }else if (tab === "MEDICAL_RECORDS" && formMode === "CREATE") {
+        endpoint += "/create";
+        await createItem(endpoint, formData);
+      }else if (tab === "VACCINATIONS" && formMode === "CREATE") {
+        endpoint += "/register";
+        await createItem(endpoint, formData);
+      }else {
         await updateItem(endpoint, selectedItem.id, formData);
       }
       setIsModalOpen(false);
       setSelectedItem(null);
       fetchVeterinaryData();
     } catch (err) {
-      console.error(err);
-      alert("Gabim: " + (err.response?.data?.message || err.message));
+      console.error("Veterinary operation failed:", err);
+      alert("Gabim: " + (err.response?.data?.message || err.response?.data?.error || err.message));
     }
   };
 

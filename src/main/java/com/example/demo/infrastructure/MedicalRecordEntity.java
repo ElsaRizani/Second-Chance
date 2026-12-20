@@ -14,6 +14,10 @@ public class MedicalRecordEntity {
     private DogEntity dog;
 
     @ManyToOne
+    @JoinColumn(name = "surrender_record_id")
+    private SurrenderRecordEntity surrenderRecord;
+
+    @ManyToOne
     @JoinColumn(name = "appointment_id")
     private AppointmentEntity appointment;
 
@@ -37,6 +41,14 @@ public class MedicalRecordEntity {
 
     public void setDog(DogEntity dog) {
         this.dog = dog;
+    }
+
+    public SurrenderRecordEntity getSurrenderRecord() {
+        return surrenderRecord;
+    }
+
+    public void setSurrenderRecord(SurrenderRecordEntity surrenderRecord) {
+        this.surrenderRecord = surrenderRecord;
     }
 
     public AppointmentEntity getAppointment() {

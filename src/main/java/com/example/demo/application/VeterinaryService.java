@@ -2,10 +2,13 @@ package com.example.demo.application;
 import com.example.demo.application.dto.AppointmentResponse;
 import com.example.demo.application.dto.ClinicResponse;
 import com.example.demo.application.dto.MedicalRecordResponse;
+import com.example.demo.application.dto.PendingSurrenderResponse;
 import com.example.demo.application.dto.VaccinationResponse;
 import com.example.demo.domain.Appointment;
 import com.example.demo.domain.Clinic;
+import com.example.demo.domain.JobTitleEnum;
 import com.example.demo.domain.MedicalRecord;
+import com.example.demo.domain.SurrenderStatusEnum;
 import com.example.demo.domain.Vaccinations;
 
 import com.example.demo.infrastructure.ClinicRepository;
@@ -15,6 +18,8 @@ import com.example.demo.infrastructure.MedicalRecordEntity;
 import com.example.demo.infrastructure.MedicalRecordRepository;
 import com.example.demo.infrastructure.StaffEntity;
 import com.example.demo.infrastructure.StaffRepository;
+import com.example.demo.infrastructure.SurrenderRecordEntity;
+import com.example.demo.infrastructure.SurrenderRecordRepository;
 import com.example.demo.infrastructure.VaccinationsEntity;
 import com.example.demo.infrastructure.VaccinationsRepository;
 import com.example.demo.infrastructure.AppointmentEntity;
@@ -37,8 +42,9 @@ public class VeterinaryService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final VaccinationsRepository vaccinationsRepository;
     private final AuditLogService auditLogService;
+    private final SurrenderRecordRepository surrenderRecordRepository;
 
-    public VeterinaryService(ClinicRepository clinicRepository, StaffRepository staffRepository, AppointmentRepository appointmentRepository, DogRepository dogRepository, MedicalRecordRepository medicalRecordRepository, VaccinationsRepository vaccinationsRepository, AuditLogService auditLogService) {
+    public VeterinaryService(ClinicRepository clinicRepository, StaffRepository staffRepository, AppointmentRepository appointmentRepository, DogRepository dogRepository, MedicalRecordRepository medicalRecordRepository, VaccinationsRepository vaccinationsRepository, AuditLogService auditLogService, SurrenderRecordRepository surrenderRecordRepository) {
         this.clinicRepository = clinicRepository;
         this.staffRepository = staffRepository;
         this.appointmentRepository = appointmentRepository;
@@ -46,6 +52,7 @@ public class VeterinaryService {
         this.medicalRecordRepository = medicalRecordRepository;
         this.vaccinationsRepository = vaccinationsRepository;
         this.auditLogService = auditLogService;
+        this.surrenderRecordRepository = surrenderRecordRepository;
     }
 
     @Transactional
@@ -90,54 +97,92 @@ public class VeterinaryService {
     }
 
     @Transactional
-    public Long scheduleAppointment(Long dogID, Long staffID, Long clinicID, LocalDateTime dateTime, String reason) {
-        // e kontrollojme nese qeni ekziston
-        DogEntity dog = dogRepository.findById(dogID).orElseThrow(() -> new IllegalArgumentException("Qeni nuk u gjet."));
-
-        // e kontrollojme nese staff ekziston
-        StaffEntity staff = staffRepository.findById(staffID).orElseThrow(() -> new IllegalArgumentException("Staff nuk u gjet."));
-
-        // e kontrollojme nese klinika ekziston
-        ClinicEntity clinic = clinicRepository.findById(clinicID).orElseThrow(() -> new IllegalArgumentException("Klinika nuk u gjet."));
-
-        // kontrollojme nese staff i perket klinikes
-        if (staff.getClinic() == null || !staff.getClinic().getId().equals(clinicID)) {
-            throw new IllegalArgumentException("Staff nuk i perket kesaj klinike.");
+    public Long scheduleAppointment(
+            Long dogID,
+            Long surrenderID,
+            Long staffID,
+            Long clinicID,
+            LocalDateTime dateTime,
+            String reason) {
+            
+        // Exactly one of dogID or surrenderID must be provided
+        if ((dogID == null && surrenderID == null) ||
+            (dogID != null && surrenderID != null)) {
+            throw new IllegalArgumentException(
+                "Duhet të specifikohet ose qeni ose regjistri i dorëzimit."
+            );
         }
-
-        // kontrollojme daten
-        if (dateTime == null || !dateTime.isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Data e terminit duhet te jete ne te ardhmen.");
+    
+        StaffEntity staff = staffRepository.findById(staffID)
+            .orElseThrow(() -> new IllegalArgumentException("Staff nuk u gjet."));
+    
+        ClinicEntity clinic = clinicRepository.findById(clinicID)
+            .orElseThrow(() -> new IllegalArgumentException("Klinika nuk u gjet."));
+    
+        if (staff.getClinic() == null ||
+            !staff.getClinic().getId().equals(clinicID)) {
+            throw new IllegalArgumentException(
+                "Staff nuk i përket kësaj klinike."
+            );
         }
-
-        // e krijojme domain
-        Appointment appointment = new Appointment(null, dogID, staffID, clinicID, dateTime, reason, Appointment.AppointmentStatusEnum.SCHEDULED);
-        // mapojme te dhenat ne entity
+    
+        if (dateTime == null ||
+            !dateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException(
+                "Data e terminit duhet të jetë në të ardhmen."
+            );
+        }
+    
+        // Declare both entities outside the conditions
+        DogEntity dog = null;
+        SurrenderRecordEntity surrender = null;
+    
+        if (dogID != null) {
+            dog = dogRepository.findById(dogID)
+                .orElseThrow(() ->
+                    new IllegalArgumentException("Qeni nuk u gjet."));
+        }
+    
+        if (surrenderID != null) {
+            surrender = surrenderRecordRepository.findById(surrenderID)
+                .orElseThrow(() ->
+                    new IllegalArgumentException("Regjistri nuk u gjet."));
+        
+            if (surrender.getStatus() !=
+                SurrenderStatusEnum.PENDING_VETERINARY_EXAMINATION) {
+                throw new IllegalStateException(
+                    "Ky dorëzim nuk është në pritje të ekzaminimit."
+                );
+            }
+        }
+    
         AppointmentEntity entity = new AppointmentEntity();
+    
         entity.setDog(dog);
+        entity.setSurrenderRecord(surrender);
         entity.setStaff(staff);
         entity.setClinic(clinic);
-        entity.setDateTime(appointment.getDateTime());
-        entity.setReason(appointment.getReason());
-        entity.setStatus(appointment.getStatus());
-
-        // e ruajme ne db
-        AppointmentEntity savedAppointment = appointmentRepository.save(entity);
-
+        entity.setDateTime(dateTime);
+        entity.setReason(reason);
+        entity.setStatus(Appointment.AppointmentStatusEnum.SCHEDULED);
+    
+        AppointmentEntity saved = appointmentRepository.save(entity);
+    
         auditLogService.log(
             "APPOINTMENT_SCHEDULED",
             "APPOINTMENT",
-            savedAppointment.getId().toString(),
+            saved.getId().toString(),
             Map.of(
-                "dogId", dogID,
                 "staffId", staffID,
                 "clinicId", clinicID,
                 "dateTime", dateTime.toString(),
-                "reason", reason
+                "reason", reason,
+                "appointmentType",
+                surrenderID != null ? "SURRENDER" : "REGULAR"
             )
         );
-
-        return savedAppointment.getId();
+    
+        return saved.getId();
     }
 
     @Transactional
@@ -213,6 +258,12 @@ public class VeterinaryService {
 
         // e ruajme ne db
         MedicalRecordEntity savedRecord = medicalRecordRepository.save(entity);
+
+        if (dog.getSurrenderRecord() != null) {
+            SurrenderRecordEntity surrender = dog.getSurrenderRecord();
+            surrender.setStatus(SurrenderStatusEnum.APPROVED);
+            surrenderRecordRepository.save(surrender);
+        }
 
         auditLogService.log(
             "MEDICAL_RECORD_CREATED",
@@ -290,22 +341,23 @@ public class VeterinaryService {
         return appointmentRepository.findAll().stream()
             .map(appointment -> new AppointmentResponse(
                 appointment.getId(),
-                appointment.getDog().getName(),
-                appointment.getStaff().getUser().getFullName(),
-                appointment.getClinic().getName(),
+                appointment.getDog() != null ? appointment.getDog().getName() : appointment.getSurrenderRecord() != null ? appointment.getSurrenderRecord().getName() : "Unknown",
+                appointment.getStaff() != null && appointment.getStaff().getUser() != null ? appointment.getStaff().getUser().getFullName() : "Unknown",
+                appointment.getClinic() != null ? appointment.getClinic().getName() : "Unknown",
                 appointment.getDateTime(),
                 appointment.getReason(),
                 appointment.getStatus()
             )).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<MedicalRecordResponse> getAllMedicalRecords() {
         return medicalRecordRepository.findAll().stream()
             .map(record -> new MedicalRecordResponse(
                 record.getId(),
-                record.getDog().getName(),
-                record.getVet().getUser().getFullName(),
-                record.getAppointment().getId(),
+                record.getDog() != null ? record.getDog().getName() : record.getSurrenderRecord() != null ? record.getSurrenderRecord().getName() : "Unknown dog",
+                record.getVet() != null && record.getVet().getUser() != null ? record.getVet().getUser().getFullName() : "Unknown veterinarian",
+                record.getAppointment() != null ? record.getAppointment().getId() : null,
                 record.getDiagnosis()
             )).toList();
     }
@@ -320,5 +372,73 @@ public class VeterinaryService {
                 vaccination.getLastDoseDate(),
                 vaccination.getNextDoseDate()
             )).toList();
+    }
+
+    @Transactional
+    public Long examineSurrender(Long surrenderId, Long vetId, Long appointmentId, String diagnosis) {
+
+        SurrenderRecordEntity surrender = surrenderRecordRepository.findById(surrenderId).orElseThrow(() -> new IllegalArgumentException("Dorëzimi nuk u gjet."));
+
+        StaffEntity vet = staffRepository.findById(vetId).orElseThrow(() -> new IllegalArgumentException("Veterinari nuk u gjet."));
+
+        if (vet.getJobTitle() != JobTitleEnum.VETERINARIAN) { 
+            throw new SecurityException("Vetëm veterinerët mund të ekzaminojnë dorëzimet.");
+        }
+
+        if (medicalRecordRepository.existsBySurrenderRecord_Id(surrenderId)) {
+            throw new IllegalStateException("Ky dorëzim është ekzaminuar tashmë.");
+        }
+
+        if (surrender.getStatus() != SurrenderStatusEnum.PENDING_VETERINARY_EXAMINATION) {
+            throw new IllegalStateException("Ky dorëzim nuk është në pritje të ekzaminimit.");
+        }
+
+        AppointmentEntity appointment = appointmentRepository.findById(appointmentId).orElseThrow(() -> new IllegalArgumentException("Termini nuk u gjet."));
+
+        if (appointment.getStaff() == null || !appointment.getStaff().getId().equals(vetId)) {
+            throw new SecurityException("Termini nuk i përket këtij veterineri.");
+        }
+
+        if (appointment.getStatus() != Appointment.AppointmentStatusEnum.COMPLETED) {
+            throw new IllegalStateException("Termini duhet të jetë i përfunduar.");
+        }
+
+        if (diagnosis == null || diagnosis.isBlank()) {
+            throw new IllegalArgumentException("Diagnoza është e detyrueshme.");
+        }
+
+        MedicalRecordEntity record = new MedicalRecordEntity();
+
+        record.setSurrenderRecord(surrender);
+        record.setVet(vet);
+        record.setAppointment(appointment);
+        record.setDiagnosis(diagnosis);
+
+        MedicalRecordEntity saved = medicalRecordRepository.save(record);
+
+        surrender.setStatus(SurrenderStatusEnum.APPROVED);
+
+        surrenderRecordRepository.save(surrender);
+
+        auditLogService.log(
+            "SURRENDER_VETERINARY_EXAMINATION_COMPLETED",
+            "SURRENDER_RECORD",
+            surrenderId.toString(),
+            Map.of(
+                "surrenderId", surrenderId,
+                "medicalRecordId", saved.getId(),
+                "vetId", vetId,
+                "diagnosis", diagnosis
+            )
+        );
+
+        return saved.getId();
+    }
+
+    public List<PendingSurrenderResponse> getPendingSurrenders() {
+        return surrenderRecordRepository.findByStatus(SurrenderStatusEnum.PENDING_VETERINARY_EXAMINATION).stream().map(surrender -> new PendingSurrenderResponse(
+            surrender.getId(),
+            surrender.getName()
+        )).toList();
     }
 }

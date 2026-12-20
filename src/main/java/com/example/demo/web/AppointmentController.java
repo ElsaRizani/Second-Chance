@@ -17,7 +17,7 @@ public class AppointmentController {
 
     @PostMapping("/schedule")
     public String scheduleAppointment(@RequestBody AppointmentRequest request) {
-        Long appointmentID = veterinaryService.scheduleAppointment(request.dogID(), request.staffID(), request.clinicID(), request.dateTime(), request.reason());
+        Long appointmentID = veterinaryService.scheduleAppointment( request.dogID(), request.surrenderID(), request.staffID(), request.clinicID(), request.dateTime(), request.reason());
 
         return "Termini u caktua me sukses! ID: " + appointmentID;
     }
