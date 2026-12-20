@@ -10,7 +10,6 @@ export default function Surrenders() {
     const [surrenders, setSurrenders] = useState([]);
     const [shelters, setShelters] = useState([]);
     const [dogs, setDogs] = useState([]);
-    const [medicalRecords, setMedicalRecords] = useState([]);
     const [registeredSurrenderIds, setRegisteredSurrenderIds] = useState(new Set());
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -22,13 +21,11 @@ export default function Surrenders() {
             getItems("/surrender-records").catch(() => []),
             getItems("/shelters").catch(() => []),
             getItems("/dogs").catch(() => []),
-            getItems("/medical-records").catch(() => []),
         ])
-            .then(([surrendersData, sheltersData, dogsData, medicalData]) => {
+            .then(([surrendersData, sheltersData, dogsData]) => {
                 setSurrenders(Array.isArray(surrendersData) ? surrendersData : []);
                 setShelters(Array.isArray(sheltersData) ? sheltersData : []);
                 setDogs(Array.isArray(dogsData) ? dogsData : []);
-                setMedicalRecords(Array.isArray(medicalData) ? medicalData : []);
 
                 const regIds = new Set(
                     (Array.isArray(dogsData) ? dogsData : [])
@@ -63,16 +60,6 @@ export default function Surrenders() {
     const handleRegisterDog = (surrender) => {
         setSelectedSurrender(surrender);
         setIsModalOpen(true);
-    };
-
-    const matchesDog = (item, dog) => {
-        const itemDogId = item.dogId ?? item.dogID ?? item.dog?.id;
-        if (itemDogId != null) {
-            return Number(itemDogId) === Number(dog.id);
-        }
-        const itemName = (item.dogName || "").trim().toLowerCase();
-        const dogName = (dog.name || "").trim().toLowerCase();
-        return Boolean(itemName) && itemName === dogName;
     };
 
     const findDogForSurrender = (surrender) => {
@@ -166,20 +153,19 @@ export default function Surrenders() {
                 }
 
                 const dog = findDogForSurrender(row);
-                if (dog) {
-                    const verified = medicalRecords.some((r) => matchesDog(r, dog));
-                    if (verified) {
-                        return (
-                            <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                                Verifikuar nga veterinari
-                            </span>
-                        );
-                    }
+                const status = String(dog?.status || "").toUpperCase();
+
+                if (status === "PENDING_VERIFICATION") {
+                    return (
+                        <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
+                            Në pritje të verifikimit veterinar
+                        </span>
+                    );
                 }
 
                 return (
-                    <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
-                        Në pritje të verifikimit veterinar
+                    <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                        Verifikuar nga veterinari
                     </span>
                 );
             },

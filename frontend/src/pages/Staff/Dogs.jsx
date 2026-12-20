@@ -38,7 +38,6 @@ export default function Dogs() {
   const [dogs, setDogs] = useState([]);
   const [shelters, setShelters] = useState([]);
   const [captures, setCaptures] = useState([]);
-  const [medicalRecords, setMedicalRecords] = useState([]);
   const [registeredCaptureIds, setRegisteredCaptureIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -76,7 +75,6 @@ export default function Dogs() {
       capturesRequest,
       myShelterDogsRequest,
       myShelterRequest,
-      getItems("/medical-records").catch(() => []),
     ])
       .then(
         ([
@@ -85,7 +83,6 @@ export default function Dogs() {
           capturesData,
           myShelterDogs,
           myShelter,
-          medicalRecordsData,
         ]) => {
           const sheltersArr = Array.isArray(sheltersData) ? sheltersData : [];
           const shelterById = new Map(
@@ -111,9 +108,6 @@ export default function Dogs() {
 
           setDogs(normalizedDogs);
           setShelters(sheltersArr);
-          setMedicalRecords(
-            Array.isArray(medicalRecordsData) ? medicalRecordsData : []
-          );
 
           const sortedCaptures = Array.isArray(capturesData)
             ? [...capturesData].sort((a, b) => b.id - a.id)
@@ -173,18 +167,6 @@ export default function Dogs() {
     setDogPhoto(null);
     setDogPhotoPreview(null);
   };
-
-  const matchesDog = (item, dog) => {
-    const itemDogId = item.dogId ?? item.dogID ?? item.dog?.id;
-    if (itemDogId != null) {
-      return Number(itemDogId) === Number(dog.id);
-    }
-    const itemName = (item.dogName || "").trim().toLowerCase();
-    const dogName = (dog.name || "").trim().toLowerCase();
-    return Boolean(itemName) && itemName === dogName;
-  };
-
-  const isVerifiedDog = (dog) => medicalRecords.some((r) => matchesDog(r, dog));
 
   const captureColumns = [
     {
@@ -251,31 +233,28 @@ export default function Dogs() {
           (d) => Number(d.captureRecordId) === Number(c.id)
         );
 
-        if (dog && isVerifiedDog(dog)) {
+        const status = String(dog?.status || "").toUpperCase();
+        if (status === "PENDING_VERIFICATION") {
           return (
-            <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-              Verifikuar nga veterinari
+            <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
+              Në pritje të verifikimit veterinar
             </span>
           );
         }
 
         return (
-          <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
-            Në pritje të verifikimit veterinar
+          <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+            Verifikuar nga veterinari
           </span>
         );
       },
     },
   ];
 
-  // Exclude unverified captured dogs from available/active list
+  // Exclude PENDING_VERIFICATION and ADOPTED from active/available dogs
   const activeDogs = dogs.filter((d) => {
-    const isAdopted = String(d.status || "").toUpperCase() === "ADOPTED";
-    if (isAdopted) return false;
-    if (d.captureRecordId) {
-      return isVerifiedDog(d);
-    }
-    return true;
+    const st = String(d.status || "").toUpperCase();
+    return st !== "ADOPTED" && st !== "PENDING_VERIFICATION";
   });
 
   const adoptedDogs = dogs.filter(
