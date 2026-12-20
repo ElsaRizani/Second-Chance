@@ -16,7 +16,7 @@ import java.util.Map;
 @Service
 public class InKindDonationService {
 
-    // vendoset nga EmergencyCaseService kur qeni ka rast emergjent
+    // stafi e vendos gjendjen "CRITICAL" te detajet e qenit kur qeni ka rast emergjent
     private static final String CRITICAL_HEALTH = "CRITICAL";
 
     private final InKindDonationRepository inKindDonationRepository;
