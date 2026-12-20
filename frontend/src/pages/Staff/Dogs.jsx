@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
+import ActionsColumn from "../../components/common/Tables/ActionsColumn";
+import FormModal from "../../components/common/Dialogs/FormModal";
 import UniversalForm from "../../components/common/Dialogs/UniversalForm";
-import { getItems, createItem, updateItem, deleteItem } from "../../services/api";
 import ConfirmDialog from "../../components/common/Dialogs/ConfirmDialog";
+import { getItems, createItem, updateItem, deleteItem } from "../../services/api";
 import { useAuth } from "../../useAuth";
 import { getDogColumns } from "../../components/common/Tables/TableColumns";
 import { getCaptureRecords } from "../../services/captureService";
@@ -21,25 +23,12 @@ function formatDate(date) {
   return d && m && y ? `${d}.${m}.${y}` : date;
 }
 
-const emptyCaptureForm = { name: "", breed: "", age: "", health: "" };
-
-function validateCaptureDog(form) {
-  const e = {};
-  if (!form.name.trim()) e.name = "Emri është i detyrueshëm";
-  if (!form.breed.trim()) e.breed = "Raca është e detyrueshme";
-  const age = Number(form.age);
-  if (form.age === "" || !Number.isInteger(age) || age < 0 || age > 30) {
-    e.age = "Mosha duhet të jetë numër i plotë nga 0 deri në 30";
-  }
-  if (!form.health.trim()) e.health = "Përshkruaj gjendjen shëndetësore";
-  return e;
-}
-
 export default function Dogs() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const isManager =
     user?.role === "SHELTER_MANAGER" || user?.jobTitle === "SHELTER_MANAGER";
+
   const [selectedDog, setSelectedDog] = useState(null);
   const [formMode, setFormMode] = useState("CREATE");
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -49,16 +38,14 @@ export default function Dogs() {
   const [dogs, setDogs] = useState([]);
   const [shelters, setShelters] = useState([]);
   const [captures, setCaptures] = useState([]);
+  const [medicalRecords, setMedicalRecords] = useState([]);
   const [registeredCaptureIds, setRegisteredCaptureIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [selectedCapture, setSelectedCapture] = useState(null);
-  const [captureForm, setCaptureForm] = useState(emptyCaptureForm);
-  const [captureErrors, setCaptureErrors] = useState({});
   const [savingCapture, setSavingCapture] = useState(false);
-  const [captureSaveError, setCaptureSaveError] = useState("");
   const [captureSuccess, setCaptureSuccess] = useState("");
 
   const [dogPhoto, setDogPhoto] = useState(null);
@@ -89,45 +76,58 @@ export default function Dogs() {
       capturesRequest,
       myShelterDogsRequest,
       myShelterRequest,
+      getItems("/medical-records").catch(() => []),
     ])
-      .then(([dogsData, sheltersData, capturesData, myShelterDogs, myShelter]) => {
-        const sheltersArr = Array.isArray(sheltersData) ? sheltersData : [];
-        const shelterById = new Map(
-          sheltersArr.map((s) => [Number(s.id), s.name])
-        );
-
-        let filteredDogsData = Array.isArray(dogsData) ? dogsData : [];
-        if (isManager && myShelter) {
-          filteredDogsData = filteredDogsData.filter(
-            (d) => Number(d.shelterId) === Number(myShelter.id)
+      .then(
+        ([
+          dogsData,
+          sheltersData,
+          capturesData,
+          myShelterDogs,
+          myShelter,
+          medicalRecordsData,
+        ]) => {
+          const sheltersArr = Array.isArray(sheltersData) ? sheltersData : [];
+          const shelterById = new Map(
+            sheltersArr.map((s) => [Number(s.id), s.name])
           );
+
+          let filteredDogsData = Array.isArray(dogsData) ? dogsData : [];
+          if (isManager && myShelter) {
+            filteredDogsData = filteredDogsData.filter(
+              (d) => Number(d.shelterId) === Number(myShelter.id)
+            );
+          }
+
+          const normalizedDogs = filteredDogsData.map((d) => ({
+            ...d,
+            shelterName:
+              d.shelterName ||
+              d.shelter?.name ||
+              shelterById.get(Number(d.shelterId)) ||
+              shelterById.get(Number(d.shelter?.id)) ||
+              "-",
+          }));
+
+          setDogs(normalizedDogs);
+          setShelters(sheltersArr);
+          setMedicalRecords(
+            Array.isArray(medicalRecordsData) ? medicalRecordsData : []
+          );
+
+          const sortedCaptures = Array.isArray(capturesData)
+            ? [...capturesData].sort((a, b) => b.id - a.id)
+            : [];
+          setCaptures(sortedCaptures);
+
+          const regIds = new Set(
+            (Array.isArray(myShelterDogs) ? myShelterDogs : [])
+              .map((d) => d.captureRecordId)
+              .filter(Boolean)
+          );
+          setRegisteredCaptureIds(regIds);
         }
-
-        const normalizedDogs = filteredDogsData.map((d) => ({
-          ...d,
-          shelterName:
-            d.shelterName ||
-            d.shelter?.name ||
-            shelterById.get(Number(d.shelterId)) ||
-            shelterById.get(Number(d.shelter?.id)) ||
-            "-",
-        }));
-
-        setDogs(normalizedDogs);
-        setShelters(sheltersArr);
-
-        const sortedCaptures = Array.isArray(capturesData)
-          ? [...capturesData].sort((a, b) => b.id - a.id)
-          : [];
-        setCaptures(sortedCaptures);
-
-        const regIds = new Set(
-          (Array.isArray(myShelterDogs) ? myShelterDogs : [])
-            .map((d) => d.captureRecordId)
-            .filter(Boolean)
-        );
-        setRegisteredCaptureIds(regIds);
-      })
+      )
       .catch(() => {
         setError("Nuk mund të merren të dhënat.");
       })
@@ -145,7 +145,6 @@ export default function Dogs() {
       alert("Zgjidh një qen nga tabela fillimisht.");
       return;
     }
-
     setIsConfirmOpen(true);
   };
 
@@ -168,9 +167,117 @@ export default function Dogs() {
 
   const dogColumns = getDogColumns(null);
 
-  const activeDogs = dogs.filter(
-    (d) => String(d.status || "").toUpperCase() !== "ADOPTED"
-  );
+  const openCaptureModal = (capture) => {
+    setSelectedCapture(capture);
+    setCaptureSuccess("");
+    setDogPhoto(null);
+    setDogPhotoPreview(null);
+  };
+
+  const matchesDog = (item, dog) => {
+    const itemDogId = item.dogId ?? item.dogID ?? item.dog?.id;
+    if (itemDogId != null) {
+      return Number(itemDogId) === Number(dog.id);
+    }
+    const itemName = (item.dogName || "").trim().toLowerCase();
+    const dogName = (dog.name || "").trim().toLowerCase();
+    return Boolean(itemName) && itemName === dogName;
+  };
+
+  const isVerifiedDog = (dog) => medicalRecords.some((r) => matchesDog(r, dog));
+
+  const captureColumns = [
+    {
+      key: "id",
+      label: "Kapja #",
+      render: (val) => <span className="text-gray-400">{val}</span>,
+    },
+    {
+      key: "photo",
+      label: "Foto",
+      render: (_, c) => {
+        const photo = c.strayReportPhotoURL || c.strayReport?.photoUrl;
+        return photo ? (
+          <img
+            src={photoSrc(photo)}
+            alt="Qeni"
+            className="h-12 w-12 rounded-lg object-cover"
+          />
+        ) : (
+          <div className="h-12 w-12 rounded-lg bg-[#F3ECDF]" />
+        );
+      },
+    },
+    {
+      key: "strayReportId",
+      label: "Raportimi",
+      render: (val, c) => {
+        const id = val ?? c.strayReport?.id;
+        return id ? `#${id}` : "—";
+      },
+    },
+    {
+      key: "location",
+      label: "Vendndodhja",
+      render: (_, c) =>
+        c.strayReportLocation || c.strayReport?.location || c.location || "—",
+    },
+    {
+      key: "color",
+      label: "Ngjyra",
+      render: (_, c) =>
+        c.strayReportColor ?? c.strayReport?.color ?? c.color ?? "—",
+    },
+    {
+      key: "captureDate",
+      label: "Data e kapjes",
+      render: (val) => formatDate(val),
+    },
+    {
+      key: "recordedByName",
+      label: "Regjistruar nga",
+      render: (_, c) =>
+        c.recordedByName || c.recordedBy?.fullName || c.recordedBy?.name || "—",
+    },
+    {
+      key: "actions",
+      label: "Veprime",
+      render: (_, c) => {
+        if (!registeredCaptureIds.has(c.id)) {
+          return <ActionsColumn row={c} onClick={openCaptureModal} />;
+        }
+
+        const dog = dogs.find(
+          (d) => Number(d.captureRecordId) === Number(c.id)
+        );
+
+        if (dog && isVerifiedDog(dog)) {
+          return (
+            <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+              Verifikuar nga veterinari
+            </span>
+          );
+        }
+
+        return (
+          <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
+            Në pritje të verifikimit veterinar
+          </span>
+        );
+      },
+    },
+  ];
+
+  // Exclude unverified captured dogs from available/active list
+  const activeDogs = dogs.filter((d) => {
+    const isAdopted = String(d.status || "").toUpperCase() === "ADOPTED";
+    if (isAdopted) return false;
+    if (d.captureRecordId) {
+      return isVerifiedDog(d);
+    }
+    return true;
+  });
+
   const adoptedDogs = dogs.filter(
     (d) => String(d.status || "").toUpperCase() === "ADOPTED"
   );
@@ -280,23 +387,6 @@ export default function Dogs() {
     },
   ];
 
-  const openCaptureModal = (capture) => {
-    setSelectedCapture(capture);
-    setCaptureForm(emptyCaptureForm);
-    setCaptureErrors({});
-    setCaptureSaveError("");
-    setCaptureSuccess("");
-    setDogPhoto(null);
-    setDogPhotoPreview(null);
-  };
-
-  const handleCaptureChange = (e) => {
-    const { name, value } = e.target;
-    setCaptureForm((prev) => ({ ...prev, [name]: value }));
-    setCaptureErrors((prev) => ({ ...prev, [name]: "" }));
-    setCaptureSaveError("");
-  };
-
   const handleDogPhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) {
@@ -318,20 +408,21 @@ export default function Dogs() {
     setDogPhotoPreview(URL.createObjectURL(file));
   };
 
-  const handleCaptureSubmit = async (e) => {
-    e.preventDefault();
-    const validationErrors = validateCaptureDog(captureForm);
-    if (Object.keys(validationErrors).length > 0) {
-      setCaptureErrors(validationErrors);
-      return;
-    }
-
+  const submitCaptureRegistration = async (data) => {
     setSavingCapture(true);
     try {
+      const dogPayload = {
+        name: (data.name || "").trim() || `Qen i kapur #${selectedCapture.id}`,
+        breed: (data.breed || "").trim() || "E panjohur",
+        age: Number(data.age) || 0,
+        health:
+          (data.health || "").trim() || "Në pritje të verifikimit veterinar",
+      };
+
       const dogId = await registerCapturedDog(
         user.id,
         selectedCapture.id,
-        captureForm
+        dogPayload
       );
 
       if (dogPhoto && dogId) {
@@ -340,24 +431,18 @@ export default function Dogs() {
 
       setRegisteredCaptureIds((prev) => new Set(prev).add(selectedCapture.id));
       setCaptureSuccess(
-        `${captureForm.name.trim()} u regjistrua në strehimore.`
+        `${dogPayload.name} u regjistrua dhe pret verifikimin veterinar.`
       );
       setSelectedCapture(null);
       setDogPhoto(null);
       setDogPhotoPreview(null);
       fetchData();
     } catch (err) {
-      setCaptureSaveError(err.message);
+      alert("Gabim: " + err.message);
     } finally {
       setSavingCapture(false);
     }
   };
-
-  const captureInputClass = (field) =>
-    `w-full rounded-lg border px-4 py-2.5 text-gray-900 focus:outline-none focus:ring-2 transition ${captureErrors[field]
-      ? "border-red-400 focus:ring-red-200"
-      : "border-gray-300 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
-    }`;
 
   const filteredCaptures = captures.filter((c) => {
     const q = search.trim().toLowerCase();
@@ -383,6 +468,38 @@ export default function Dogs() {
     { key: "ALL_DOGS", label: "Të gjithë Qentë", count: activeDogs.length },
     { key: "ADOPTED", label: "Qentë e Adoptuar", count: adoptedDogs.length },
     { key: "CAPTURED", label: "Qentë e Kapur", count: captures.length },
+  ];
+
+  const captureFields = [
+    {
+      key: "name",
+      label: "Emri i Qenit (i përkohshëm)",
+      optional: true,
+      required: false,
+      placeholder: "P.sh. Max",
+    },
+    {
+      key: "breed",
+      label: "Raca (e përkohshme)",
+      optional: true,
+      required: false,
+      placeholder: "P.sh. E përzier",
+    },
+    {
+      key: "age",
+      label: "Mosha (e vlerësuar)",
+      type: "number",
+      optional: true,
+      required: false,
+      placeholder: "0",
+    },
+    {
+      key: "health",
+      label: "Gjendja shëndetësore (fillestare — konfirmohet nga veterinari)",
+      optional: true,
+      required: false,
+      placeholder: "P.sh. Në pritje të kontrollit",
+    },
   ];
 
   return (
@@ -477,276 +594,111 @@ export default function Dogs() {
           )}
 
           {captureSuccess && (
-            <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
-              <span className="flex-1">{captureSuccess}</span>
-              <button
-                type="button"
-                onClick={() => setTab("ALL_DOGS")}
-                className="underline text-left sm:text-right"
-              >
-                Shiko te Të gjithë Qentë
-              </button>
+            <div className="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+              {captureSuccess}
             </div>
           )}
 
-          {!loading && !error && captures.length === 0 && (
-            <div className="rounded-2xl bg-white p-10 text-center text-gray-400 shadow-sm">
-              Nuk ka ende qen të kapur.
-            </div>
-          )}
-
-          {!loading && captures.length > 0 && (
-            <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
-              <table className="w-full text-sm">
-                <thead className="bg-[#FAF7F1] text-left text-gray-500">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Kapja #</th>
-                    <th className="px-5 py-3 font-medium">Foto</th>
-                    <th className="px-5 py-3 font-medium">Raportimi</th>
-                    <th className="px-5 py-3 font-medium">Vendndodhja</th>
-                    <th className="px-5 py-3 font-medium">Ngjyra</th>
-                    <th className="px-5 py-3 font-medium">Data e kapjes</th>
-                    <th className="px-5 py-3 font-medium">Regjistruar nga</th>
-                    <th className="px-5 py-3 font-medium"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F3ECDF]">
-                  {filteredCaptures.map((c) => {
-                    const photo =
-                      c.strayReportPhotoURL || c.strayReport?.photoUrl;
-                    const location =
-                      c.strayReportLocation ||
-                      c.strayReport?.location ||
-                      c.location ||
-                      "—";
-                    const color =
-                      c.strayReportColor ?? c.strayReport?.color ?? "—";
-                    return (
-                      <tr key={c.id}>
-                        <td className="px-5 py-4 text-gray-400">{c.id}</td>
-                        <td className="px-5 py-4">
-                          {photo ? (
-                            <img
-                              src={photoSrc(photo)}
-                              alt="Qeni"
-                              className="h-12 w-12 rounded-lg object-cover"
-                            />
-                          ) : (
-                            <div className="h-12 w-12 rounded-lg bg-[#F3ECDF]" />
-                          )}
-                        </td>
-                        <td className="px-5 py-4 text-gray-700">
-                          {c.strayReportId ? `#${c.strayReportId}` : "—"}
-                        </td>
-                        <td className="px-5 py-4 font-medium text-gray-900">
-                          {location}
-                        </td>
-                        <td className="px-5 py-4 text-gray-700">{color}</td>
-                        <td className="px-5 py-4 text-gray-700">
-                          {formatDate(c.captureDate)}
-                        </td>
-                        <td className="px-5 py-4 text-gray-700">
-                          {c.recordedByName ?? "—"}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          {registeredCaptureIds.has(c.id) ? (
-                            <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                              Në strehimore
-                            </span>
-                          ) : (
-                            isManager && (
-                              <button
-                                type="button"
-                                onClick={() => openCaptureModal(c)}
-                                className="whitespace-nowrap rounded-lg bg-[#C8AD7F] px-3 py-1.5 text-xs font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] transition"
-                              >
-                                Regjistro në strehimore
-                              </button>
-                            )
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            columns={captureColumns}
+            data={filteredCaptures}
+            loading={loading}
+            error={error}
+          />
 
           {selectedCapture && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-              onClick={() => !savingCapture && setSelectedCapture(null)}
+            <FormModal
+              title="Regjistro Qenin (Në pritje të verifikimit veterinar)"
+              subtitle={`Kapja #${selectedCapture.id}`}
+              notice="Ky qen nuk konsiderohet i akomoduar plotësisht në strehimore derisa veterineri të konfirmojë gjendjen shëndetësore me Kartelë Mjekësore."
+              submitLabel={
+                savingCapture
+                  ? "Duke u ruajtur..."
+                  : "Regjistro dhe dërgo për verifikim"
+              }
+              fields={captureFields}
+              initial={{}}
+              onSave={submitCaptureRegistration}
+              onClose={() => !savingCapture && setSelectedCapture(null)}
             >
-              <form
-                onSubmit={handleCaptureSubmit}
-                noValidate
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto"
-              >
-                <div>
-                  <h2 className="text-lg font-semibold text-[#6B5738]">
-                    Regjistro qenin në strehimore
-                  </h2>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Kapja #{selectedCapture.id} ·{" "}
-                    {selectedCapture.strayReportLocation ||
-                      selectedCapture.strayReport?.location ||
-                      "—"}
-                    {(selectedCapture.strayReportColor ||
-                      selectedCapture.strayReport?.color) && (
-                        <>
-                          {" "}
-                          ·{" "}
-                          {selectedCapture.strayReportColor ||
-                            selectedCapture.strayReport?.color}
-                        </>
+              <div className="rounded-xl bg-[#FAF7F1] p-3 text-xs text-gray-700 space-y-1">
+                <p>
+                  <span className="font-semibold">Raportimi:</span>{" "}
+                  {selectedCapture.strayReportId
+                    ? `#${selectedCapture.strayReportId}`
+                    : selectedCapture.strayReport?.id
+                      ? `#${selectedCapture.strayReport.id}`
+                      : "—"}
+                </p>
+                <p>
+                  <span className="font-semibold">Vendndodhja:</span>{" "}
+                  {selectedCapture.strayReportLocation ||
+                    selectedCapture.strayReport?.location ||
+                    selectedCapture.location ||
+                    "—"}
+                </p>
+                <p>
+                  <span className="font-semibold">Ngjyra:</span>{" "}
+                  {selectedCapture.strayReportColor ||
+                    selectedCapture.strayReport?.color ||
+                    selectedCapture.color ||
+                    "—"}
+                </p>
+                {(selectedCapture.strayReportPhotoURL ||
+                  selectedCapture.strayReport?.photoUrl) && (
+                    <img
+                      src={photoSrc(
+                        selectedCapture.strayReportPhotoURL ||
+                        selectedCapture.strayReport?.photoUrl
                       )}
-                  </p>
-                </div>
+                      alt="Foto e raportit"
+                      className="mt-2 h-20 w-20 rounded-lg object-cover"
+                    />
+                  )}
+              </div>
 
-                {captureSaveError && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {captureSaveError}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Fotoja e profilit{" "}
+                  <span className="font-normal text-gray-400">
+                    (opsionale)
+                  </span>
+                </label>
+                {dogPhotoPreview ? (
+                  <div className="flex items-start gap-4">
+                    <img
+                      src={dogPhotoPreview}
+                      alt="Pamje paraprake"
+                      className="h-24 w-24 rounded-lg object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDogPhoto(null);
+                        setDogPhotoPreview(null);
+                      }}
+                      className="text-sm font-medium text-red-600 hover:underline"
+                    >
+                      Hiq foton
+                    </button>
                   </div>
+                ) : (
+                  <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-[#DCC6A0] px-4 py-3 text-sm text-[#6B5738] hover:bg-[#FAF7F1] transition">
+                    Zgjidh një foto
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={handleDogPhotoChange}
+                    />
+                  </label>
                 )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Emri
-                    </label>
-                    <input
-                      name="name"
-                      value={captureForm.name}
-                      onChange={handleCaptureChange}
-                      placeholder="P.sh. Max"
-                      className={captureInputClass("name")}
-                    />
-                    {captureErrors.name && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {captureErrors.name}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Raca
-                    </label>
-                    <input
-                      name="breed"
-                      value={captureForm.breed}
-                      onChange={handleCaptureChange}
-                      placeholder="P.sh. E përzier"
-                      className={captureInputClass("breed")}
-                    />
-                    {captureErrors.breed && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {captureErrors.breed}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Mosha e vlerësuar (vjet)
-                  </label>
-                  <input
-                    name="age"
-                    type="number"
-                    min="0"
-                    max="30"
-                    value={captureForm.age}
-                    onChange={handleCaptureChange}
-                    className={captureInputClass("age")}
-                  />
-                  {captureErrors.age && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {captureErrors.age}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Gjendja shëndetësore
-                  </label>
-                  <textarea
-                    name="health"
-                    rows={3}
-                    value={captureForm.health}
-                    onChange={handleCaptureChange}
-                    placeholder="P.sh. Plagë e lehtë në këmbën e pasme, ka nevojë për vaksinim."
-                    className={`${captureInputClass("health")} resize-none`}
-                  />
-                  {captureErrors.health && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {captureErrors.health}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Fotoja e profilit{" "}
-                    <span className="font-normal text-gray-400">
-                      (opsionale)
-                    </span>
-                  </label>
-                  {dogPhotoPreview ? (
-                    <div className="flex items-start gap-4">
-                      <img
-                        src={dogPhotoPreview}
-                        alt="Pamje paraprake"
-                        className="h-28 w-28 rounded-lg object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDogPhoto(null);
-                          setDogPhotoPreview(null);
-                        }}
-                        className="text-sm font-medium text-red-600 hover:underline"
-                      >
-                        Hiq foton
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-[#DCC6A0] px-4 py-4 text-sm text-[#6B5738] hover:bg-[#FAF7F1] transition">
-                      Zgjidh një foto
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={handleDogPhotoChange}
-                      />
-                    </label>
-                  )}
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCapture(null)}
-                    disabled={savingCapture}
-                    className="rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-50 transition disabled:opacity-60"
-                  >
-                    Anulo
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingCapture}
-                    className="rounded-lg bg-[#C8AD7F] px-5 py-2.5 font-semibold text-[#4A3C27] hover:bg-[#D2BA8F] transition disabled:opacity-60"
-                  >
-                    {savingCapture ? "Duke u ruajtur..." : "Regjistro"}
-                  </button>
-                </div>
-              </form>
-            </div>
+              </div>
+            </FormModal>
           )}
         </div>
       )}
+
       <ConfirmDialog
         open={isConfirmOpen}
         title="Fshij qenin?"

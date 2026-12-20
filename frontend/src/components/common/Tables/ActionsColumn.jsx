@@ -1,13 +1,22 @@
 import { useNavigate } from "react-router-dom";
 
-export default function ActionsColumn({ row, viewPath }) {
+export default function ActionsColumn({ row, viewPath, onClick }) {
     const navigate = useNavigate();
+
+    const handleClick = () => {
+        if (onClick) {
+            onClick(row);
+        } else if (viewPath) {
+            navigate(`${viewPath}/${row.id}`);
+        }
+    };
 
     return (
         <div>
-            {viewPath && (
+            {(viewPath || onClick) && (
                 <button
-                    onClick={() => navigate(`${viewPath}/${row.id}`)}
+                    type="button"
+                    onClick={handleClick}
                     className="text-[#6B5738] hover:text-[#4A3C27] font-medium text-xs hover:underline cursor-pointer"
                 >
                     Shiko

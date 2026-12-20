@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import DataTable from "../../components/common/Tables/DataTable";
+import FormModal from "../../components/common/Dialogs/FormModal";
 import { getItems, createItem } from "../../services/api";
 import { useAuth } from "../../useAuth";
 
@@ -8,6 +9,8 @@ export default function Surrenders() {
     const { user } = useAuth();
     const [surrenders, setSurrenders] = useState([]);
     const [shelters, setShelters] = useState([]);
+    const [dogs, setDogs] = useState([]);
+    const [medicalRecords, setMedicalRecords] = useState([]);
     const [registeredSurrenderIds, setRegisteredSurrenderIds] = useState(new Set());
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -16,21 +19,25 @@ export default function Surrenders() {
     const fetchData = () => {
         setLoading(true);
         Promise.all([
-            getItems("/surrender-records"),
-            getItems("/shelters"),
-            getItems("/dogs").catch(() => [])
+            getItems("/surrender-records").catch(() => []),
+            getItems("/shelters").catch(() => []),
+            getItems("/dogs").catch(() => []),
+            getItems("/medical-records").catch(() => []),
         ])
-            .then(([surrendersData, sheltersData, dogsData]) => {
+            .then(([surrendersData, sheltersData, dogsData, medicalData]) => {
                 setSurrenders(Array.isArray(surrendersData) ? surrendersData : []);
                 setShelters(Array.isArray(sheltersData) ? sheltersData : []);
+                setDogs(Array.isArray(dogsData) ? dogsData : []);
+                setMedicalRecords(Array.isArray(medicalData) ? medicalData : []);
 
                 const regIds = new Set(
                     (Array.isArray(dogsData) ? dogsData : [])
-                        .map((d) =>
-                            d.surrenderRecordId ??
-                            d.surrenderId ??
-                            d.surrender_record_id ??
-                            d.surrender_id
+                        .map(
+                            (d) =>
+                                d.surrenderRecordId ??
+                                d.surrenderId ??
+                                d.surrender_record_id ??
+                                d.surrender_id
                         )
                         .filter(Boolean)
                         .map(Number)
@@ -58,20 +65,43 @@ export default function Surrenders() {
         setIsModalOpen(true);
     };
 
-    const submitDogRegistration = (e) => {
-        e.preventDefault();
-        const formData = new FormData(e.target);
-        const data = Object.fromEntries(formData.entries());
+    const matchesDog = (item, dog) => {
+        const itemDogId = item.dogId ?? item.dogID ?? item.dog?.id;
+        if (itemDogId != null) {
+            return Number(itemDogId) === Number(dog.id);
+        }
+        const itemName = (item.dogName || "").trim().toLowerCase();
+        const dogName = (dog.name || "").trim().toLowerCase();
+        return Boolean(itemName) && itemName === dogName;
+    };
 
-        const endpoint = user?.role === "ADMIN" ? "/dogs" : "/dogs/my-shelter/surrender";
+    const findDogForSurrender = (surrender) => {
+        return dogs.find((d) => {
+            const sid =
+                d.surrenderRecordId ??
+                d.surrenderId ??
+                d.surrender_record_id ??
+                d.surrender_id;
+            if (sid != null) {
+                return Number(sid) === Number(surrender.id);
+            }
+            return false;
+        });
+    };
+
+    const submitDogRegistration = (data) => {
+        const endpoint =
+            user?.role === "ADMIN" ? "/dogs" : "/dogs/my-shelter/surrender";
 
         const dogData = {
-            name: data.name,
-            breed: data.breed,
-            age: data.age,
-            health: data.health,
+            name: (data.name || "").trim() || `Qen i dorëzuar #${selectedSurrender.id}`,
+            breed: (data.breed || "").trim() || "E panjohur",
+            age: Number(data.age) || 0,
+            health:
+                (data.health || "").trim() || "Në pritje të verifikimit veterinar",
             surrenderId: selectedSurrender.id,
-            shelterId: user?.role === "ADMIN" ? Number(data.shelterId) : undefined
+            shelterId:
+                user?.role === "ADMIN" ? Number(data.shelterId) : undefined,
         };
 
         createItem(endpoint, dogData)
@@ -81,7 +111,6 @@ export default function Surrenders() {
                     next.add(Number(selectedSurrender.id));
                     return next;
                 });
-                alert("Qeni u regjistrua me sukses në strehimore!");
                 setIsModalOpen(false);
                 fetchData();
             })
@@ -104,7 +133,6 @@ export default function Surrenders() {
                         next.add(Number(selectedSurrender.id));
                         return next;
                     });
-                    alert("Ky dorëzim është regjistruar tashmë në një strehimore.");
                     setIsModalOpen(false);
                     fetchData();
                 } else {
@@ -114,7 +142,11 @@ export default function Surrenders() {
     };
 
     const columns = [
-        { key: "id", label: "#", render: (id) => <span className="text-gray-400">#{id}</span> },
+        {
+            key: "id",
+            label: "#",
+            render: (id) => <span className="text-gray-400">#{id}</span>,
+        },
         { key: "name", label: "Emri i Pronarit" },
         { key: "lastName", label: "Mbiemri" },
         { key: "reason", label: "Arsyeja" },
@@ -122,24 +154,80 @@ export default function Surrenders() {
             key: "actions",
             label: "Veprime",
             render: (_, row) => {
-                if (registeredSurrenderIds.has(Number(row.id))) {
+                if (!registeredSurrenderIds.has(Number(row.id))) {
                     return (
-                        <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                            Në strehimore
-                        </span>
+                        <button
+                            onClick={() => handleRegisterDog(row)}
+                            className="text-[#6B5738] font-medium hover:underline whitespace-nowrap"
+                        >
+                            Regjistro për verifikim →
+                        </button>
                     );
                 }
 
+                const dog = findDogForSurrender(row);
+                if (dog) {
+                    const verified = medicalRecords.some((r) => matchesDog(r, dog));
+                    if (verified) {
+                        return (
+                            <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                                Verifikuar nga veterinari
+                            </span>
+                        );
+                    }
+                }
+
                 return (
-                    <button
-                        onClick={() => handleRegisterDog(row)}
-                        className="text-[#6B5738] font-medium hover:underline whitespace-nowrap"
-                    >
-                        Regjistro Qenin →
-                    </button>
+                    <span className="whitespace-nowrap rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
+                        Në pritje të verifikimit veterinar
+                    </span>
                 );
-            }
+            },
         },
+    ];
+
+    const surrenderFields = [
+        {
+            key: "name",
+            label: "Emri i Qenit (i përkohshëm)",
+            optional: true,
+            required: false,
+            placeholder: "P.sh. Luna",
+        },
+        {
+            key: "breed",
+            label: "Raca (e përkohshme)",
+            optional: true,
+            required: false,
+            placeholder: "P.sh. E përzier",
+        },
+        {
+            key: "age",
+            label: "Mosha (e vlerësuar)",
+            type: "number",
+            optional: true,
+            required: false,
+            placeholder: "0",
+        },
+        {
+            key: "health",
+            label: "Gjendja shëndetësore (fillestare — konfirmohet nga veterinari)",
+            optional: true,
+            required: false,
+            placeholder: "P.sh. Në pritje të kontrollit",
+        },
+        ...(user?.role === "ADMIN"
+            ? [
+                {
+                    key: "shelterId",
+                    label: "Zgjidh Strehëtoren",
+                    options: [
+                        { value: "", label: "Zgjidh..." },
+                        ...shelters.map((s) => ({ value: s.id, label: s.name })),
+                    ],
+                },
+            ]
+            : []),
     ];
 
     return (
@@ -147,57 +235,25 @@ export default function Surrenders() {
             title="Dorëzimet"
             subtitle="Aplikimet e qytetarëve për të dorëzuar qentë."
         >
-            <DataTable columns={columns} data={surrenders} loading={loading} error={null} />
+            <DataTable
+                columns={columns}
+                data={surrenders}
+                loading={loading}
+                error={null}
+            />
 
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg">
-                        <h2 className="text-xl font-bold mb-4 text-[#6B5738]">Regjistro Qenin nga Dorëzimi</h2>
-                        <p className="text-sm text-gray-500 mb-4">Pronari: {selectedSurrender?.name} {selectedSurrender?.lastName}</p>
-
-                        <form onSubmit={submitDogRegistration}>
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Emri i Qenit</label>
-                                    <input name="name" required className="w-full rounded-lg border border-gray-300 px-4 py-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Raca</label>
-                                    <input name="breed" required className="w-full rounded-lg border border-gray-300 px-4 py-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Mosha</label>
-                                    <input name="age" type="number" required className="w-full rounded-lg border border-gray-300 px-4 py-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Gjendja shëndetësore</label>
-                                    <input name="health" required className="w-full rounded-lg border border-gray-300 px-4 py-2" />
-                                </div>
-
-                                {user?.role === "ADMIN" && (
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Zgjidh Strehëtoren</label>
-                                        <select name="shelterId" required className="w-full rounded-lg border border-gray-300 px-4 py-2">
-                                            <option value="">Zgjidh...</option>
-                                            {shelters.map(s => (
-                                                <option key={s.id} value={s.id}>{s.name}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="flex justify-end gap-3 mt-6">
-                                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">
-                                    Anulo
-                                </button>
-                                <button type="submit" className="bg-[#C8AD7F] text-white px-4 py-2 rounded font-medium hover:bg-[#b59b6f]">
-                                    Ruaj në Strehimore
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                <FormModal
+                    title="Regjistro Qenin (Në pritje të verifikimit veterinar)"
+                    subtitle={`Pronari: ${selectedSurrender?.name || ""} ${selectedSurrender?.lastName || ""
+                        }`}
+                    notice="Ky qen nuk konsiderohet i akomoduar plotësisht në strehimore derisa veterineri të konfirmojë gjendjen shëndetësore me Kartelë Mjekësore."
+                    submitLabel="Regjistro dhe dërgo për verifikim"
+                    fields={surrenderFields}
+                    initial={{}}
+                    onSave={submitDogRegistration}
+                    onClose={() => setIsModalOpen(false)}
+                />
             )}
         </PageContainer>
     );
