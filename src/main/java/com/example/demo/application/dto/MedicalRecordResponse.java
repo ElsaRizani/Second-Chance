@@ -4,7 +4,7 @@ public record MedicalRecordResponse(
     Long id,
     String dogName,
     String veterinarianName,
-    String vaccineName,
+    Long appointmentID,
     String diagnosis
 ) {}
 

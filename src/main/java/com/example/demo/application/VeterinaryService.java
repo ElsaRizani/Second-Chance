@@ -191,7 +191,7 @@ public class VeterinaryService {
     }
 
     @Transactional
-    public Long createMedicalRecord(Long dogID, Long vaccineID, Long vetID, String diagnosis) {
+    public Long createMedicalRecord(Long dogID, Long appointmentID, Long vetID, String diagnosis) {
         // e kontrollojme nese qeni ekziston
         DogEntity dog = dogRepository.findById(dogID).orElseThrow(() -> new IllegalArgumentException("Qeni nuk u gjet."));
 
@@ -199,19 +199,15 @@ public class VeterinaryService {
         StaffEntity vet = staffRepository.findById(vetID).orElseThrow(() -> new IllegalArgumentException("Veterinari nuk u gjet."));
 
         // e kontrollojme vaksinimin nese eshte specifikuar
-        VaccinationsEntity vaccine = null;
-
-        if (vaccineID != null) {
-            vaccine = vaccinationsRepository.findById(vaccineID).orElseThrow(() -> new IllegalArgumentException("Vaksinimi nuk u gjet."));
-        }
+        AppointmentEntity appointment = appointmentRepository.findById(appointmentID).orElseThrow(() -> new IllegalArgumentException("Vizita nuk u gjet."));
 
         // e krijojme domain
-        MedicalRecord record = new MedicalRecord(null, dogID, vaccineID, vetID, diagnosis);
+        MedicalRecord record = new MedicalRecord(null, dogID, appointmentID, vetID, diagnosis);
 
         // mapojme te dhenat ne entity
         MedicalRecordEntity entity = new MedicalRecordEntity();
         entity.setDog(dog);
-        entity.setVaccine(vaccine);
+        entity.setAppointment(appointment);
         entity.setVet(vet);
         entity.setDiagnosis(record.getDiagnosis());
 
@@ -309,7 +305,7 @@ public class VeterinaryService {
                 record.getId(),
                 record.getDog().getName(),
                 record.getVet().getUser().getFullName(),
-                record.getVaccine() != null ? record.getVaccine().getVaccineName() : null,
+                record.getAppointment().getId(),
                 record.getDiagnosis()
             )).toList();
     }

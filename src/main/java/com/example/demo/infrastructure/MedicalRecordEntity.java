@@ -13,9 +13,9 @@ public class MedicalRecordEntity {
     @JoinColumn(name = "dog_id")
     private DogEntity dog;
 
-    @OneToOne
-    @JoinColumn(name = "vaccine_id")
-    private VaccinationsEntity vaccine;
+    @ManyToOne
+    @JoinColumn(name = "appointment_id")
+    private AppointmentEntity appointment;
 
     @ManyToOne
     @JoinColumn(name = "vet_id")
@@ -39,12 +39,12 @@ public class MedicalRecordEntity {
         this.dog = dog;
     }
 
-    public VaccinationsEntity getVaccine() {
-        return vaccine;
+    public AppointmentEntity getAppointment() {
+        return appointment;
     }
 
-    public void setVaccine(VaccinationsEntity vaccine) {
-        this.vaccine = vaccine;
+    public void setAppointment(AppointmentEntity appointment) {
+        this.appointment = appointment;
     }
 
     public StaffEntity getVet() {

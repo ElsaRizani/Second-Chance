@@ -33,15 +33,15 @@ export default function Veterinary() {
     CLINICS: [
       { key: "staffID", label: "Menaxheri i klinikës" },
       { key: "name", label: "Emri i klinikës" },
-      { key: "capacity", label: "Kapaciteti", type: "number" },
+      { key: "capacity", label: "Kapaciteti", type: "number", min: 0 },
       { key: "address", label: "Adresa" },
       { key: "contact", label: "Kontakti" },
     ],
 
     APPOINTMENTS: [
-      { key: "dogId", label: "ID e qenit", type: "number" },
-      { key: "veterinarianId", label: "ID e veterinerit", type: "number" },
-      { key: "clinicId", label: "ID e klinikës", type: "number" },
+      { key: "dogId", label: "ID e qenit", type: "number", min: 0 },
+      { key: "veterinarianId", label: "ID e veterinerit", type: "number", min: 0 },
+      { key: "clinicId", label: "ID e klinikës", type: "number", min: 0 },
       { key: "dateTime", label: "Data dhe ora", type: "datetime-local" },
       { key: "reason", label: "Arsyeja" },
       {
@@ -57,33 +57,30 @@ export default function Veterinary() {
     ],
 
     MEDICAL_RECORDS: [
-      { key: "dogId", label: "ID e qenit", type: "number" },
-      { key: "veterinarianId", label: "ID e veterinerit", type: "number" },
-      { key: "vaccineName", label: "Emri i vaksinës" },
+      { key: "dogID", label: "ID e qenit", type: "number", min: 0 },
+      { key: "appointmentID", label: "ID e terminit", type: "number", min: 0 },
+      { key: "vetID", label: "ID e veterinerit", type: "number", min: 0 },
       { key: "diagnosis", label: "Diagnoza" },
     ],
 
     VACCINATIONS: [
-      { key: "dogId", label: "ID e qenit", type: "number" },
+      { key: "dogID", label: "ID e qenit", type: "number" },
       { key: "vaccineName", label: "Emri i vaksinës" },
-      { key: "dose", label: "Doza" },
-      { key: "lastDoseDate", label: "Data e dozës së fundit", type: "date" },
-      { key: "nextDoseDate", label: "Data e dozës së ardhshme", type: "date" },
+      { key: "dose", label: "Doza", type: "number" },
+      { key: "lastDoseDate", label: "Data e dozës së fundit", type: "datetime-local" },
+      { key: "nextDoseDate", label: "Data e dozës së ardhshme", type: "datetime-local", required: false },
     ],
   };
 
   const fetchVeterinaryData = async () => {
     setLoading(true);
     setError("");
-
     try {
-      const [clinicsData, appointmentsData, recordsData, vaccinationsData] =
-        await Promise.all([
-          getItems("/clinics"),
-          getItems("/appointments"),
-          getItems("/medical-records"),
-          getItems("/vaccinations"),
-        ]);
+      const [ clinicsData, appointmentsData, recordsData, vaccinationsData ] = await Promise.all([ 
+        getItems("/clinics"), 
+        getItems("/appointments"), 
+        getItems("/medical-records"), 
+        getItems("/vaccinations"), ]);
 
       setClinics(clinicsData);
       setAppointments(appointmentsData);
@@ -128,8 +125,11 @@ export default function Veterinary() {
         endpoint += "/register";
         formData.staffID = Number(formData.staffID);
       }
-
-      if (formMode === "CREATE") {
+      if (tab === "MEDICAL_RECORDS" && formMode === "CREATE") {
+        endpoint += "/create";
+      }
+      if (tab === "VACCINATIONS" && formMode === "CREATE") {
+        endpoint += "/register"
         await createItem(endpoint, formData);
       } else {
         await updateItem(endpoint, selectedItem.id, formData);
@@ -199,7 +199,6 @@ export default function Veterinary() {
             { key: "id", label: "ID" },
             { key: "dogName", label: "Qeni" },
             { key: "veterinarianName", label: "Veterineri" },
-            { key: "vaccineName", label: "Vaksina" },
             { key: "diagnosis", label: "Diagnoza" },
           ]
         : [

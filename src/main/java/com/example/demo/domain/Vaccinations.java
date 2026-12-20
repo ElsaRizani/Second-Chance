@@ -38,7 +38,6 @@ public class Vaccinations{
         return lastDoseDate;
     }
 
-    //pas cdo 2 muajve bohet dosa tjeter (nese e dini qysh shkon muni me ndrru)
     public LocalDateTime getNextDoseDate(){
         return nextDoseDate;
     }

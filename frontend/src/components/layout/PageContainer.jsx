@@ -33,7 +33,7 @@ export default function PageContainer({
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder || "Kërko..."}
-              className="w-full sm:w-72 rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
+              className="w-full sm:w-72 rounded-lg border border-[#C8AD7F] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:border-[#C8AD7F] focus:ring-[#E7D9BF]"
             />
           )}
         </div>
@@ -60,7 +60,7 @@ export default function PageContainer({
           </div>
           <div>
             {onAdd && (
-              <button onClick={onAdd} className="whitespace-nowrap text-[#6B5738] px-4 py-2 rounded-lg border-2 border-[#F3ECDF] font-medium hover:bg-[#F3ECDF] transition-colors flex gap-1 items-center cursor-pointer"><PlusIcon width={20} height={20} />{addButtonText || " + Shto"}</button>
+              <button onClick={onAdd} className="whitespace-nowrap text-[#6B5738] px-4 py-2 rounded-lg border border-[#C8AD7F] font-medium hover:bg-[#F3ECDF] transition-colors flex gap-1 items-center cursor-pointer"><PlusIcon width={20} height={20} />{addButtonText || " + Shto"}</button>
             )}
           </div>
         </div>
